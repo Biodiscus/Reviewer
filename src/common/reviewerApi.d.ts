@@ -65,6 +65,11 @@ export interface ClaudeUsageLimit {
   resetsAt?: string;
 }
 
+export interface ReviewReply {
+  threadNumber: number;
+  text: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
@@ -81,6 +86,7 @@ export interface ReviewerApi {
   loginToClaude(): Promise<ClaudeAccount>;
   logoutOfClaude(): Promise<ClaudeAccount>;
   getClaudeUsageLimits(): Promise<ClaudeUsageLimit[]>;
+  submitReview(projectPath: string, prompt: string): Promise<ReviewReply[]>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
 }
@@ -101,5 +107,6 @@ export type IpcChannel =
   | "claude:login"
   | "claude:logout"
   | "claude:get-usage-limits"
+  | "claude:submit-review"
   | "menu:show-settings"
   | "project:changed";

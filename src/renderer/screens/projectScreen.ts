@@ -1,15 +1,22 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
 import { getChangeKind, type ChangeKind } from "../../common/gitStatus.js";
-import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
+import {
+  buildReviewPrompt,
+  commentKey,
+  describeTarget,
+  isAnsweredByClaude,
+  ReviewComments,
+  type CommentTarget,
+} from "../../common/reviewComments.js";
 import { findCommentedCode, findLastCommentedRowIndex } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
-import { createSpan } from "../dom.js";
+import { createSpan, createSpinner } from "../dom.js";
 import { createIcon, createIconButton } from "../icon.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
-import { createSidebarSplitter } from "../splitter.js";
+import { createReviewPaneSplitter, createSidebarSplitter } from "../splitter.js";
 import { loadLanguageForPath } from "../syntaxHighlight.js";
 
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
@@ -60,11 +67,14 @@ export class ProjectScreen implements Screen {
     const sectionsByPath: SectionsByPath = new Map();
     const findCommentControls = (target: CommentTarget) =>
       sectionsByPath.get(target.path)!.commentControlsByKey.get(commentKey(target))!;
+    const showComment = (target: CommentTarget) => {
+      const commentPanel = findCommentControls(target).commentPanel;
+      commentPanel.closest("article")?.classList.remove("collapsed");
+      commentPanel.scrollIntoView();
+    };
     const editComment = (target: CommentTarget) => {
-      const commentControls = findCommentControls(target);
-      commentControls.commentPanel.closest("article")?.classList.remove("collapsed");
-      commentControls.commentPanel.scrollIntoView();
-      commentControls.openEditor();
+      showComment(target);
+      findCommentControls(target).openEditor();
     };
     const removeComment = (target: CommentTarget) => findCommentControls(target).removeThread();
     const discardReview = () => {
@@ -72,9 +82,46 @@ export class ProjectScreen implements Screen {
         review.all.forEach((thread) => removeComment(thread.target));
       }
     };
+    const claudeStatus = document.createElement("section");
+    claudeStatus.className = "claude-status";
+    let isWaitingForClaude = false;
+    const submitReview = async () => {
+      if (isWaitingForClaude) {
+        return;
+      }
+      const discardedTargets = review.discardRepliesToPendingMessages();
+      discardedTargets.forEach((target) => findCommentControls(target).showThread());
+      showReviewMode();
+      const askedThreads = review.pending;
+      if (askedThreads.length === 0) {
+        return;
+      }
+      isWaitingForClaude = true;
+      claudeStatus.replaceChildren(createSpinner(), "Claude is reading your review…");
+      try {
+        const replies = await this.reviewerApi.submitReview(this.project.path, buildReviewPrompt(askedThreads));
+        const repliedTargets = review.addClaudeReplies(askedThreads, replies, new Date());
+        repliedTargets.forEach((target) => findCommentControls(target).showThread());
+        showReviewMode();
+        claudeStatus.replaceChildren();
+      } catch (error) {
+        const failure = document.createElement("p");
+        failure.className = "claude-status-error";
+        failure.textContent = (error as Error).message;
+        claudeStatus.replaceChildren(failure);
+      } finally {
+        isWaitingForClaude = false;
+      }
+    };
     const showReviewMode = () => {
       projectView.classList.toggle("review-mode", review.count > 0);
-      showReviewComments(reviewPane, review, { editComment, removeComment, discardReview });
+      showReviewComments(reviewPane, review, claudeStatus, {
+        showComment,
+        editComment,
+        removeComment,
+        discardReview,
+        submitReview,
+      });
     };
     const createSection = (fileChange: FileChange) =>
       createOverviewSection(fileChange, settings, review, showReviewMode);
@@ -87,7 +134,9 @@ export class ProjectScreen implements Screen {
     body.className = "project-body";
     const explorer = createFileExplorer(fileTree, sectionsByPath);
     const changesOverview = createChangesOverview(sectionsByPath);
-    body.append(explorer, createSidebarSplitter(body), changesOverview, reviewPane);
+    const reviewPaneSplitter = createReviewPaneSplitter(body);
+    reviewPaneSplitter.classList.add("review-pane-splitter");
+    body.append(explorer, createSidebarSplitter(body), changesOverview, reviewPaneSplitter, reviewPane);
 
     const sidebarToggle = createIconButton("panelLeft", "Show or hide the file list");
     sidebarToggle.addEventListener("click", () => body.classList.toggle("sidebar-collapsed"));
@@ -259,18 +308,26 @@ function createScrollToTopButton(scrollContainer: HTMLElement): HTMLButtonElemen
 }
 
 interface ReviewActions {
+  showComment: CommentAction;
   editComment: CommentAction;
   removeComment: CommentAction;
   discardReview: () => void;
+  submitReview: () => void;
 }
 
-function showReviewComments(reviewPane: HTMLElement, review: ReviewComments, actions: ReviewActions): void {
+function showReviewComments(
+  reviewPane: HTMLElement,
+  review: ReviewComments,
+  claudeStatus: HTMLElement,
+  actions: ReviewActions,
+): void {
   const heading = document.createElement("h2");
   heading.textContent = `${review.count} comment(s)`;
 
   const discardButton = createIconButton("trash2", "Discard review");
   discardButton.addEventListener("click", actions.discardReview);
-  const submitButton = createIconButton("send", "Submit review");
+  const submitButton = createIconButton("send", "Send review to Claude");
+  submitButton.addEventListener("click", actions.submitReview);
 
   const reviewButtons = document.createElement("div");
   reviewButtons.append(discardButton, submitButton);
@@ -281,6 +338,10 @@ function showReviewComments(reviewPane: HTMLElement, review: ReviewComments, act
 
   const commentItems = review.all.map((comment) => {
     const path = createSpan("review-pane-path", describeTarget(comment.target));
+    const replyCount = comment.messages.length - 1;
+    const replyCountButton = createIconButton("messageSquare", `Replies: ${replyCount}. Go to this thread`);
+    replyCountButton.append(String(replyCount));
+    replyCountButton.addEventListener("click", () => actions.showComment(comment.target));
     const editButton = createIconButton("pencil", "Reply to this thread");
     editButton.addEventListener("click", () => actions.editComment(comment.target));
     const removeButton = createIconButton("trash2", "Remove this thread");
@@ -288,16 +349,19 @@ function showReviewComments(reviewPane: HTMLElement, review: ReviewComments, act
 
     const commentHeader = document.createElement("div");
     commentHeader.className = "review-pane-comment-header";
-    commentHeader.append(path, editButton, removeButton);
+    commentHeader.append(path, replyCountButton, editButton, removeButton);
 
     const item = document.createElement("li");
     item.append(commentHeader);
+    if (isAnsweredByClaude(comment)) {
+      item.append(createSpan("badge badge-info", "Claude replied"));
+    }
     return item;
   });
   const list = document.createElement("ul");
   list.append(...commentItems);
 
-  reviewPane.replaceChildren(header, list);
+  reviewPane.replaceChildren(header, list, claudeStatus);
 }
 
 function createOverviewSection(

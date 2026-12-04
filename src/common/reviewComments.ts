@@ -1,3 +1,5 @@
+import type { ReviewReply } from "./reviewerApi";
+
 export interface CommentedLine {
   kind: "added" | "removed";
   startNumber: number;
@@ -9,9 +11,13 @@ export interface CommentTarget {
   line?: CommentedLine;
 }
 
+export type MessageAuthor = "user" | "claude";
+
 export interface ReviewMessage {
+  author: MessageAuthor;
   text: string;
   createdAt: Date;
+  isPending: boolean;
 }
 
 export interface ReviewThread {
@@ -38,6 +44,36 @@ export function describeTarget(target: CommentTarget): string {
   return `${target.path}:${lineRange}${removedSuffix}`;
 }
 
+const REVIEW_INTRODUCTION =
+  "I reviewed your changes. Write a reply to every thread below and report it with the thread number. " +
+  "Do not edit any files, only answer and propose changes.";
+
+const AUTHOR_LABELS: Record<MessageAuthor, string> = { user: "Reviewer", claude: "Claude" };
+
+export function buildReviewPrompt(threads: ReviewThread[]): string {
+  const sections = threads.map((thread, index) => {
+    const outdatedNote = thread.isOutdated ? "\n(The code changed after this comment was written.)" : "";
+    const messageTexts = thread.messages
+      .map((message) => `${AUTHOR_LABELS[message.author]}: ${message.text}`)
+      .join("\n\n");
+    return `## Thread ${index + 1}: ${describeTarget(thread.target)}${outdatedNote}\n\n${messageTexts}`;
+  });
+  return [REVIEW_INTRODUCTION, ...sections].join("\n\n");
+}
+
+export function isAnsweredByClaude(thread: ReviewThread): boolean {
+  const hasPendingMessage = thread.messages.some((message) => message.isPending);
+  return !hasPendingMessage && thread.messages.at(-1)?.author === "claude";
+}
+
+function findThreadByNumber(threads: ReviewThread[], threadNumber: number): ReviewThread {
+  const thread = threads[threadNumber - 1];
+  if (!thread) {
+    throw new Error(`Claude replied to thread ${threadNumber}, which was not part of the review`);
+  }
+  return thread;
+}
+
 export class ReviewComments {
   private readonly threadsByKey = new Map<string, ReviewThread>();
 
@@ -49,16 +85,50 @@ export class ReviewComments {
     return [...this.threadsByKey.values()];
   }
 
+  get pending(): ReviewThread[] {
+    return this.all.filter((thread) => thread.messages.some((message) => message.isPending));
+  }
+
   getMessages(target: CommentTarget): ReviewMessage[] {
     return this.threadsByKey.get(commentKey(target))?.messages ?? [];
   }
 
   addMessage(target: CommentTarget, text: string, createdAt: Date): void {
-    const trimmedText = text.trim();
-    if (trimmedText === "") {
-      return;
+    this.appendMessage(target, "user", text, createdAt);
+  }
+
+  // Returns the threads that got a reply. A thread removed while Claude was answering is skipped.
+  addClaudeReplies(askedThreads: ReviewThread[], replies: ReviewReply[], createdAt: Date): CommentTarget[] {
+    const threadReplies = replies.map((reply) => ({
+      thread: findThreadByNumber(askedThreads, reply.threadNumber),
+      text: reply.text,
+    }));
+    const openReplies = threadReplies.filter(({ thread }) => this.threadsByKey.has(commentKey(thread.target)));
+    openReplies.forEach(({ thread, text }) => {
+      this.appendMessage(thread.target, "claude", text, createdAt);
+      this.markMessagesSent(thread.target, thread.messages);
+    });
+    return openReplies.map(({ thread }) => thread.target);
+  }
+
+  // Claude answered the first pending message before it was edited, so everything it said after that is stale.
+  // Returns the threads that lost replies.
+  discardRepliesToPendingMessages(): CommentTarget[] {
+    const changedTargets: CommentTarget[] = [];
+    for (const thread of this.all) {
+      const firstPendingIndex = thread.messages.findIndex((message) => message.isPending);
+      if (firstPendingIndex < 0) {
+        continue;
+      }
+      const keptMessages = thread.messages.filter(
+        (message, index) => index < firstPendingIndex || message.author === "user",
+      );
+      if (keptMessages.length < thread.messages.length) {
+        this.setMessages(thread.target, keptMessages);
+        changedTargets.push(thread.target);
+      }
     }
-    this.setMessages(target, [...this.getMessages(target), { text: trimmedText, createdAt }]);
+    return changedTargets;
   }
 
   editMessage(target: CommentTarget, messageIndex: number, text: string): void {
@@ -67,7 +137,7 @@ export class ReviewComments {
       return;
     }
     const messages = this.getMessages(target).map((message, index) =>
-      index === messageIndex ? { ...message, text: trimmedText } : message,
+      index === messageIndex ? { ...message, text: trimmedText, isPending: message.author === "user" } : message,
     );
     this.setMessages(target, messages);
   }
@@ -95,6 +165,22 @@ export class ReviewComments {
         thread.isOutdated = true;
       }
     }
+  }
+
+  private appendMessage(target: CommentTarget, author: MessageAuthor, text: string, createdAt: Date): void {
+    const trimmedText = text.trim();
+    if (trimmedText === "") {
+      return;
+    }
+    const isPending = author === "user";
+    this.setMessages(target, [...this.getMessages(target), { author, text: trimmedText, createdAt, isPending }]);
+  }
+
+  private markMessagesSent(target: CommentTarget, sentMessages: ReviewMessage[]): void {
+    const messages = this.getMessages(target).map((message) =>
+      sentMessages.includes(message) ? { ...message, isPending: false } : message,
+    );
+    this.setMessages(target, messages);
   }
 
   private setMessages(target: CommentTarget, messages: ReviewMessage[]): void {

@@ -2,7 +2,14 @@ import { BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import { parseDiff } from "../common/diffLines";
 import { buildFileTree } from "../common/fileTree";
-import type { ChangedFile, DiffLine, FileTreeNode, IpcChannel, RecentEntry } from "../common/reviewerApi";
+import type {
+  ChangedFile,
+  DiffLine,
+  FileTreeNode,
+  IpcChannel,
+  RecentEntry,
+  ReviewReply,
+} from "../common/reviewerApi";
 import { validateSettings } from "../common/settings";
 import { validateTitleBarColors } from "../common/titleBarColors";
 import type { ApplicationMenu } from "./applicationMenu";
@@ -74,6 +81,13 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
+  async function submitReview(projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {
+    if (typeof prompt !== "string" || prompt.trim() === "") {
+      throw new Error("Rejected review submission without a prompt");
+    }
+    return claudeCli.replyToReview(await findProjectDirectory(projectPath), prompt);
+  }
+
   async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {
     if (typeof label !== "string" || typeof x !== "number" || typeof y !== "number") {
       throw new Error("Rejected menu popup with invalid arguments");
@@ -109,6 +123,7 @@ export function registerIpcHandlers(
   handle("claude:login", () => claudeCli.login());
   handle("claude:logout", () => claudeCli.logout());
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
+  handle("claude:submit-review", submitReview);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);

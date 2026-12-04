@@ -1,12 +1,34 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { parseClaudeAuthStatus } from "../common/claudeAccount";
+import { parseReviewReplies } from "../common/claudeReviewReplies";
 import { parseClaudeUsage } from "../common/claudeUsage";
-import type { ClaudeAccount, ClaudeUsageLimit } from "../common/reviewerApi";
+import type { ClaudeAccount, ClaudeUsageLimit, ReviewReply } from "../common/reviewerApi";
 
 const execFileAsync = promisify(execFile);
 
+interface RunOptions {
+  cwd?: string;
+  timeout?: number;
+}
+
 const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000;
+const REVIEW_TIMEOUT_MILLISECONDS = 10 * 60 * 1000;
+
+const REVIEW_REPLIES_SCHEMA = JSON.stringify({
+  type: "object",
+  properties: {
+    replies: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { threadNumber: { type: "integer" }, text: { type: "string" } },
+        required: ["threadNumber", "text"],
+      },
+    },
+  },
+  required: ["replies"],
+});
 
 export class ClaudeCli {
   constructor(private readonly executablePath: string) {}
@@ -28,8 +50,18 @@ export class ClaudeCli {
 
   async getUsageLimits(): Promise<ClaudeUsageLimit[]> {
     // "--no-session-persistence" keeps this lookup out of the user's Claude session history
-    const output = await this.runWithoutInput(["-p", "/usage", "--no-session-persistence"]);
+    const output = await this.runWithInput(["-p", "/usage", "--no-session-persistence"], "");
     return parseClaudeUsage(output);
+  }
+
+  async replyToReview(projectDirectory: string, reviewPrompt: string): Promise<ReviewReply[]> {
+    // "--continue" resumes the latest session in the project, which is the one that wrote the code under review
+    const args = [
+      ...["-p", "--continue", "--permission-mode", "plan"],
+      ...["--output-format", "json", "--json-schema", REVIEW_REPLIES_SCHEMA],
+    ];
+    const options = { cwd: projectDirectory, timeout: REVIEW_TIMEOUT_MILLISECONDS };
+    return parseReviewReplies(await this.runWithInput(args, reviewPrompt, options));
   }
 
   private async readAuthStatus(): Promise<string> {
@@ -45,10 +77,10 @@ export class ClaudeCli {
     }
   }
 
-  private async runWithoutInput(args: string[]): Promise<string> {
+  private async runWithInput(args: string[], input: string, options: RunOptions = {}): Promise<string> {
     // In print mode the CLI waits for input on stdin before it starts
-    const pending = execFileAsync(this.executablePath, args);
-    pending.child.stdin?.end();
+    const pending = execFileAsync(this.executablePath, args, options);
+    pending.child.stdin?.end(input);
     const { stdout } = await pending;
     return stdout;
   }

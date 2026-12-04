@@ -160,14 +160,14 @@ Density is tight. One 4px scale:
 | `--size-control-small` | 24px | Icon buttons inside comments and file headers |
 | `--size-topbar` | 40px | Top bar |
 | `--size-file-header` | 48px | Sticky header above each file |
-| `--size-sidebar-default` | 260px | Sidebar start width; also the review pane width |
-| `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging |
+| `--size-sidebar-default` | 260px | Sidebar and review pane start width |
+| `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging, for the sidebar and the review pane |
 | `--size-splitter` | 5px | Splitter grab area |
 | `--size-dialog-width` / `--size-dialog-height` | 1000px / 720px | Settings dialog; it shrinks to fit the window |
 | `--size-line-number` | 40px | Width of each diff line-number column |
 | `--size-icon` | 16px | Icon size |
 
-`--sidebar-width` is set at runtime by the splitter on `.project-body`; double-click removes it.
+`--sidebar-width` and `--review-pane-width` are set at runtime by their splitters on `.project-body`; double-click removes them.
 
 Panels pad 8px on every side (`--space-2`), so top, bottom, left and right match. Group things with gaps, not margins.
 Radius: `--radius` 3px for controls, rows and comments; `--radius-window` 4px for dialogs; `--radius-pill` 999px for badges.
@@ -279,7 +279,8 @@ bar. The bar is a `--space-2` high pill on `--color-line`, filled with `--color-
 
 ### Badges
 
-Settings shows account status with the generic `.badge` (neutral) and `.badge-success` classes.
+Settings shows account status with the generic `.badge` (neutral) and `.badge-success` classes. The review pane marks
+threads Claude answered last with `.badge-info` ("Claude replied").
 
 Outline pill: 1px border and text in the tone colour (muted by default), 12px text, 8px side padding, no fill.
 Tones: neutral (muted), warning (pending), info (suggestion), success (resolved, viewed), danger (error).
@@ -310,7 +311,8 @@ muted line saying what to do next.
 
 A 16px spinner (2px ring in `--color-line-strong`, top segment `--color-accent-text`) beside muted text, or
 skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. Spinner speed drops with reduced
-motion.
+motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. The ring is `--size-icon` wide.
+Claude's progress in the review pane uses it (`.claude-status`).
 
 ### Review components
 
@@ -343,10 +345,11 @@ Motion explains a change; it never decorates. Nothing loops except the spinner.
 | `--duration-fast` | 100ms | Hover, focus and colour changes |
 | `--duration-base` | 150ms | Menus, popovers, dialogs, toasts fading |
 | `--duration-slow` | 200ms | Sidebar resize, toast slide |
+| `--duration-spinner` | 800ms | One turn of a spinner (2400ms with reduced motion) |
 | `--easing-out` | `cubic-bezier(0.2, 0, 0, 1)` | All transitions |
 | `--distance-slide` | 4px | Slide distance for menus, dialogs and toasts |
 
-When `prefers-reduced-motion: reduce` is set, all durations are 0 and the slide distance is 0.
+When `prefers-reduced-motion: reduce` is set, all durations are 0 (the spinner slows down instead) and the slide distance is 0.
 
 ## Elevation and layering
 

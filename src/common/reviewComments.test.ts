@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeTarget, ReviewComments, type CommentTarget } from "./reviewComments";
+import {
+  buildReviewPrompt,
+  describeTarget,
+  isAnsweredByClaude,
+  ReviewComments,
+  type CommentTarget,
+} from "./reviewComments";
 
 const readme = { path: "README.md" };
 const main = { path: "src/main.ts" };
@@ -52,8 +58,8 @@ test("all lists every thread with its target", () => {
   review.addMessage(main, "Why?", createdAt);
 
   assert.deepEqual(review.all, [
-    { target: readme, messages: [{ text: "Fix this typo", createdAt }], isOutdated: false },
-    { target: main, messages: [{ text: "Why?", createdAt }], isOutdated: false },
+    { target: readme, messages: [{ author: "user", text: "Fix this typo", createdAt, isPending: true }], isOutdated: false },
+    { target: main, messages: [{ author: "user", text: "Why?", createdAt, isPending: true }], isOutdated: false },
   ]);
 });
 
@@ -65,8 +71,8 @@ test("an edited message keeps its place and its creation time", () => {
   review.editMessage(readme, 0, "  Better  ");
 
   assert.deepEqual(review.getMessages(readme), [
-    { text: "Better", createdAt },
-    { text: "Second", createdAt },
+    { author: "user", text: "Better", createdAt, isPending: true },
+    { author: "user", text: "Second", createdAt, isPending: true },
   ]);
 });
 
@@ -171,4 +177,142 @@ test("a thread stays outdated when it gets a reply", () => {
   review.addMessage(readme, "Still a typo", createdAt);
 
   assert.equal(review.isOutdated(readme), true);
+});
+
+test("the review prompt numbers every thread and shows who wrote each message", () => {
+  const review = new ReviewComments();
+  const mainLines = { path: "src/main.ts", line: { kind: "added" as const, startNumber: 3, endNumber: 5 } };
+  review.addMessage(readme, "Fix this typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Which one?" }], createdAt);
+  review.addMessage(readme, "The title", createdAt);
+  review.addMessage(mainLines, "Why a loop?", createdAt);
+
+  const prompt = buildReviewPrompt(review.all);
+
+  assert.match(prompt, /## Thread 1: README\.md\n\nReviewer: Fix this typo\n\nClaude: Which one\?\n\nReviewer: The title/);
+  assert.match(prompt, /## Thread 2: src\/main\.ts:3-5\n\nReviewer: Why a loop\?/);
+});
+
+test("the review prompt tells Claude when the code changed after a comment", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.markFileOutdated("README.md");
+
+  const prompt = buildReviewPrompt(review.all);
+
+  assert.match(prompt, /code changed after this comment/);
+});
+
+test("a new message is pending until Claude has seen it", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addMessage(main, "Rename this", createdAt);
+  review.addClaudeReplies([review.all[1]], [{ threadNumber: 1, text: "Renamed" }], createdAt);
+
+  assert.deepEqual(
+    review.pending.map((thread) => thread.target),
+    [readme],
+  );
+  assert.deepEqual(
+    review.getMessages(main).map((message) => message.isPending),
+    [false, false],
+  );
+});
+
+test("a message added after Claude's reply is pending again", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+
+  review.addMessage(readme, "Still wrong", createdAt);
+
+  assert.equal(review.getMessages(readme)[2].isPending, true);
+  assert.equal(isAnsweredByClaude(review.all[0]), false);
+});
+
+test("a thread is answered when Claude wrote last and nothing is pending", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+
+  assert.equal(isAnsweredByClaude(review.all[0]), true);
+});
+
+test("editing a message that Claude saw makes it pending again", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+
+  review.editMessage(readme, 0, "Another typo");
+
+  assert.equal(review.getMessages(readme)[0].isPending, true);
+  assert.equal(isAnsweredByClaude(review.all[0]), false);
+});
+
+test("a message edited while Claude was answering stays pending", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  const askedThreads = review.all;
+  review.editMessage(readme, 0, "Another typo");
+
+  review.addClaudeReplies(askedThreads, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+
+  assert.equal(review.getMessages(readme)[0].isPending, true);
+});
+
+test("Claude's replies after an edited message are discarded before sending again", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+  review.addMessage(readme, "Thanks", createdAt);
+  review.editMessage(readme, 0, "Another typo");
+
+  const changedTargets = review.discardRepliesToPendingMessages();
+
+  assert.deepEqual(changedTargets, [readme]);
+  assert.deepEqual(messageTexts(review, readme), ["Another typo", "Thanks"]);
+});
+
+test("Claude's replies before a new message are kept", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+  review.addMessage(readme, "Thanks", createdAt);
+
+  const changedTargets = review.discardRepliesToPendingMessages();
+
+  assert.deepEqual(changedTargets, []);
+  assert.deepEqual(messageTexts(review, readme), ["Typo", "Fixed", "Thanks"]);
+});
+
+test("a Claude reply is added to the thread it answers", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.addMessage(main, "Rename this", createdAt);
+
+  const repliedTargets = review.addClaudeReplies(review.all, [{ threadNumber: 2, text: "Done" }], createdAt);
+
+  assert.deepEqual(repliedTargets, [main]);
+  assert.deepEqual(messageTexts(review, main), ["Rename this", "Done"]);
+  assert.equal(review.getMessages(main)[1].author, "claude");
+  assert.deepEqual(messageTexts(review, readme), ["Typo"]);
+});
+
+test("a reply to a thread that was removed meanwhile is dropped", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  const askedThreads = review.all;
+  review.removeThread(readme);
+
+  const repliedTargets = review.addClaudeReplies(askedThreads, [{ threadNumber: 1, text: "Fixed" }], createdAt);
+
+  assert.deepEqual(repliedTargets, []);
+  assert.equal(review.count, 0);
+});
+
+test("a reply to an unknown thread number is rejected", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+
+  assert.throws(() => review.addClaudeReplies(review.all, [{ threadNumber: 5, text: "?" }], createdAt), /thread 5/);
 });

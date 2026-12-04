@@ -2,6 +2,7 @@ import { describeElapsedTime } from "../../common/elapsedTime.js";
 import {
   describeTarget,
   type CommentTarget,
+  type MessageAuthor,
   type ReviewComments,
   type ReviewMessage,
 } from "../../common/reviewComments.js";
@@ -11,13 +12,14 @@ import { createMarkdownEditor } from "../markdownEditor.js";
 import { createMarkdownView, renderMarkdown } from "../markdownView.js";
 import { findLanguage } from "../syntaxHighlight.js";
 
-const MESSAGE_AUTHOR = "You";
+const AUTHOR_NAMES: Record<MessageAuthor, string> = { user: "You", claude: "Claude" };
 
 export interface FileCommentControls {
   commentButton: HTMLButtonElement;
   commentPanel: HTMLElement;
   openEditor: () => void;
   removeThread: () => void;
+  showThread: () => void;
 }
 
 export function createFileComment(
@@ -122,11 +124,12 @@ export function createFileComment(
     const pendingBadge = createSpan("pending-badge", "Pending");
     const outdatedBadge = createSpan("outdated-badge", "Outdated");
     outdatedBadge.hidden = !review.isOutdated(target);
+    pendingBadge.hidden = !reviewMessage.isPending;
 
     const messageHeader = document.createElement("div");
     messageHeader.className = "review-comment-header";
     messageHeader.append(
-      createSpan("review-comment-author", MESSAGE_AUTHOR),
+      createSpan("review-comment-author", AUTHOR_NAMES[reviewMessage.author]),
       createSpan("review-comment-age", elapsedTime),
       pendingBadge,
       outdatedBadge,
@@ -180,5 +183,5 @@ export function createFileComment(
     showThread();
   }
 
-  return { commentButton, commentPanel, openEditor, removeThread };
+  return { commentButton, commentPanel, openEditor, removeThread, showThread };
 }
