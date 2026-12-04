@@ -7,6 +7,7 @@ import { createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
+import { loadLanguageForPath } from "../syntaxHighlight.js";
 
 const FOLDER_ICON_PATH =
   "M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z";
@@ -86,10 +87,13 @@ export class ProjectScreen implements Screen {
   private async loadFileChanges(): Promise<FileChange[]> {
     const changedFiles = await this.reviewerApi.listChangedFiles(this.project.path);
     return Promise.all(
-      changedFiles.map(async (changedFile) => ({
-        changedFile,
-        diffLines: await this.reviewerApi.getFileDiff(this.project.path, changedFile.path),
-      })),
+      changedFiles.map(async (changedFile) => {
+        await loadLanguageForPath(changedFile.path);
+        return {
+          changedFile,
+          diffLines: await this.reviewerApi.getFileDiff(this.project.path, changedFile.path),
+        };
+      }),
     );
   }
 }

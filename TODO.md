@@ -24,3 +24,6 @@
   - [ ] M is shown when there are edits, ?? when it's an addition, make it better
 
 - [ ] Better settings page
+
+
+- [ ] Add a button to collapse code

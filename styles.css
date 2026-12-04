@@ -295,6 +295,16 @@ button:hover {
   overflow-wrap: anywhere;
 }
 
+.token {
+  color: var(--token-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  .token {
+    color: var(--token-dark);
+  }
+}
+
 .line-text:empty {
   min-height: 1lh;
 }
