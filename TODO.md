@@ -13,9 +13,14 @@
   - [ ] Create a color schema (material design?)
   - [ ] Create default buttons (with a background for example)
 
-- [ ] Code section code highlighting!
+- [X] Code section code highlighting!
 
 - [ ] Review improve layout
+  - [ ] When doing a suggestion markdown, in the review show the old and the new.
+  - [ ] When pressing the add suggestions also prefill it with the current selected line
+  - [ ] When doing it on a section, prefill the whole section
+  - [ ] Code highlighting in the markdown render
+  - [ ] Don't show a preview of the text in the review section, just that there is a review (on the line etc) 
 
 - [ ] Don't make everything bold text
 

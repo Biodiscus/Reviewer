@@ -5,8 +5,9 @@
   "main": "dist/main/main.js",
   "scripts": {
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
-    "build": "tsc && tsc -p src/renderer && npm run bundle-highlighter",
+    "build": "tsc && tsc -p src/renderer && npm run bundle-highlighter && npm run bundle-markdown",
     "bundle-highlighter": "esbuild src/renderer/vendor/shiki.entry.js --bundle --splitting --format=esm --minify --outdir=dist/renderer/renderer/vendor --entry-names=shiki",
+    "bundle-markdown": "esbuild src/renderer/vendor/marked.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/marked.js",
     "start": "npm run build && electron ."
   },
   "repository": {
@@ -23,5 +24,8 @@
     "esbuild": "^0.28.2",
     "shiki": "^4.6.0",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
   }
 }

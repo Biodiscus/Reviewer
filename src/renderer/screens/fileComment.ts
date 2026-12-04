@@ -1,5 +1,6 @@
 import { describeTarget, type CommentTarget, type ReviewComments } from "../../common/reviewComments.js";
 import { COMMENT_ICON_PATH, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { createMarkdownEditor } from "../markdownEditor.js";
 
 const SAVE_ICON_PATH =
   "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
@@ -27,8 +28,7 @@ export function createFileComment(
   shownComment.hidden = true;
   shownComment.append(commentText, removeButton);
 
-  const textarea = document.createElement("textarea");
-  textarea.rows = 3;
+  const { element: markdownEditor, textarea, showWriteTab } = createMarkdownEditor();
 
   const saveButton = createIconButton(SAVE_ICON_PATH, "Save this comment");
   const cancelButton = createIconButton(CANCEL_ICON_PATH, "Cancel this comment");
@@ -40,7 +40,7 @@ export function createFileComment(
   const form = document.createElement("div");
   form.className = "comment-form";
   form.hidden = true;
-  form.append(textarea, formActions);
+  form.append(markdownEditor, formActions);
 
   const commentPanel = document.createElement("div");
   commentPanel.append(shownComment, form);
@@ -55,6 +55,7 @@ export function createFileComment(
     commentText.textContent = review.getComment(target);
     shownComment.hidden = review.getComment(target) === "";
     form.hidden = true;
+    showWriteTab();
   };
 
   const removeComment = () => {

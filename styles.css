@@ -14,6 +14,7 @@
     --color-removed-gutter: #ffd7d5;
     --color-removed-text: #cf222e;
     --color-hunk: #ddf4ff;
+    --color-focus: #0969da;
   }
 }
 
@@ -33,6 +34,7 @@
     --color-removed-gutter: #5a1d20;
     --color-removed-text: #f85149;
     --color-hunk: #1d3248;
+    --color-focus: #388bfd;
   }
 }
 
@@ -428,15 +430,119 @@ button:hover {
   border-bottom: 1px solid var(--color-border);
 }
 
-.comment-form textarea {
-  box-sizing: border-box;
-  width: 100%;
+.markdown-editor {
   margin-bottom: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.markdown-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 0;
+}
+
+.markdown-editor-header [role="tab"] {
+  margin-bottom: -1px;
+  padding: 8px 16px;
+  border-color: transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--color-muted);
+}
+
+.markdown-editor-header [role="tab"][aria-selected="true"] {
+  border-color: var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.markdown-toolbar {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.markdown-editor [hidden] {
+  display: none;
+}
+
+.markdown-toolbar button {
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+}
+
+.markdown-toolbar button:hover {
+  background: var(--color-hover);
+}
+
+.markdown-toolbar button .icon {
+  margin-right: 0;
+}
+
+.markdown-editor-body {
+  padding: 8px;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 6px 6px;
+  background: var(--color-background);
+}
+
+.comment-form textarea,
+.markdown-preview {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 15em;
   font: inherit;
+}
+
+.comment-form textarea {
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background);
+  color: var(--color-text);
+  resize: vertical;
+}
+
+.comment-form textarea:focus {
+  border-color: var(--color-focus);
+  outline: 1px solid var(--color-focus);
+}
+
+.markdown-preview {
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.markdown-preview > :first-child {
+  margin-top: 0;
+}
+
+.markdown-preview > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-preview blockquote {
+  margin-left: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.markdown-preview pre {
+  padding: 8px;
+  background: var(--color-surface);
+  overflow-x: auto;
 }
 
 .comment-form-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 4px;
 }
 
