@@ -164,7 +164,6 @@ Density is tight. One 4px scale:
 | `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging, for the sidebar and the review pane |
 | `--size-splitter` | 5px | Splitter grab area |
 | `--size-dialog-width` / `--size-dialog-height` | 1000px / 720px | Settings dialog; it shrinks to fit the window |
-| `--size-line-number` | 40px | Width of each diff line-number column |
 | `--size-icon` | 16px | Icon size |
 | `--size-avatar` | 24px | Round avatar before the author in a comment header |
 
@@ -338,11 +337,17 @@ Claude's progress in the review pane uses it (`.claude-status`).
 
 ### Review components
 
-- **Diff lines:** grid of number, sign and code. Added and removed lines use the diff line tints. Number and sign
+- **Diff lines:** grid of number, sign and code. Each number column is as wide as the highest line number plus 8px of padding on both sides
+  (`--line-number-width`, set per diff). The old-number column is left out when the lines hold no removed
+  line. Number cells sit on `--color-surface` so the gutter stands apart from the code. Added and removed lines use the diff line tints. Number and sign
   cells use the word tints, with `--color-diff-added` and `--color-danger` for the signs. Changed words inside a
   line use the word tints with a 2px radius.
 - **Hunk header:** `--color-surface` background, muted `--font-mono` text.
 - **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right.
+- **File history bar:** sticky bar at the top of an opened file, `--color-surface` with a 1px `--color-line` bottom
+  border and 8px / 12px padding. It holds a select with the working tree and every commit that touched the file
+  (short id and message), and a "Show changes" toggle (same `.toggle-label` as Viewed) while a commit is selected.
+  A commit is shown read-only, without comment buttons.
 - **Comment:** `--color-bg` body under a `--color-surface` header, 1px `--color-line-strong` border, `--radius`, 8px padding. A
   header line holds avatar, author, age, badges and small icon buttons. The avatar is a round 24px badge: the
   reviewer's Gravatar (the `user` icon when none is set or found) and the `sparkles` icon in `--color-accent-text` for Claude.

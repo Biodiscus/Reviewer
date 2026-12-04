@@ -14,6 +14,12 @@ export type FileTreeNode =
   | { kind: "folder"; name: string; children: FileTreeNode[] }
   | { kind: "file"; name: string; changedFile: ChangedFile };
 
+export interface FileCommit {
+  id: string;
+  shortId: string;
+  message: string;
+}
+
 export type DiffLineKind = "header" | "hunk" | "added" | "removed" | "context";
 
 export interface DiffLine {
@@ -86,6 +92,8 @@ export interface ReviewerApi {
   getChangedFileTree(projectPath: string): Promise<FileTreeNode[]>;
   getFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
   getFullFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
+  getFileCommits(projectPath: string, filePath: string): Promise<FileCommit[]>;
+  getCommitFileDiff(projectPath: string, filePath: string, commitId: string): Promise<DiffLine[]>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
   showMenu(label: string, x: number, y: number): Promise<void>;
@@ -110,6 +118,8 @@ export type IpcChannel =
   | "git:get-changed-file-tree"
   | "git:get-file-diff"
   | "git:get-full-file-diff"
+  | "git:get-file-commits"
+  | "git:get-commit-file-diff"
   | "settings:get"
   | "settings:save"
   | "menu:popup"

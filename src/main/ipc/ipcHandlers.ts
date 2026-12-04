@@ -6,6 +6,7 @@ import { buildFileTree } from "../../common/files/fileTree";
 import type {
   ChangedFile,
   DiffLine,
+  FileCommit,
   FileTreeNode,
   IpcChannel,
   RecentEntry,
@@ -87,6 +88,23 @@ export function registerIpcHandlers(
     return parseDiff(await repository.getFullFileDiff(changedFile));
   }
 
+  async function getFileCommits(projectPath: unknown, filePath: unknown): Promise<FileCommit[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    return repository.listFileCommits(changedFile);
+  }
+
+  async function getCommitFileDiff(projectPath: unknown, filePath: unknown, commitId: unknown): Promise<DiffLine[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    const commits = await repository.listFileCommits(changedFile);
+    const commit = commits.find((candidate) => candidate.id === commitId);
+    if (!commit) {
+      throw new Error(`Rejected request for a commit that did not change the file: ${commitId}`);
+    }
+    return parseDiff(await repository.getCommitFileDiff(changedFile, commit));
+  }
+
   async function applySuggestion(projectPath: unknown, filePath: unknown, request: unknown): Promise<void> {
     const validRequest = validateSuggestionRequest(request);
     const repository = await openGitRepository(projectPath);
@@ -146,6 +164,8 @@ export function registerIpcHandlers(
   handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
   handle("git:get-full-file-diff", getFullFileDiff);
+  handle("git:get-file-commits", getFileCommits);
+  handle("git:get-commit-file-diff", getCommitFileDiff);
   handleFromWindow("project:watch", watchProject);
   handle("claude:get-account", () => claudeCli.getAccount());
   handle("claude:login", () => claudeCli.login());

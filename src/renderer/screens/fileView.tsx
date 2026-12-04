@@ -1,7 +1,11 @@
+import type { CommentTarget } from "../../common/review/reviewComments.js";
 import { placeTargetsByRow } from "../../common/review/commentPlacement.js";
 import { h } from "../vendor/preact.js";
 import { DiffView } from "./diffView.js";
+import { FileHistoryBar } from "./fileHistoryBar.js";
 import type { ProjectModel } from "./projectModel.js";
+
+const NO_TARGETS: ReadonlyMap<number, CommentTarget[]> = new Map();
 
 interface FileViewProps {
   model: ProjectModel;
@@ -10,11 +14,21 @@ interface FileViewProps {
 }
 
 export function FileView({ model, path, isHidden }: FileViewProps) {
-  const codeLines = model.findAllLines(path).filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
-  const { targetsByRow } = placeTargetsByRow(codeLines, model.findLineTargets(path));
+  const history = model.findFileHistory(path);
   return (
     <section class="file-view" hidden={isHidden}>
-      <DiffView model={model} diffLines={codeLines} path={path} targetsByRow={targetsByRow} />
+      <FileHistoryBar history={history} />
+      {history.selectedCommit.value ? (
+        <DiffView model={model} diffLines={history.shownLines} path={path} targetsByRow={NO_TARGETS} isReadOnly />
+      ) : (
+        <WorkingTreeView model={model} path={path} />
+      )}
     </section>
   );
+}
+
+function WorkingTreeView({ model, path }: { model: ProjectModel; path: string }) {
+  const codeLines = model.findAllLines(path).filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
+  const { targetsByRow } = placeTargetsByRow(codeLines, model.findLineTargets(path));
+  return <DiffView model={model} diffLines={codeLines} path={path} targetsByRow={targetsByRow} />;
 }

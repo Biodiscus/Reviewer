@@ -1,4 +1,5 @@
 import type { DiffLine, Settings } from "../../common/reviewerApi";
+import { countLineNumberDigits } from "../../common/git/lineNumberDigits.js";
 import type { CommentTarget } from "../../common/review/reviewComments.js";
 import { createRange, isSingleKind, toCommentedLine, type RowRange } from "../../common/review/diffSelection.js";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
@@ -22,9 +23,10 @@ interface DiffViewProps {
   diffLines: DiffLine[];
   path: string;
   targetsByRow: ReadonlyMap<number, CommentTarget[]>;
+  isReadOnly?: boolean;
 }
 
-export function DiffView({ model, diffLines, path, targetsByRow }: DiffViewProps) {
+export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = false }: DiffViewProps) {
   const language = findLanguage(path);
   const [selection, setSelection] = useState<RowSelection>({ anchorRow: -1, range: undefined });
 
@@ -48,13 +50,16 @@ export function DiffView({ model, diffLines, path, targetsByRow }: DiffViewProps
     setSelection({ ...selection, range: undefined });
   };
 
+  const hasRemovedLines = diffLines.some((diffLine) => diffLine.kind === "removed");
   return (
-    <div class="diff" style={createDiffStyle(model.settings.value)}>
+    <div class={joinClasses("diff", !hasRemovedLines && "without-old-numbers")} style={createDiffStyle(model.settings.value, countLineNumberDigits(diffLines))}>
       {diffLines.map((diffLine, rowIndex) => (
         <DiffRows
           model={model}
           diffLine={diffLine}
           language={language}
+          isCommentable={!isReadOnly && isCodeLine(diffLine)}
+          hasOldNumber={hasRemovedLines}
           isSelected={isRowSelected(selection.range, rowIndex)}
           isSelectionEnd={selection.range?.lastRow === rowIndex}
           targets={targetsByRow.get(rowIndex) ?? []}
@@ -70,6 +75,8 @@ interface DiffRowsProps {
   model: ProjectModel;
   diffLine: DiffLine;
   language: string | undefined;
+  isCommentable: boolean;
+  hasOldNumber: boolean;
   isSelected: boolean;
   isSelectionEnd: boolean;
   targets: CommentTarget[];
@@ -77,16 +84,17 @@ interface DiffRowsProps {
   onCommentOnRow: () => void;
 }
 
-function DiffRows({ model, diffLine, language, isSelected, isSelectionEnd, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
+function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSelected, isSelectionEnd, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
   const isUnchanged = diffLine.kind === "context";
-  const isCommentable = isCodeLine(diffLine);
   const selectOnClick = (event: MouseEvent) => onSelectRow(event.shiftKey);
   return (
     <>
       <div class={joinClasses("diff-line", `diff-${diffLine.kind}`, isSelected && "selected")}>
-        <span class="line-number" onClick={isCommentable ? selectOnClick : undefined}>
-          {isUnchanged ? "" : (diffLine.oldLineNumber ?? "")}
-        </span>
+        {hasOldNumber && (
+          <span class="line-number" onClick={isCommentable ? selectOnClick : undefined}>
+            {isUnchanged ? "" : (diffLine.oldLineNumber ?? "")}
+          </span>
+        )}
         <span class="line-number" onClick={isCommentable ? selectOnClick : undefined}>
           {diffLine.newLineNumber ?? ""}
         </span>
@@ -132,8 +140,9 @@ function LineText({ diffLine, language }: { diffLine: DiffLine; language: string
   );
 }
 
-function createDiffStyle(settings: Settings) {
+function createDiffStyle(settings: Settings, lineNumberDigits: number) {
   return {
+    "--line-number-digits": String(lineNumberDigits),
     fontSize: `${settings.diffFontSize}px`,
     tabSize: String(settings.tabSize),
     fontFamily: `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`,

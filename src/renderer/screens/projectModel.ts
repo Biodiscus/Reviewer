@@ -9,6 +9,7 @@ import {
 } from "../../common/review/reviewComments.js";
 import { findCommentedCode } from "../../common/review/suggestion.js";
 import { buildGravatarUrl } from "../../common/settings/gravatar.js";
+import { FileHistory } from "./fileHistory.js";
 import { ObservableReview } from "../review/observableReview.js";
 import type { SuggestionActions } from "../review/suggestionButtons.js";
 import { loadLanguageForPath } from "../review/syntaxHighlight.js";
@@ -62,6 +63,7 @@ export class ProjectModel {
     apply: (target, suggestion) => this.applySuggestion(target, suggestion),
     reject: (target) => this.rejectSuggestion(target),
   };
+  private readonly fileHistories = new Map<string, FileHistory>();
   private pendingRefresh = Promise.resolve();
 
   static async load(reviewerApi: ReviewerApi, projectPath: string): Promise<ProjectModel> {
@@ -100,6 +102,13 @@ export class ProjectModel {
     return this.fullDiffLinesByPath.value.get(path) ?? fileChange?.diffLines ?? [];
   }
 
+  findFileHistory(path: string): FileHistory {
+    if (!this.fileHistories.has(path)) {
+      this.fileHistories.set(path, new FileHistory(this.reviewerApi, this.projectPath, path));
+    }
+    return this.fileHistories.get(path)!;
+  }
+
   findShownLines(fileChange: FileChange): DiffLine[] {
     const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
     const commentedContextLines = this.findCommentedContextLines(fileChange.changedFile.path);
@@ -136,6 +145,7 @@ export class ProjectModel {
   async openFileTab(path: string): Promise<void> {
     try {
       await this.loadFullDiffLines(path);
+      await this.findFileHistory(path).loadCommits();
     } catch (error) {
       window.alert((error as Error).message);
       return;
@@ -318,6 +328,7 @@ export class ProjectModel {
     }
     const changedOpenPaths = this.openFilePaths.value.filter((path) => changedPaths.includes(path));
     await Promise.all(changedOpenPaths.map((path) => this.loadFullDiffLines(path)));
+    await Promise.all(this.openFilePaths.value.map((path) => this.findFileHistory(path).loadCommits()));
   }
 
   private findChangedPaths(latestFileChanges: FileChange[]): string[] {

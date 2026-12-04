@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import { parseFileCommits } from "../../common/git/fileCommits";
 import { parseGitStatus } from "../../common/git/gitStatus";
-import type { ChangedFile } from "../../common/reviewerApi";
+import type { ChangedFile, FileCommit } from "../../common/reviewerApi";
 
 const execFileAsync = promisify(execFile);
 
@@ -28,6 +29,18 @@ export class GitRepository {
 
   async getFullFileDiff(changedFile: ChangedFile): Promise<string> {
     return this.diffFile(changedFile, [FULL_FILE_CONTEXT_ARGUMENT]);
+  }
+
+  async listFileCommits(changedFile: ChangedFile): Promise<FileCommit[]> {
+    const root = await this.findRoot();
+    return parseFileCommits(await this.runGit(root, ["log", "--format=%H %s", "--", changedFile.path]));
+  }
+
+  async getCommitFileDiff(changedFile: ChangedFile, commit: FileCommit): Promise<string> {
+    const root = await this.findRoot();
+    // -m with --first-parent shows a merge commit against its first parent, and --root covers the first commit
+    const diffTreeArguments = ["diff-tree", "--root", "-m", "--first-parent", "--no-commit-id", "-p", FULL_FILE_CONTEXT_ARGUMENT];
+    return this.runGit(root, [...diffTreeArguments, commit.id, "--", changedFile.path]);
   }
 
   private async diffFile(changedFile: ChangedFile, diffArguments: string[]): Promise<string> {

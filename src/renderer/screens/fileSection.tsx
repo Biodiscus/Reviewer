@@ -42,7 +42,7 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
         </span>
         <span class="added-count">{`+${countLines(fileChange.diffLines, "added")}`}</span>
         <span class="removed-count">{`−${countLines(fileChange.diffLines, "removed")}`}</span>
-        <label class="viewed-label">
+        <label class="toggle-label">
           <input
             type="checkbox"
             checked={isViewed}
