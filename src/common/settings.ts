@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   diffFontSize: 13,
   showContextLines: true,
+  openProjectsInNewWindow: false,
   recentListSize: 10,
   keymap: DEFAULT_KEYMAP,
 };
@@ -21,10 +22,14 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.showContextLines !== "boolean") {
     throw new Error(`Invalid showContextLines: ${candidate.showContextLines}`);
   }
+  if (typeof candidate.openProjectsInNewWindow !== "boolean") {
+    throw new Error(`Invalid openProjectsInNewWindow: ${candidate.openProjectsInNewWindow}`);
+  }
   return {
     theme: candidate.theme as Theme,
     diffFontSize: readIntegerInRange("diffFontSize", candidate.diffFontSize, DIFF_FONT_SIZE_RANGE),
     showContextLines: candidate.showContextLines,
+    openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
     keymap: validateKeymap(candidate.keymap),
   };

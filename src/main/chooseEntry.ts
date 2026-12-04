@@ -6,12 +6,13 @@ export async function chooseAndRemember(
   window: BrowserWindow,
   recentEntries: RecentEntriesStore,
   kind: RecentEntry["kind"],
-): Promise<boolean> {
+): Promise<RecentEntry | undefined> {
   const dialogProperty = kind === "folder" ? "openDirectory" : "openFile";
   const choice = await dialog.showOpenDialog(window, { properties: [dialogProperty] });
   if (choice.canceled) {
-    return false;
+    return undefined;
   }
-  await recentEntries.remember({ path: choice.filePaths[0], kind });
-  return true;
+  const entry: RecentEntry = { path: choice.filePaths[0], kind };
+  await recentEntries.remember(entry);
+  return entry;
 }

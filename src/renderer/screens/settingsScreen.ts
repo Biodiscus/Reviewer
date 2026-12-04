@@ -19,6 +19,7 @@ export class SettingsScreen implements Screen {
     const themeSelect = createThemeSelect(settings.theme);
     const diffFontSizeInput = createNumberInput(settings.diffFontSize, 8, 32);
     const showContextLinesInput = createCheckbox(settings.showContextLines);
+    const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
 
     let keymap = settings.keymap;
@@ -32,6 +33,7 @@ export class SettingsScreen implements Screen {
       createField("Theme", themeSelect),
       createField("Diff font size (px)", diffFontSizeInput),
       createField("Show unchanged context lines", showContextLinesInput),
+      createField("Open projects in a new window", openProjectsInNewWindowInput),
       createField("Recent list size", recentListSizeInput),
       keymapEditor,
     );
@@ -46,6 +48,7 @@ export class SettingsScreen implements Screen {
         theme: themeSelect.value as Theme,
         diffFontSize: diffFontSizeInput.valueAsNumber,
         showContextLines: showContextLinesInput.checked,
+        openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
         keymap,
       });

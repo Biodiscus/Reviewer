@@ -37,6 +37,7 @@ export interface Settings {
   theme: Theme;
   diffFontSize: number;
   showContextLines: boolean;
+  openProjectsInNewWindow: boolean;
   recentListSize: number;
   keymap: Keymap;
 }

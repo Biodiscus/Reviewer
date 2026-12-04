@@ -22,6 +22,7 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a fractional font size", { diffFontSize: 12.5 }],
   ["a font size that is not a number", { diffFontSize: Number.NaN }],
   ["a context line setting that is not a boolean", { showContextLines: "yes" }],
+  ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
   ["a recent list size of zero", { recentListSize: 0 }],
   ["a recent list size above the maximum", { recentListSize: 51 }],
 ];

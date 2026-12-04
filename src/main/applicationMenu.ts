@@ -1,14 +1,15 @@
-import { BrowserWindow, Menu, MenuItemConstructorOptions } from "electron";
+import { BaseWindow, BrowserWindow, Menu, MenuItemConstructorOptions } from "electron";
 import type { IpcChannel, Keymap, RecentEntry } from "../common/reviewerApi";
 import { chooseAndRemember } from "./chooseEntry";
+import type { ProjectWindows } from "./projectWindows";
 import type { RecentEntriesStore } from "./recentEntriesStore";
 import type { SettingsStore } from "./settingsStore";
 
 export class ApplicationMenu {
   constructor(
-    private readonly window: BrowserWindow,
     private readonly recentEntries: RecentEntriesStore,
     private readonly settingsStore: SettingsStore,
+    private readonly projectWindows: ProjectWindows,
   ) {}
 
   async refresh(): Promise<void> {
@@ -22,46 +23,69 @@ export class ApplicationMenu {
     Menu.setApplicationMenu(menu);
   }
 
-  popup(label: string, x: number, y: number): void {
+  popup(window: BrowserWindow, label: string, x: number, y: number): void {
     const topLevelItem = Menu.getApplicationMenu()?.items.find((item) => item.label === label);
     if (!topLevelItem?.submenu) {
       throw new Error(`No application menu named "${label}"`);
     }
-    topLevelItem.submenu.popup({ window: this.window, x, y });
+    topLevelItem.submenu.popup({ window, x, y });
   }
 
   private createFileMenu(recentEntries: RecentEntry[], keymap: Keymap): MenuItemConstructorOptions {
     return {
       label: "File",
       submenu: [
-        { label: "Open File…", accelerator: keymap.openFile, click: () => this.chooseAndShow("file") },
-        { label: "Open Folder…", accelerator: keymap.openFolder, click: () => this.chooseAndShow("folder") },
+        {
+          label: "Open File…",
+          accelerator: keymap.openFile,
+          click: (_item, window) => this.chooseAndShow(requireBrowserWindow(window), "file"),
+        },
+        {
+          label: "Open Folder…",
+          accelerator: keymap.openFolder,
+          click: (_item, window) => this.chooseAndShow(requireBrowserWindow(window), "folder"),
+        },
         {
           label: "Open Recent",
           enabled: recentEntries.length > 0,
-          submenu: recentEntries.map((entry) => ({ label: entry.path, click: () => this.rememberAndShow(entry) })),
+          submenu: recentEntries.map((entry) => ({
+            label: entry.path,
+            click: (_item, window) => this.rememberAndShow(requireBrowserWindow(window), entry),
+          })),
         },
         { type: "separator" },
-        { label: "Settings…", accelerator: keymap.showSettings, click: () => this.showSettings() },
+        { label: "Settings…", accelerator: keymap.showSettings, click: (_item, window) => this.showSettings(requireBrowserWindow(window)) },
         { type: "separator" },
         { role: "quit" },
       ],
     };
   }
 
-  private showSettings(): void {
-    this.window.webContents.send("menu:show-settings" satisfies IpcChannel);
+  private showSettings(window: BrowserWindow): void {
+    window.webContents.send("menu:show-settings" satisfies IpcChannel);
   }
 
-  private async chooseAndShow(kind: RecentEntry["kind"]): Promise<void> {
-    const isChosen = await chooseAndRemember(this.window, this.recentEntries, kind);
-    if (isChosen) {
-      this.window.reload();
+  private async chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
+    const entry = await chooseAndRemember(window, this.recentEntries, kind);
+    if (entry) {
+      await this.showAndRefresh(window, entry);
     }
   }
 
-  private async rememberAndShow(entry: RecentEntry): Promise<void> {
+  private async rememberAndShow(window: BrowserWindow, entry: RecentEntry): Promise<void> {
     await this.recentEntries.remember(entry);
-    this.window.reload();
+    await this.showAndRefresh(window, entry);
   }
+
+  private async showAndRefresh(window: BrowserWindow, entry: RecentEntry): Promise<void> {
+    await this.projectWindows.show(entry, window);
+    await this.refresh();
+  }
+}
+
+function requireBrowserWindow(window: BaseWindow | undefined): BrowserWindow {
+  if (!(window instanceof BrowserWindow)) {
+    throw new Error("A menu action needs the window it was triggered from");
+  }
+  return window;
 }

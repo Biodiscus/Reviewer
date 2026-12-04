@@ -8,17 +8,21 @@ import type { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
 import { GitRepository } from "./gitRepository";
+import type { ProjectWindows } from "./projectWindows";
 import type { RecentEntriesStore } from "./recentEntriesStore";
 import type { SettingsStore } from "./settingsStore";
 
 export function registerIpcHandlers(
-  window: BrowserWindow,
   recentEntries: RecentEntriesStore,
   applicationMenu: ApplicationMenu,
   settingsStore: SettingsStore,
+  projectWindows: ProjectWindows,
 ): void {
-  async function chooseRememberAndRefreshMenu(kind: RecentEntry["kind"]): Promise<void> {
-    await chooseAndRemember(window, recentEntries, kind);
+  async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
+    const entry = await chooseAndRemember(window, recentEntries, kind);
+    if (entry) {
+      await projectWindows.show(entry, window);
+    }
     await applicationMenu.refresh();
   }
 
@@ -58,29 +62,37 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
-  async function popupMenu(label: unknown, x: unknown, y: unknown): Promise<void> {
+  async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {
     if (typeof label !== "string" || typeof x !== "number" || typeof y !== "number") {
       throw new Error("Rejected menu popup with invalid arguments");
     }
-    applicationMenu.popup(label, x, y);
+    applicationMenu.popup(window, label, x, y);
   }
 
-  function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
+  function handleFromWindow(
+    channel: IpcChannel,
+    handler: (window: BrowserWindow, ...args: unknown[]) => Promise<unknown>,
+  ): void {
     ipcMain.handle(channel, (event, ...args) => {
-      if (event.sender !== window.webContents) {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window) {
         throw new Error(`Rejected IPC call "${channel}" from an unknown sender`);
       }
-      return handler(...args);
+      return handler(window, ...args);
     });
   }
 
+  function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
+    handleFromWindow(channel, (_window, ...args) => handler(...args));
+  }
+
   handle("recent-entries:list", () => recentEntries.list());
-  handle("dialog:open-folder", () => chooseRememberAndRefreshMenu("folder"));
-  handle("dialog:open-file", () => chooseRememberAndRefreshMenu("file"));
+  handleFromWindow("dialog:open-folder", (window) => chooseAndShow(window, "folder"));
+  handleFromWindow("dialog:open-file", (window) => chooseAndShow(window, "file"));
   handle("git:list-changed-files", listChangedFiles);
   handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
-  handle("menu:popup", popupMenu);
+  handleFromWindow("menu:popup", popupMenu);
 }
