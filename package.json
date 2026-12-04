@@ -1,0 +1,24 @@
+{
+  "name": "reviewer",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "start": "tsc && electron ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "ssh://git@glitter.internal.tarwelaan.nl:32522/biodiscus/reviewer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "electron": "^45.6.1",
+    "typescript": "^7.0.2"
+  }
+}

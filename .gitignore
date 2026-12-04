@@ -1,0 +1,7 @@
+node_modules/
+dist/
+
+# Claude
+.claude/
+CLAUDE.md
+CLAUDE.local.md
