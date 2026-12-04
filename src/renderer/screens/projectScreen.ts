@@ -1,6 +1,11 @@
 import type { ChangedFile, RecentEntry, ReviewerApi } from "../../common/reviewerApi";
 import type { Screen } from "../screenNavigator.js";
 
+interface FileChange {
+  changedFile: ChangedFile;
+  diff: string;
+}
+
 export class ProjectScreen implements Screen {
   constructor(
     private readonly reviewerApi: ReviewerApi,
@@ -8,31 +13,64 @@ export class ProjectScreen implements Screen {
   ) {}
 
   async render(): Promise<HTMLElement> {
-    const changedFiles = await this.reviewerApi.listChangedFiles(this.project.path);
+    const fileChanges = await this.loadFileChanges();
+    const overviewSections = fileChanges.map(createOverviewSection);
 
     const heading = document.createElement("h1");
     heading.textContent = this.project.path;
 
+    const body = document.createElement("div");
+    body.className = "project-body";
+    body.append(createFileExplorer(fileChanges, overviewSections), createChangesOverview(overviewSections));
+
     const projectView = document.createElement("main");
     projectView.className = "project";
-    projectView.append(heading, createChangedFileList(changedFiles));
+    projectView.append(heading, body);
     return projectView;
   }
-}
 
-function createChangedFileList(changedFiles: ChangedFile[]): HTMLElement {
-  if (changedFiles.length === 0) {
-    const noChanges = document.createElement("p");
-    noChanges.textContent = "No changes.";
-    return noChanges;
+  private async loadFileChanges(): Promise<FileChange[]> {
+    const changedFiles = await this.reviewerApi.listChangedFiles(this.project.path);
+    return Promise.all(
+      changedFiles.map(async (changedFile) => ({
+        changedFile,
+        diff: await this.reviewerApi.getFileDiff(this.project.path, changedFile.path),
+      })),
+    );
   }
-  const list = document.createElement("ul");
-  list.append(...changedFiles.map(createChangedFileItem));
-  return list;
 }
 
-function createChangedFileItem(changedFile: ChangedFile): HTMLElement {
-  const item = document.createElement("li");
-  item.textContent = `${changedFile.status} ${changedFile.path}`;
-  return item;
+function createFileExplorer(fileChanges: FileChange[], overviewSections: HTMLElement[]): HTMLElement {
+  const explorer = document.createElement("nav");
+  explorer.className = "file-explorer";
+
+  const list = document.createElement("ul");
+  fileChanges.forEach((fileChange, index) => {
+    const item = document.createElement("li");
+    item.textContent = `${fileChange.changedFile.status} ${fileChange.changedFile.path}`;
+    item.addEventListener("click", () => overviewSections[index].scrollIntoView());
+    list.append(item);
+  });
+
+  explorer.append(list);
+  return explorer;
+}
+
+function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
+  const overview = document.createElement("section");
+  overview.className = "changes-overview";
+  overview.append(...overviewSections);
+  return overview;
+}
+
+function createOverviewSection(fileChange: FileChange): HTMLElement {
+  const heading = document.createElement("h2");
+  heading.textContent = fileChange.changedFile.path;
+
+  const diff = document.createElement("pre");
+  diff.textContent = fileChange.diff;
+
+  const section = document.createElement("article");
+  section.append(heading, diff);
+  return section;
 }

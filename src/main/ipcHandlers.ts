@@ -16,14 +16,29 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
-  async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
+  async function openGitRepository(projectPath: unknown): Promise<GitRepository> {
     const entries = await recentEntries.list();
     const project = entries.find((entry) => entry.path === projectPath);
     if (!project) {
       throw new Error(`Rejected git request for a path that is not a recent entry: ${projectPath}`);
     }
     const directory = project.kind === "folder" ? project.path : path.dirname(project.path);
-    return new GitRepository(directory).listChangedFiles();
+    return new GitRepository(directory);
+  }
+
+  async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
+    const repository = await openGitRepository(projectPath);
+    return repository.listChangedFiles();
+  }
+
+  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<string> {
+    const repository = await openGitRepository(projectPath);
+    const changedFiles = await repository.listChangedFiles();
+    const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
+    if (!changedFile) {
+      throw new Error(`Rejected diff request for a file that is not changed: ${filePath}`);
+    }
+    return repository.getFileDiff(changedFile);
   }
 
   function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
@@ -39,4 +54,5 @@ export function registerIpcHandlers(
   handle("dialog:open-folder", () => chooseRememberAndRefreshMenu("folder"));
   handle("dialog:open-file", () => chooseRememberAndRefreshMenu("file"));
   handle("git:list-changed-files", listChangedFiles);
+  handle("git:get-file-diff", getFileDiff);
 }

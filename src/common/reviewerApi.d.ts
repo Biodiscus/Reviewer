@@ -13,10 +13,12 @@ export interface ReviewerApi {
   openFolder(): Promise<void>;
   openFile(): Promise<void>;
   listChangedFiles(projectPath: string): Promise<ChangedFile[]>;
+  getFileDiff(projectPath: string, filePath: string): Promise<string>;
 }
 
 export type IpcChannel =
   | "recent-entries:list"
   | "dialog:open-folder"
   | "dialog:open-file"
-  | "git:list-changed-files";
+  | "git:list-changed-files"
+  | "git:get-file-diff";

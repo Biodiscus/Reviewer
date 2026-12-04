@@ -10,6 +10,7 @@ const reviewerApi: ReviewerApi = {
   openFolder: () => invoke("dialog:open-folder"),
   openFile: () => invoke("dialog:open-file"),
   listChangedFiles: (projectPath) => invoke("git:list-changed-files", projectPath),
+  getFileDiff: (projectPath, filePath) => invoke("git:get-file-diff", projectPath, filePath),
 };
 
 contextBridge.exposeInMainWorld("reviewerApi", reviewerApi);

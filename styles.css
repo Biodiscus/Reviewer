@@ -15,12 +15,59 @@ body {
 }
 
 .project {
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
 }
 
-.project ul {
+.project h1 {
+  margin: 0;
+  padding: 12px 24px;
+  font-size: 1rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.project-body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.file-explorer,
+.changes-overview {
+  overflow: auto;
   font-family: monospace;
+}
+
+.file-explorer {
+  border-right: 1px solid #ddd;
+}
+
+.file-explorer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   white-space: pre;
+}
+
+.file-explorer li {
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.changes-overview article {
+  padding: 12px 24px;
+  border-bottom: 1px solid #ddd;
+}
+
+.changes-overview h2 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.changes-overview pre {
+  margin: 0;
 }
 
 .welcome ul {
