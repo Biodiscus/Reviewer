@@ -142,7 +142,7 @@ Density is tight. One 4px scale:
 | `--size-control` | 28px | Icon buttons, inputs |
 | `--size-control-small` | 24px | Icon buttons inside comments and file headers |
 | `--size-topbar` | 40px | Top bar |
-| `--size-file-header` | 36px | Sticky header above each file |
+| `--size-file-header` | 48px | Sticky header above each file |
 | `--size-sidebar-default` | 260px | Sidebar start width; also the review pane width |
 | `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging |
 | `--size-splitter` | 5px | Splitter grab area |
@@ -268,7 +268,7 @@ motion.
   cells use the word tints, with `--color-diff-added` and `--color-danger` for the signs. Changed words inside a
   line use the word tints with a 2px radius.
 - **Hunk header:** `--color-surface` background, muted `--font-mono` text.
-- **File header:** 36px, `--color-surface`, path in `--font-mono`, small icon buttons on the right.
+- **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right.
 - **Comment:** `--color-surface` background, 1px `--color-line-strong` border, `--radius`, 8px by 12px padding. A
   header line holds author, age, badges and small icon buttons.
   - Pending: dashed border and a warning "Pending" badge.
