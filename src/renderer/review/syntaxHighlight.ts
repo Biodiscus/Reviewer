@@ -47,8 +47,12 @@ export async function loadLanguageForPath(path: string): Promise<void> {
   }
 }
 
+export function highlightLine(code: string, language: string): HighlightedToken[] {
+  return highlightTokens(code, language)[0];
+}
+
 export function createHighlightedSpan(code: string, language: string): HTMLElement {
-  return createHighlightedLine(highlightTokens(code, language)[0]);
+  return createHighlightedLine(highlightLine(code, language));
 }
 
 export function createHighlightedBlock(code: string, language: string): HTMLElement {

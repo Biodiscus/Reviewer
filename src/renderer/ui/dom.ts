@@ -4,10 +4,3 @@ export function createSpan(className: string, text: string): HTMLElement {
   span.textContent = text;
   return span;
 }
-
-export function createSpinner(): HTMLElement {
-  const spinner = document.createElement("span");
-  spinner.className = "spinner";
-  spinner.setAttribute("role", "presentation");
-  return spinner;
-}

@@ -1,0 +1,150 @@
+import type { DiffLine, Settings } from "../../common/reviewerApi";
+import type { CommentTarget } from "../../common/review/reviewComments.js";
+import { createRange, isSingleKind, toCommentedLine, type RowRange } from "../../common/review/diffSelection.js";
+import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
+import { h, Fragment, useEffect, useState } from "../vendor/preact.js";
+import { HighlightedCode } from "../review/highlightedCode.js";
+import { findLanguage } from "../review/syntaxHighlight.js";
+import { joinClasses } from "../ui/classNames.js";
+import { IconButton } from "../ui/iconButton.js";
+import { FileComment } from "./fileComment.js";
+import type { ProjectModel } from "./projectModel.js";
+
+const DIFF_MARKER_LENGTH = 1;
+
+interface RowSelection {
+  anchorRow: number;
+  range: RowRange | undefined;
+}
+
+interface DiffViewProps {
+  model: ProjectModel;
+  diffLines: DiffLine[];
+  path: string;
+  targetsByRow: ReadonlyMap<number, CommentTarget[]>;
+}
+
+export function DiffView({ model, diffLines, path, targetsByRow }: DiffViewProps) {
+  const language = findLanguage(path);
+  const [selection, setSelection] = useState<RowSelection>({ anchorRow: -1, range: undefined });
+
+  // shortcut: a selection survives a change to the lines unless their count changes, upgrade when it points at wrong rows
+  useEffect(() => setSelection({ anchorRow: -1, range: undefined }), [diffLines.length]);
+
+  const selectRow = (clickedRow: number, isExtending: boolean) => {
+    const range = isExtending && selection.anchorRow >= 0 ? createRange(selection.anchorRow, clickedRow) : undefined;
+    if (range && isSingleKind(diffLines, range)) {
+      setSelection({ anchorRow: selection.anchorRow, range });
+    } else {
+      setSelection({ anchorRow: clickedRow, range: { firstRow: clickedRow, lastRow: clickedRow } });
+    }
+  };
+
+  const commentOnRow = (clickedRow: number) => {
+    const { range: selectedRange } = selection;
+    const isInsideSelection = selectedRange && clickedRow >= selectedRange.firstRow && clickedRow <= selectedRange.lastRow;
+    const range = isInsideSelection ? selectedRange : { firstRow: clickedRow, lastRow: clickedRow };
+    model.openEditor({ path, line: toCommentedLine(diffLines, range) });
+    setSelection({ ...selection, range: undefined });
+  };
+
+  return (
+    <div class="diff" style={createDiffStyle(model.settings.value)}>
+      {diffLines.map((diffLine, rowIndex) => (
+        <DiffRows
+          model={model}
+          diffLine={diffLine}
+          language={language}
+          isSelected={isRowSelected(selection.range, rowIndex)}
+          isSelectionEnd={selection.range?.lastRow === rowIndex}
+          targets={targetsByRow.get(rowIndex) ?? []}
+          onSelectRow={(isExtending) => selectRow(rowIndex, isExtending)}
+          onCommentOnRow={() => commentOnRow(rowIndex)}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface DiffRowsProps {
+  model: ProjectModel;
+  diffLine: DiffLine;
+  language: string | undefined;
+  isSelected: boolean;
+  isSelectionEnd: boolean;
+  targets: CommentTarget[];
+  onSelectRow: (isExtending: boolean) => void;
+  onCommentOnRow: () => void;
+}
+
+function DiffRows({ model, diffLine, language, isSelected, isSelectionEnd, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
+  const isUnchanged = diffLine.kind === "context";
+  const isCommentable = isCodeLine(diffLine);
+  const selectOnClick = (event: MouseEvent) => onSelectRow(event.shiftKey);
+  return (
+    <>
+      <div class={joinClasses("diff-line", `diff-${diffLine.kind}`, isSelected && "selected")}>
+        <span class="line-number" onClick={isCommentable ? selectOnClick : undefined}>
+          {isUnchanged ? "" : (diffLine.oldLineNumber ?? "")}
+        </span>
+        <span class="line-number" onClick={isCommentable ? selectOnClick : undefined}>
+          {diffLine.newLineNumber ?? ""}
+        </span>
+        <LineText diffLine={diffLine} language={language} />
+        {isCommentable && (
+          <IconButton
+            name="messageSquare"
+            label="Comment on this line"
+            class="line-comment-button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onCommentOnRow();
+            }}
+          />
+        )}
+        {isSelectionEnd && (
+          <IconButton
+            name="messageSquare"
+            label="Comment on the selected lines"
+            class="selection-comment-button"
+            onClick={onCommentOnRow}
+          />
+        )}
+      </div>
+      {targets.map((target) => (
+        <FileComment model={model} target={target} />
+      ))}
+    </>
+  );
+}
+
+function LineText({ diffLine, language }: { diffLine: DiffLine; language: string | undefined }) {
+  if (!isCodeLine(diffLine)) {
+    return <span class="line-text">{diffLine.text}</span>;
+  }
+  const marker = diffLine.text.slice(0, DIFF_MARKER_LENGTH);
+  const code = diffLine.text.slice(DIFF_MARKER_LENGTH);
+  return (
+    <span class="line-text">
+      <span class="diff-marker">{marker}</span>
+      {language === undefined ? code : <HighlightedCode code={code} language={language} />}
+    </span>
+  );
+}
+
+function createDiffStyle(settings: Settings) {
+  return {
+    fontSize: `${settings.diffFontSize}px`,
+    tabSize: String(settings.tabSize),
+    fontFamily: `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`,
+    fontVariantLigatures: settings.showFontLigatures ? "normal" : "none",
+  };
+}
+
+function isRowSelected(range: RowRange | undefined, rowIndex: number): boolean {
+  return range !== undefined && rowIndex >= range.firstRow && rowIndex <= range.lastRow;
+}
+
+function isCodeLine(diffLine: DiffLine): boolean {
+  return diffLine.oldLineNumber !== undefined || diffLine.newLineNumber !== undefined;
+}

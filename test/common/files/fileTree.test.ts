@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFileTree } from "../../../src/common/files/fileTree";
+import { buildFileTree, listFilePaths } from "../../../src/common/files/fileTree";
 
 const readme = { status: " M", path: "README.md" };
 const mainFile = { status: " M", path: "src/main/main.ts" };
@@ -56,4 +56,15 @@ test("folders are listed before files", () => {
     result.map((node) => node.name),
     ["src/main", "README.md"],
   );
+});
+
+test("the file paths of a tree are listed in the order they are shown", () => {
+  const tree = buildFileTree([readme, mainFile, menuFile, renderedFile]);
+
+  assert.deepEqual(listFilePaths(tree), [
+    "src/main/main.ts",
+    "src/main/menu.ts",
+    "src/renderer/index.ts",
+    "README.md",
+  ]);
 });

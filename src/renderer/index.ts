@@ -13,7 +13,7 @@ const project = readProjectFromUrl();
 
 const startScreen = project
   ? new ProjectScreen(window.reviewerApi, project)
-  : new WelcomeScreen(window.reviewerApi, screenNavigator);
+  : new WelcomeScreen(window.reviewerApi);
 
 await screenNavigator.show(startScreen);
 keepTitleBarColorsInSync(window.reviewerApi, document.querySelector<HTMLElement>(".topbar")!);

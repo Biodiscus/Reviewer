@@ -1,7 +1,9 @@
 import { diffSuggestion, type SuggestionLine } from "../../common/review/suggestion.js";
 import { createSpan } from "../ui/dom.js";
+import { joinClasses } from "../ui/classNames.js";
 import { createHighlightedBlock, createHighlightedSpan, isKnownLanguage, loadLanguage } from "../review/syntaxHighlight.js";
 import { Marked } from "../vendor/marked.js";
+import { h, useLayoutEffect, useRef } from "../vendor/preact.js";
 
 const CODE_LANGUAGE_CLASS_PREFIX = "language-";
 
@@ -11,14 +13,30 @@ const markdownParser = new Marked({
   renderer: { html: ({ text }) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") },
 });
 
-export function createMarkdownView(): HTMLElement {
-  const view = document.createElement("div");
-  view.className = "markdown-view";
-  view.addEventListener("click", (event) => event.preventDefault());
-  return view;
+interface MarkdownViewProps {
+  markdown: string;
+  commentedCode: string[];
+  commentedLanguage: string | undefined;
+  class?: string;
+  hidden?: boolean;
 }
 
-export async function renderMarkdown(
+export function MarkdownView({ markdown, commentedCode, commentedLanguage, class: className, hidden }: MarkdownViewProps) {
+  const viewRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    renderMarkdown(viewRef.current!, markdown, commentedCode, commentedLanguage);
+  }, [markdown, commentedCode, commentedLanguage]);
+  return (
+    <div
+      class={joinClasses("markdown-view", className)}
+      hidden={hidden}
+      ref={viewRef}
+      onClick={(event) => event.preventDefault()}
+    />
+  );
+}
+
+async function renderMarkdown(
   view: HTMLElement,
   markdown: string,
   commentedCode: string[],

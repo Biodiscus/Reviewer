@@ -1,0 +1,364 @@
+import type { ChangedFile, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
+import { listFilePaths } from "../../common/files/fileTree.js";
+import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
+import {
+  buildReviewPrompt,
+  commentKey,
+  type CommentedLine,
+  type CommentTarget,
+} from "../../common/review/reviewComments.js";
+import { findCommentedCode } from "../../common/review/suggestion.js";
+import { buildGravatarUrl } from "../../common/settings/gravatar.js";
+import { ObservableReview } from "../review/observableReview.js";
+import type { SuggestionActions } from "../review/suggestionButtons.js";
+import { loadLanguageForPath } from "../review/syntaxHighlight.js";
+import { signal, type Signal } from "../vendor/preact.js";
+
+export const OVERVIEW_TAB_ID = "";
+
+const REJECTED_SUGGESTION_START = "Rejected your suggestion: ";
+
+export interface FileChange {
+  changedFile: ChangedFile;
+  diffLines: DiffLine[];
+}
+
+export interface CommentDraft {
+  target: CommentTarget;
+  text: Signal<string>;
+  editedMessageIndex?: number;
+  isRejectingSuggestion: boolean;
+}
+
+export type ClaudeStatus = { kind: "waiting" } | { kind: "failed"; message: string };
+
+export type RevealRequest = { kind: "file"; path: string } | { kind: "thread"; target: CommentTarget };
+
+interface ProjectContent {
+  settings: Settings;
+  userAvatarUrl: string | undefined;
+  fileChanges: FileChange[];
+  fileTree: FileTreeNode[];
+}
+
+export class ProjectModel {
+  readonly review = new ObservableReview();
+  readonly settings: Signal<Settings>;
+  readonly fileChanges: Signal<FileChange[]>;
+  readonly fileTree: Signal<FileTreeNode[]>;
+  readonly userAvatarUrl: Signal<string | undefined>;
+  readonly fullDiffLinesByPath = signal<ReadonlyMap<string, DiffLine[]>>(new Map());
+  readonly openFilePaths = signal<string[]>([]);
+  readonly activeTabId = signal(OVERVIEW_TAB_ID);
+  readonly selectedPath = signal<string | undefined>(undefined);
+  readonly drafts = signal<ReadonlyMap<string, CommentDraft>>(new Map());
+  readonly collapsedPaths = signal<ReadonlySet<string>>(new Set());
+  readonly collapsedThreadKeys = signal<ReadonlySet<string>>(new Set());
+  readonly claudeStatus = signal<ClaudeStatus | undefined>(undefined);
+  readonly revealRequest = signal<RevealRequest | undefined>(undefined);
+  readonly suggestionActions: SuggestionActions = {
+    apply: (target, suggestion) => this.applySuggestion(target, suggestion),
+    reject: (target) => this.rejectSuggestion(target),
+  };
+  private pendingRefresh = Promise.resolve();
+
+  static async load(reviewerApi: ReviewerApi, projectPath: string): Promise<ProjectModel> {
+    const settings = await reviewerApi.getSettings();
+    const content = {
+      settings,
+      userAvatarUrl: await findUserAvatarUrl(settings),
+      fileChanges: await loadFileChanges(reviewerApi, projectPath),
+      fileTree: await reviewerApi.getChangedFileTree(projectPath),
+    };
+    return new ProjectModel(reviewerApi, projectPath, content);
+  }
+
+  private constructor(
+    private readonly reviewerApi: ReviewerApi,
+    readonly projectPath: string,
+    content: ProjectContent,
+  ) {
+    this.settings = signal(content.settings);
+    this.userAvatarUrl = signal(content.userAvatarUrl);
+    this.fileChanges = signal(content.fileChanges);
+    this.fileTree = signal(content.fileTree);
+  }
+
+  findAllLines(path: string): DiffLine[] {
+    const fileChange = this.fileChanges.value.find((candidate) => candidate.changedFile.path === path);
+    return this.fullDiffLinesByPath.value.get(path) ?? fileChange?.diffLines ?? [];
+  }
+
+  findShownLines(fileChange: FileChange): DiffLine[] {
+    const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
+    const commentedContextLines = this.findCommentedContextLines(fileChange.changedFile.path);
+    const sectionLines = showCommentedSections(contentLines, this.findAllLines(fileChange.changedFile.path), commentedContextLines);
+    if (this.settings.value.showContextLines) {
+      return sectionLines;
+    }
+    return sectionLines.filter(
+      (diffLine) => diffLine.kind !== "context" || isCommentedContextLine(diffLine, commentedContextLines),
+    );
+  }
+
+  findLineTargets(path: string): CommentTarget[] {
+    const threadTargets = this.review.comments.all.map((thread) => thread.target);
+    const draftTargets = [...this.drafts.value.values()].map((draft) => draft.target);
+    const targetsByKey = new Map([...threadTargets, ...draftTargets].map((target) => [commentKey(target), target]));
+    return [...targetsByKey.values()].filter((target) => target.path === path && target.line !== undefined);
+  }
+
+  selectFile(path: string): void {
+    this.selectedPath.value = path;
+    this.revealRequest.value = { kind: "file", path };
+  }
+
+  selectAdjacentFile(offset: number): void {
+    const paths = listFilePaths(this.fileTree.value);
+    const selectedIndex = paths.indexOf(this.selectedPath.value ?? "");
+    const adjacentPath = paths[selectedIndex + offset];
+    if (adjacentPath !== undefined) {
+      this.selectFile(adjacentPath);
+    }
+  }
+
+  async openFileTab(path: string): Promise<void> {
+    try {
+      await this.loadFullDiffLines(path);
+    } catch (error) {
+      window.alert((error as Error).message);
+      return;
+    }
+    if (!this.openFilePaths.value.includes(path)) {
+      this.openFilePaths.value = [...this.openFilePaths.value, path];
+    }
+    this.activeTabId.value = path;
+  }
+
+  selectTab(id: string): void {
+    this.activeTabId.value = id;
+  }
+
+  closeTab(path: string): void {
+    this.openFilePaths.value = this.openFilePaths.value.filter((openPath) => openPath !== path);
+    this.activeTabId.value = OVERVIEW_TAB_ID;
+  }
+
+  toggleSectionCollapsed(path: string): void {
+    this.setSectionCollapsed(path, !this.collapsedPaths.value.has(path));
+  }
+
+  setSectionCollapsed(path: string, isCollapsed: boolean): void {
+    this.collapsedPaths.value = withMember(this.collapsedPaths.value, path, isCollapsed);
+  }
+
+  toggleThreadCollapsed(target: CommentTarget): void {
+    const key = commentKey(target);
+    this.collapsedThreadKeys.value = withMember(this.collapsedThreadKeys.value, key, !this.collapsedThreadKeys.value.has(key));
+  }
+
+  showComment(target: CommentTarget): void {
+    this.activeTabId.value = OVERVIEW_TAB_ID;
+    this.setSectionCollapsed(target.path, false);
+    this.expandThread(target);
+    this.revealRequest.value = { kind: "thread", target };
+  }
+
+  openEditor(target: CommentTarget): void {
+    this.expandThread(target);
+    if (!this.drafts.value.has(commentKey(target))) {
+      this.setDraft({ target, text: signal(""), isRejectingSuggestion: false });
+    }
+  }
+
+  toggleEditor(target: CommentTarget): void {
+    if (this.drafts.value.has(commentKey(target))) {
+      this.closeEditor(target);
+    } else {
+      this.openEditor(target);
+    }
+  }
+
+  startRejection(target: CommentTarget): void {
+    this.expandThread(target);
+    this.setDraft({ target, text: signal(REJECTED_SUGGESTION_START), isRejectingSuggestion: true });
+  }
+
+  editMessage(target: CommentTarget, messageIndex: number): void {
+    const { text } = this.review.comments.getMessages(target)[messageIndex];
+    this.expandThread(target);
+    this.setDraft({ target, text: signal(text), editedMessageIndex: messageIndex, isRejectingSuggestion: false });
+  }
+
+  closeEditor(target: CommentTarget): void {
+    const remainingDrafts = new Map(this.drafts.value);
+    remainingDrafts.delete(commentKey(target));
+    this.drafts.value = remainingDrafts;
+  }
+
+  saveDraft(target: CommentTarget): void {
+    const draft = this.drafts.value.get(commentKey(target))!;
+    this.review.change((review) => {
+      if (draft.editedMessageIndex !== undefined) {
+        review.editMessage(target, draft.editedMessageIndex, draft.text.value);
+        return;
+      }
+      const messageCount = review.getMessages(target).length;
+      review.addMessage(target, draft.text.value, new Date());
+      const hasAddedReason = review.getMessages(target).length > messageCount;
+      if (draft.isRejectingSuggestion && hasAddedReason) {
+        review.rejectLatestSuggestion(target);
+      }
+    });
+    this.closeEditor(target);
+  }
+
+  removeMessage(target: CommentTarget, messageIndex: number): void {
+    this.review.change((review) => review.removeMessage(target, messageIndex));
+    this.closeEditor(target);
+  }
+
+  removeThread(target: CommentTarget): void {
+    this.review.change((review) => review.removeThread(target));
+    this.closeEditor(target);
+  }
+
+  discardReview(): void {
+    if (window.confirm("Discard the whole review?")) {
+      this.review.comments.all.forEach((thread) => this.removeThread(thread.target));
+    }
+  }
+
+  editComment(target: CommentTarget): void {
+    this.showComment(target);
+    this.openEditor(target);
+  }
+
+  rejectSuggestion(target: CommentTarget): void {
+    this.showComment(target);
+    this.startRejection(target);
+  }
+
+  async applySuggestion(target: CommentTarget, suggestion: string): Promise<void> {
+    const line = target.line!;
+    const allLines = this.findAllLines(target.path);
+    const request = { line, expectedCode: findCommentedCode(allLines, line), suggestion };
+    try {
+      await this.reviewerApi.applySuggestion(this.projectPath, target.path, request);
+      this.review.change((review) => review.acceptLatestSuggestion(target));
+      this.closeEditor(target);
+    } catch (error) {
+      window.alert((error as Error).message);
+    }
+  }
+
+  async submitReview(): Promise<void> {
+    if (this.claudeStatus.value?.kind === "waiting") {
+      return;
+    }
+    const discardedTargets = this.review.change((review) => review.discardRepliesToPendingMessages());
+    discardedTargets.forEach((target) => this.closeEditor(target));
+    const askedThreads = this.review.comments.pending;
+    if (askedThreads.length === 0) {
+      return;
+    }
+    this.claudeStatus.value = { kind: "waiting" };
+    try {
+      const replies = await this.reviewerApi.submitReview(this.projectPath, buildReviewPrompt(askedThreads));
+      const repliedTargets = this.review.change((review) => review.addClaudeReplies(askedThreads, replies, new Date()));
+      repliedTargets.forEach((target) => this.closeEditor(target));
+      this.claudeStatus.value = undefined;
+    } catch (error) {
+      this.claudeStatus.value = { kind: "failed", message: (error as Error).message };
+    }
+  }
+
+  requestRefresh(): void {
+    this.pendingRefresh = this.pendingRefresh
+      .then(() => this.refresh())
+      .catch((error) => console.error("Refreshing the changed files failed", error));
+  }
+
+  async reloadSettings(): Promise<void> {
+    const settings = await this.reviewerApi.getSettings();
+    this.userAvatarUrl.value = await findUserAvatarUrl(settings);
+    this.settings.value = settings;
+  }
+
+  private async refresh(): Promise<void> {
+    const latestFileChanges = await loadFileChanges(this.reviewerApi, this.projectPath);
+    const latestFileTree = await this.reviewerApi.getChangedFileTree(this.projectPath);
+    const latestPaths = new Set(latestFileChanges.map((fileChange) => fileChange.changedFile.path));
+    const changedPaths = this.findChangedPaths(latestFileChanges);
+
+    this.review.change((review) => {
+      review.all.filter((thread) => !latestPaths.has(thread.target.path)).forEach((thread) => review.removeThread(thread.target));
+      changedPaths.forEach((path) => review.markFileOutdated(path));
+    });
+    this.drafts.value = new Map([...this.drafts.value].filter(([, draft]) => latestPaths.has(draft.target.path)));
+    this.fullDiffLinesByPath.value = new Map(
+      [...this.fullDiffLinesByPath.value].filter(([path]) => !changedPaths.includes(path)),
+    );
+    this.fileChanges.value = latestFileChanges;
+    this.fileTree.value = latestFileTree;
+    this.openFilePaths.value = this.openFilePaths.value.filter((path) => latestPaths.has(path));
+    if (!this.openFilePaths.value.includes(this.activeTabId.value)) {
+      this.activeTabId.value = OVERVIEW_TAB_ID;
+    }
+    const changedOpenPaths = this.openFilePaths.value.filter((path) => changedPaths.includes(path));
+    await Promise.all(changedOpenPaths.map((path) => this.loadFullDiffLines(path)));
+  }
+
+  private findChangedPaths(latestFileChanges: FileChange[]): string[] {
+    const previousFileChanges = new Map(this.fileChanges.value.map((fileChange) => [fileChange.changedFile.path, fileChange]));
+    return latestFileChanges
+      .filter((fileChange) => {
+        const previous = previousFileChanges.get(fileChange.changedFile.path);
+        return !previous || JSON.stringify(previous.diffLines) !== JSON.stringify(fileChange.diffLines);
+      })
+      .map((fileChange) => fileChange.changedFile.path);
+  }
+
+  private async loadFullDiffLines(path: string): Promise<void> {
+    const fullDiffLines = await this.reviewerApi.getFullFileDiff(this.projectPath, path);
+    this.fullDiffLinesByPath.value = new Map(this.fullDiffLinesByPath.value).set(path, fullDiffLines);
+  }
+
+  private findCommentedContextLines(path: string): CommentedLine[] {
+    return this.review.comments.all
+      .filter((thread) => thread.target.path === path && thread.target.line?.kind === "context")
+      .map((thread) => thread.target.line!);
+  }
+
+  private setDraft(draft: CommentDraft): void {
+    this.drafts.value = new Map(this.drafts.value).set(commentKey(draft.target), draft);
+  }
+
+  private expandThread(target: CommentTarget): void {
+    this.collapsedThreadKeys.value = withMember(this.collapsedThreadKeys.value, commentKey(target), false);
+  }
+}
+
+async function loadFileChanges(reviewerApi: ReviewerApi, projectPath: string): Promise<FileChange[]> {
+  const changedFiles = await reviewerApi.listChangedFiles(projectPath);
+  return Promise.all(
+    changedFiles.map(async (changedFile) => {
+      await loadLanguageForPath(changedFile.path);
+      return { changedFile, diffLines: await reviewerApi.getFileDiff(projectPath, changedFile.path) };
+    }),
+  );
+}
+
+async function findUserAvatarUrl(settings: Settings): Promise<string | undefined> {
+  return settings.gravatarEmail ? buildGravatarUrl(settings.gravatarEmail) : undefined;
+}
+
+function withMember(set: ReadonlySet<string>, member: string, isMember: boolean): ReadonlySet<string> {
+  const copy = new Set(set);
+  if (isMember) {
+    copy.add(member);
+  } else {
+    copy.delete(member);
+  }
+  return copy;
+}

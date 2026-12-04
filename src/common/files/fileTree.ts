@@ -41,3 +41,7 @@ function sortFoldersFirst(nodes: FileTreeNode[]): FileTreeNode[] {
   const files = nodes.filter((node) => node.kind === "file");
   return [...folders, ...files];
 }
+
+export function listFilePaths(nodes: FileTreeNode[]): string[] {
+  return nodes.flatMap((node) => (node.kind === "folder" ? listFilePaths(node.children) : [node.changedFile.path]));
+}

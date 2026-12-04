@@ -301,6 +301,10 @@ input[type="checkbox"] {
   -webkit-app-region: no-drag;
 }
 
+.view-root {
+  display: contents;
+}
+
 #screen {
   flex: 1;
   min-height: 0;
@@ -344,6 +348,19 @@ input[type="checkbox"] {
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
   color: var(--color-text-muted);
+}
+
+/* Not inherited, so dragging a splitter does not restyle every diff row below the body */
+@property --sidebar-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --review-pane-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
 }
 
 .project-body {
@@ -592,6 +609,14 @@ details:not([open]) > summary > .disclosure-icon {
   display: grid;
   grid-template-columns: var(--size-line-number) var(--size-line-number) 1fr;
   position: relative;
+}
+
+/* Rows outside the view skip layout while a pane is resized. Left on, it makes scrolling slow.
+   The clip margin keeps the taller comment button from being cut off at the row edge. */
+.project-body.resizing .diff-line {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1lh;
+  overflow-clip-margin: var(--space-1);
 }
 
 .line-number {
