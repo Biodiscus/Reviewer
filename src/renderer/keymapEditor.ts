@@ -52,10 +52,7 @@ export function createKeymapEditor(initialKeymap: Keymap, onChange: (keymap: Key
     return row;
   }
 
-  const heading = document.createElement("h2");
-  heading.textContent = "Keymap";
-
-  const editor = document.createElement("section");
-  editor.append(heading, ...KEYMAP_ACTIONS.map(createRow), errorMessage);
+  const editor = document.createElement("div");
+  editor.append(...KEYMAP_ACTIONS.map(createRow), errorMessage);
   return editor;
 }

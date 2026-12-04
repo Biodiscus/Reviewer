@@ -147,6 +147,7 @@ Density is tight. One 4px scale:
 | `--size-sidebar-default` | 260px | Sidebar start width; also the review pane width |
 | `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging |
 | `--size-splitter` | 5px | Splitter grab area |
+| `--size-dialog-width` / `--size-dialog-height` | 1000px / 720px | Settings dialog; it shrinks to fit the window |
 | `--size-line-number` | 40px | Width of each diff line-number column |
 | `--size-icon` | 16px | Icon size |
 
@@ -243,6 +244,17 @@ label. On hover the letter turns to primary text, because success on the hover f
 
 Text tabs, 4px by 12px padding, muted at rest; the current tab uses primary text with a 2px
 `--color-accent-text` underline. Hover uses primary text.
+
+### Settings dialog
+
+The settings open in a dialog (the Dialogs look, but wider and with a fixed size, so switching category never resizes
+it). A close icon button sits at the right of the title; Esc closes it.
+
+#### Categories
+
+A 180px list of text buttons on the left of the settings screen, one per category. Rows use the file row look: muted
+text at rest, `--color-hover` on hover, `--color-selection` with the 2px accent bar for the open category. The open
+category's settings fill the space on the right under an `h2` with its name.
 
 ### Badges
 

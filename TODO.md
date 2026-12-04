@@ -1,7 +1,7 @@
 # TODO
 
 - [X] Reload on changes on disk
-- [ ] Review per line
+- [X] Review per line
 
 - [ ] Gravatar!
 
@@ -30,7 +30,7 @@
 - [x] File Pane:
   - [x] M is shown when there are edits, ?? when it's an addition, make it better
 
-- [ ] Better settings page
+- [X] Better settings page
   - [ ] Theme accents
 
 
@@ -44,3 +44,6 @@
 - [ ] Show all commits that touched the file
 
 - [X] Scroll to top button at the complete center
+
+- [ ] Comment per line improvements:
+  - [ ] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)

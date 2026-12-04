@@ -77,6 +77,8 @@
   --size-sidebar-min: 180px;
   --size-sidebar-max: 480px;
   --size-splitter: 5px;
+  --size-dialog-width: 1000px;
+  --size-dialog-height: 720px;
 
   --radius: 3px;
   --radius-window: 4px;
@@ -274,8 +276,7 @@ input[type="checkbox"] {
   overflow: auto;
 }
 
-.welcome,
-.settings {
+.welcome {
   max-width: 600px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-5);
@@ -645,6 +646,89 @@ details:not([open]) > summary > .disclosure-icon {
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
+}
+
+.settings {
+  box-sizing: border-box;
+  width: var(--size-dialog-width);
+  max-width: calc(100% - 2 * var(--space-6));
+  height: var(--size-dialog-height);
+  max-height: calc(100% - 2 * var(--space-6));
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-window);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+  transition:
+    opacity var(--duration-base) var(--easing-out),
+    transform var(--duration-base) var(--easing-out);
+}
+
+.settings[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@starting-style {
+  .settings[open] {
+    opacity: 0;
+    transform: translateY(var(--distance-slide));
+  }
+}
+
+.settings::backdrop {
+  background: var(--color-scrim);
+}
+
+.settings header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.settings h1 {
+  margin: 0;
+  font-size: var(--font-size-title);
+}
+
+.settings-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-5);
+}
+
+.settings-body nav {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: var(--size-sidebar-min);
+}
+
+.settings-body nav button {
+  justify-content: flex-start;
+  height: var(--size-row);
+  padding: 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.settings-body nav button:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.settings-body nav button.selected {
+  background: var(--color-selection);
+  box-shadow: inset 2px 0 var(--color-accent-text);
+  color: var(--color-text);
+}
+
+.settings-body form {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
 }
 
 .settings label,

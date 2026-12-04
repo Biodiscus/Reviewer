@@ -1,7 +1,7 @@
 import type { RecentEntry } from "../common/reviewerApi";
 import { ScreenNavigator } from "./screenNavigator.js";
+import { SettingsDialog } from "./settingsDialog.js";
 import { ProjectScreen } from "./screens/projectScreen.js";
-import { SettingsScreen } from "./screens/settingsScreen.js";
 import { WelcomeScreen } from "./screens/welcomeScreen.js";
 import { keepTitleBarColorsInSync } from "./titleBarColors.js";
 
@@ -22,9 +22,8 @@ for (const menuButton of document.querySelectorAll<HTMLElement>(".topbar button"
   });
 }
 
-window.reviewerApi.onShowSettings(() =>
-  screenNavigator.show(new SettingsScreen(window.reviewerApi, screenNavigator, startScreen)),
-);
+const settingsDialog = new SettingsDialog(window.reviewerApi);
+window.reviewerApi.onShowSettings(() => settingsDialog.open());
 
 function readProjectFromUrl(): RecentEntry | undefined {
   const parameters = new URLSearchParams(window.location.search);
