@@ -333,7 +333,8 @@ muted line saying what to do next.
 A 16px spinner (2px ring in `--color-line-strong`, top segment `--color-accent-text`) beside muted text, or
 skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. Spinner speed drops with reduced
 motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. The ring is `--size-icon` wide.
-Claude's progress in the review pane uses it (`.claude-status`).
+Claude's progress in the review pane uses it (`.claude-status`). Beside the spinner it shows Claude's last step on one line; an expand icon button opens a dialog
+(`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live.
 
 ### Review components
 

@@ -5,7 +5,7 @@ import {
   type ReviewThread,
 } from "../../common/review/reviewComments.js";
 import { findOpenSuggestion } from "../../common/review/suggestion.js";
-import { h, Fragment } from "../vendor/preact.js";
+import { h, Fragment, useRef } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
 import { IconButton } from "../ui/iconButton.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
@@ -74,15 +74,33 @@ function createThreadMenuItems(model: ProjectModel, thread: ReviewThread): Conte
 
 function ClaudeStatusMessage({ status }: { status: ClaudeStatus | undefined }) {
   if (status?.kind === "waiting") {
-    return (
-      <>
-        <span class="spinner" role="presentation" />
-        Claude is reading your review…
-      </>
-    );
+    return <ClaudeProgress steps={status.steps} />;
   }
   if (status?.kind === "failed") {
     return <p class="claude-status-error">{status.message}</p>;
   }
   return null;
+}
+
+function ClaudeProgress({ steps }: { steps: string[] }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const lastStep = steps.at(-1) ?? "Claude is reading your review…";
+  return (
+    <>
+      <span class="spinner" role="presentation" />
+      <span class="claude-last-step">{lastStep}</span>
+      <IconButton name="maximize2" label="Show all steps" onClick={() => dialogRef.current?.showModal()} />
+      <dialog ref={dialogRef} class="claude-steps">
+        <header>
+          <h1>Claude is working</h1>
+          <IconButton name="x" label="Close" onClick={() => dialogRef.current?.close()} />
+        </header>
+        <ol>
+          {[...steps].reverse().map((step, index) => (
+            <li key={steps.length - index}>{step}</li>
+          ))}
+        </ol>
+      </dialog>
+    </>
+  );
 }

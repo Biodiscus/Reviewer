@@ -139,12 +139,14 @@ export function registerIpcHandlers(
     }
   }
 
-  async function submitReview(projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {
+  async function submitReview(window: BrowserWindow, projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {
     if (typeof prompt !== "string" || prompt.trim() === "") {
       throw new Error("Rejected review submission without a prompt");
     }
     const { claudeModel, claudeEffort } = await settingsStore.get();
-    return claudeCli.replyToReview(await findProjectDirectory(projectPath), prompt, claudeModel, claudeEffort);
+    const projectDirectory = await findProjectDirectory(projectPath);
+    const sendStep = (step: string) => window.webContents.send("claude:step" satisfies IpcChannel, step);
+    return claudeCli.replyToReview(projectDirectory, prompt, claudeModel, claudeEffort, sendStep);
   }
 
   async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {
@@ -185,7 +187,7 @@ export function registerIpcHandlers(
   handle("claude:login", () => claudeCli.login());
   handle("claude:logout", () => claudeCli.logout());
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
-  handle("claude:submit-review", submitReview);
+  handleFromWindow("claude:submit-review", submitReview);
   handle("review:apply-suggestion", applySuggestion);
   handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
   handleFromWindow("review:choose-attachments", chooseAttachments);

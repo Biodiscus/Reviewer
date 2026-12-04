@@ -115,6 +115,7 @@ export interface ReviewerApi {
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
   onSettingsChanged(callback: () => void): void;
+  onClaudeStep(callback: (step: string) => void): void;
 }
 
 export type IpcChannel =
@@ -142,4 +143,5 @@ export type IpcChannel =
   | "review:choose-attachments"
   | "menu:show-settings"
   | "project:changed"
-  | "settings:changed";
+  | "settings:changed"
+  | "claude:step";

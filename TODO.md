@@ -1,28 +1,8 @@
 # TODO
 
-- [X] File viewer
-  - [X] All review options that was already possible
-  - [X] Show commits that changed it and be able to checkout a file in a commit
-
-- [X] Comment per line improvements:
-  - [X] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)
-  
-- [x] Reset recent projects
-
-- [x] When scrolling, make sure the file it's on get highlighted
-
-- [X] When a section is selected, make the comment icon top left of the section
-
-- [X] When there is a review on a whole section, I want it to keep appearing (so the section keeps the different color)
-
 - [ ] When claude is replying to reviews/threads, show the last step (so we can read with it), maybe pressing expand opens a popup that has a live view of what is being done?
 
 - [ ] Load screen? what can we improve to speed it up?
-
-- [X] Copy paste functionality
-  - [X] Maybe link other files for context?
-- [X] Upload files for context
-
 
 - [ ] Keymap
   - [ ] Ctrl+Z = Redo
@@ -41,6 +21,4 @@
   - [ ] Screenshots!
 
 
-- [ ] Refactor the code
-  - [ ] Move tests to it's own test folder instead of with the code
-  - [ ] Move everything in better packages
+- [] Make sure the ordering in the code pane is the same on the left file explorer pane

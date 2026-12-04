@@ -1,7 +1,9 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import { buildClaudeModelArguments } from "../../common/claude/claudeModels";
 import { parseClaudeAuthStatus } from "../../common/claude/claudeAccount";
+import { describeClaudeStep } from "../../common/claude/claudeSteps";
 import { parseReviewReplies } from "../../common/claude/claudeReviewReplies";
 import { parseClaudeUsage } from "../../common/claude/claudeUsage";
 import type { ClaudeAccount, ClaudeEffort, ClaudeUsageLimit, ReviewReply } from "../../common/reviewerApi";
@@ -63,15 +65,18 @@ export class ClaudeCli {
     reviewPrompt: string,
     model: string,
     effort: ClaudeEffort,
+    onStep: (step: string) => void,
   ): Promise<ReviewReply[]> {
     // "--continue" resumes the latest session in the project, which is the one that wrote the code under review
     const args = [
       ...["-p", "--continue", "--permission-mode", "plan", "--add-dir", this.attachmentsDirectory],
-      ...["--output-format", "json", "--json-schema", REVIEW_REPLIES_SCHEMA],
+      ...["--output-format", "stream-json", "--verbose", "--json-schema", REVIEW_REPLIES_SCHEMA],
       ...buildClaudeModelArguments(model, effort),
     ];
     const options = { cwd: projectDirectory, timeout: REVIEW_TIMEOUT_MILLISECONDS };
-    return parseReviewReplies(await this.runWithInput(args, reviewPrompt, options));
+    const output = new ClaudeStreamOutput(onStep);
+    await this.streamLines(args, reviewPrompt, options, (line) => output.addLine(line));
+    return parseReviewReplies(output.resultLine);
   }
 
   private async readAuthStatus(): Promise<string> {
@@ -93,6 +98,24 @@ export class ClaudeCli {
     pending.child.stdin?.end(input);
     const { stdout } = await pending;
     return stdout;
+  }
+
+  private streamLines(args: string[], input: string, options: RunOptions, onLine: (line: string) => void): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const child = spawn(this.executablePath, args, options);
+      let errorOutput = "";
+      child.stderr.on("data", (chunk) => (errorOutput += chunk));
+      createInterface({ input: child.stdout }).on("line", onLine);
+      child.on("error", reject);
+      child.on("close", (exitCode, signal) => {
+        if (exitCode === 0) {
+          resolve();
+          return;
+        }
+        reject(new Error(`Claude stopped (${signal ?? `exit code ${exitCode}`}): ${errorOutput}`.trim()));
+      });
+      child.stdin.end(input);
+    });
   }
 
   private async run(args: string[], timeout?: number): Promise<string> {

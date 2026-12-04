@@ -776,7 +776,8 @@ details:not([open]) > summary > .disclosure-icon {
   font-size: var(--font-size-small);
 }
 
-.settings {
+.settings,
+.claude-steps {
   box-sizing: border-box;
   width: var(--size-dialog-width);
   max-width: calc(100% - 2 * var(--space-6));
@@ -793,30 +794,35 @@ details:not([open]) > summary > .disclosure-icon {
     transform var(--duration-base) var(--easing-out);
 }
 
-.settings[open] {
+.settings[open],
+.claude-steps[open] {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 @starting-style {
-  .settings[open] {
+  .settings[open],
+  .claude-steps[open] {
     opacity: 0;
     transform: translateY(var(--distance-slide));
   }
 }
 
-.settings::backdrop {
+.settings::backdrop,
+.claude-steps::backdrop {
   background: var(--color-scrim);
 }
 
-.settings header {
+.settings header,
+.claude-steps header {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.settings h1 {
+.settings h1,
+.claude-steps h1 {
   margin: 0;
   font-size: var(--font-size-title);
 }
@@ -1447,6 +1453,41 @@ button.reject-suggestion-button:hover:not(:disabled) {
 
 .claude-status:empty {
   display: none;
+}
+
+.claude-last-step {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-steps {
+  height: auto;
+}
+
+.claude-steps ol {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+
+.claude-steps li {
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.claude-steps li:first-child {
+  color: var(--color-text);
+}
+
+.claude-steps li:not(:first-child) {
+  color: var(--color-text-muted);
 }
 
 .spinner {

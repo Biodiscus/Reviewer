@@ -36,6 +36,7 @@ export class ProjectScreen implements Screen {
     this.reviewerApi.onSettingsChanged(() => {
       model.reloadSettings().catch((error) => console.error("Applying the settings failed", error));
     });
+    this.reviewerApi.onClaudeStep((step) => model.addClaudeStep(step));
     await this.reviewerApi.watchProject(this.project.path);
     this.reviewerApi.onProjectChanged(() => model.requestRefresh());
     return container;

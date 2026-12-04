@@ -32,7 +32,7 @@ export interface CommentDraft {
   isRejectingSuggestion: boolean;
 }
 
-export type ClaudeStatus = { kind: "waiting" } | { kind: "failed"; message: string };
+export type ClaudeStatus = { kind: "waiting"; steps: string[] } | { kind: "failed"; message: string };
 
 export type RevealRequest = { kind: "file"; path: string } | { kind: "thread"; target: CommentTarget };
 
@@ -304,7 +304,7 @@ export class ProjectModel {
     if (askedThreads.length === 0) {
       return;
     }
-    this.claudeStatus.value = { kind: "waiting" };
+    this.claudeStatus.value = { kind: "waiting", steps: [] };
     try {
       const replies = await this.reviewerApi.submitReview(this.projectPath, buildReviewPrompt(askedThreads));
       const repliedTargets = this.review.change((review) => review.addClaudeReplies(askedThreads, replies, new Date()));
@@ -312,6 +312,13 @@ export class ProjectModel {
       this.claudeStatus.value = undefined;
     } catch (error) {
       this.claudeStatus.value = { kind: "failed", message: (error as Error).message };
+    }
+  }
+
+  addClaudeStep(step: string): void {
+    const status = this.claudeStatus.value;
+    if (status?.kind === "waiting") {
+      this.claudeStatus.value = { kind: "waiting", steps: [...status.steps, step] };
     }
   }
 

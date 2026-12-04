@@ -42,6 +42,10 @@ const reviewerApi: ReviewerApi = {
     ipcRenderer.removeAllListeners("settings:changed");
     ipcRenderer.on("settings:changed", () => callback());
   },
+  onClaudeStep: (callback) => {
+    ipcRenderer.removeAllListeners("claude:step");
+    ipcRenderer.on("claude:step", (_event, step: string) => callback(step));
+  },
 };
 
 contextBridge.exposeInMainWorld("reviewerApi", reviewerApi);
