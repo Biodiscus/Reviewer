@@ -1,4 +1,36 @@
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-background: #ffffff;
+    --color-text: #1f2328;
+    --color-border: #dddddd;
+    --color-hover: #f3f4f6;
+    --color-muted: #656d76;
+    --color-added: #dafbe1;
+    --color-removed: #ffebe9;
+    --color-hunk: #ddf4ff;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #1e1e1e;
+    --color-text: #d4d4d4;
+    --color-border: #3c3c3c;
+    --color-hover: #2a2d2e;
+    --color-muted: #9da5ae;
+    --color-added: #1c3a28;
+    --color-removed: #4a2326;
+    --color-hunk: #1d3248;
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
+
 body {
+  background: var(--color-background);
+  color: var(--color-text);
   font-family: system-ui, sans-serif;
   margin: 0;
 }
@@ -14,6 +46,18 @@ body {
   gap: 12px;
 }
 
+button {
+  padding: 6px 14px;
+  font: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--color-hover);
+}
+
 .project {
   display: flex;
   flex-direction: column;
@@ -24,7 +68,7 @@ body {
   margin: 0;
   padding: 12px 24px;
   font-size: 1rem;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .project-body {
@@ -41,7 +85,7 @@ body {
 }
 
 .file-explorer {
-  border-right: 1px solid #ddd;
+  border-right: 1px solid var(--color-border);
 }
 
 .file-explorer ul {
@@ -56,9 +100,13 @@ body {
   cursor: pointer;
 }
 
+.file-explorer li:hover {
+  background: var(--color-hover);
+}
+
 .changes-overview article {
   padding: 12px 24px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .changes-overview h2 {
@@ -68,6 +116,29 @@ body {
 
 .changes-overview pre {
   margin: 0;
+  line-height: 1.4;
+}
+
+.diff-line {
+  display: block;
+  min-height: 1lh;
+  padding: 0 8px;
+}
+
+.diff-header {
+  color: var(--color-muted);
+}
+
+.diff-hunk {
+  background: var(--color-hunk);
+}
+
+.diff-added {
+  background: var(--color-added);
+}
+
+.diff-removed {
+  background: var(--color-removed);
 }
 
 .welcome ul {
@@ -77,5 +148,6 @@ body {
 
 .welcome li {
   padding: 8px 0;
-  border-bottom: 1px solid #ddd;
+  font-family: monospace;
+  border-bottom: 1px solid var(--color-border);
 }

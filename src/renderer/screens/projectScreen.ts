@@ -1,9 +1,9 @@
-import type { ChangedFile, RecentEntry, ReviewerApi } from "../../common/reviewerApi";
+import type { ChangedFile, DiffLine, RecentEntry, ReviewerApi } from "../../common/reviewerApi";
 import type { Screen } from "../screenNavigator.js";
 
 interface FileChange {
   changedFile: ChangedFile;
-  diff: string;
+  diffLines: DiffLine[];
 }
 
 export class ProjectScreen implements Screen {
@@ -34,7 +34,7 @@ export class ProjectScreen implements Screen {
     return Promise.all(
       changedFiles.map(async (changedFile) => ({
         changedFile,
-        diff: await this.reviewerApi.getFileDiff(this.project.path, changedFile.path),
+        diffLines: await this.reviewerApi.getFileDiff(this.project.path, changedFile.path),
       })),
     );
   }
@@ -68,9 +68,16 @@ function createOverviewSection(fileChange: FileChange): HTMLElement {
   heading.textContent = fileChange.changedFile.path;
 
   const diff = document.createElement("pre");
-  diff.textContent = fileChange.diff;
+  diff.append(...fileChange.diffLines.map(createDiffLine));
 
   const section = document.createElement("article");
   section.append(heading, diff);
   return section;
+}
+
+function createDiffLine(diffLine: DiffLine): HTMLElement {
+  const line = document.createElement("span");
+  line.className = `diff-line diff-${diffLine.kind}`;
+  line.textContent = diffLine.text;
+  return line;
 }

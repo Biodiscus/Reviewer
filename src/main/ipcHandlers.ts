@@ -1,6 +1,7 @@
 import { BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
-import type { ChangedFile, IpcChannel, RecentEntry } from "../common/reviewerApi";
+import { parseDiff } from "../common/diffLines";
+import type { ChangedFile, DiffLine, IpcChannel, RecentEntry } from "../common/reviewerApi";
 import type { ApplicationMenu } from "./applicationMenu";
 import { chooseAndRemember } from "./chooseEntry";
 import { GitRepository } from "./gitRepository";
@@ -31,14 +32,14 @@ export function registerIpcHandlers(
     return repository.listChangedFiles();
   }
 
-  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<string> {
+  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
     const repository = await openGitRepository(projectPath);
     const changedFiles = await repository.listChangedFiles();
     const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
     if (!changedFile) {
       throw new Error(`Rejected diff request for a file that is not changed: ${filePath}`);
     }
-    return repository.getFileDiff(changedFile);
+    return parseDiff(await repository.getFileDiff(changedFile));
   }
 
   function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {

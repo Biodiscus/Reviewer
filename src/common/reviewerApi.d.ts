@@ -8,12 +8,19 @@ export interface ChangedFile {
   status: string;
 }
 
+export type DiffLineKind = "header" | "hunk" | "added" | "removed" | "context";
+
+export interface DiffLine {
+  kind: DiffLineKind;
+  text: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
   openFile(): Promise<void>;
   listChangedFiles(projectPath: string): Promise<ChangedFile[]>;
-  getFileDiff(projectPath: string, filePath: string): Promise<string>;
+  getFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
 }
 
 export type IpcChannel =
