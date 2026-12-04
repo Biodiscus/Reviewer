@@ -40,6 +40,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - run: npm version ${{ needs.check-version.outputs.version }} --no-git-tag-version --allow-same-version
       - run: npm test
       # The bundled Claude binary is platform specific, so each OS builds its own installer.
@@ -51,5 +53,7 @@ jobs:
           files: |
             release/*.AppImage
             release/*.deb
+            release/*.rpm
+            release/*.tar.gz
             release/*.dmg
             release/*.exe

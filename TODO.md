@@ -3,7 +3,5 @@
 - [ ] Load screen? what can we improve to speed it up?
 
 - [ ] Readme
-  - [ ] Install instructions
-  - [ ] Screenshots!
-
-- [x] Make it installable
+  - [x] Install instructions
+  - [x] Screenshots!
