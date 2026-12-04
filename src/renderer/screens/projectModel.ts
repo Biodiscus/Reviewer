@@ -50,6 +50,8 @@ export class ProjectModel {
   readonly fullDiffLinesByPath = signal<ReadonlyMap<string, DiffLine[]>>(new Map());
   readonly openFilePaths = signal<string[]>([]);
   readonly activeTabId = signal(OVERVIEW_TAB_ID);
+  readonly isSidebarVisible = signal(true);
+  private readonly reviewPaneChoice = signal<boolean | undefined>(undefined);
   readonly selectedPath = signal<string | undefined>(undefined);
   readonly drafts = signal<ReadonlyMap<string, CommentDraft>>(new Map());
   readonly collapsedPaths = signal<ReadonlySet<string>>(new Set());
@@ -82,6 +84,15 @@ export class ProjectModel {
     this.userAvatarUrl = signal(content.userAvatarUrl);
     this.fileChanges = signal(content.fileChanges);
     this.fileTree = signal(content.fileTree);
+  }
+
+  // Until the user chooses, the review pane follows whether there is a review
+  get isReviewPaneVisible(): boolean {
+    return this.reviewPaneChoice.value ?? this.review.comments.count > 0;
+  }
+
+  toggleReviewPane(): void {
+    this.reviewPaneChoice.value = !this.isReviewPaneVisible;
   }
 
   findAllLines(path: string): DiffLine[] {

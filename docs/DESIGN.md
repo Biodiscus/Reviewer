@@ -180,8 +180,9 @@ Radius: `--radius` 3px for controls, rows and comments; `--radius-window` 4px fo
   holds the app icon and the File, Edit and View menu labels, which are text because they are menu names, not action
   buttons. The renderer reads the top bar's computed background and text colours and sends them to the main process
   for the window buttons (`setTitleBarColors`), so the overlay always matches the theme and there is no second copy.
-- **Project header:** a row under the top bar with the sidebar toggle (icon button) and the project path in
-  `--font-mono`.
+- **Pane toggles:** two icon buttons at the right end of the top bar, just left of the OS window buttons, that show
+  or hide the sidebar and the review pane.
+- **Project header:** a row under the top bar with the project path in `--font-mono`.
 - **Sidebar:** `--color-surface`, collapsible, resizable between 180px and 480px, default 260px.
 - **Splitter:** a 1px `--color-line` line with a `--size-splitter` grab area. While hovered or dragged it becomes a 3px
   `--color-accent-text` line. Double-click resets the width.

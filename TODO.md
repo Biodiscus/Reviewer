@@ -1,28 +1,10 @@
 # TODO
 
-- [X] Reload on changes on disk
-- [X] Review per line
-
-- [x] Gravatar!
-
-
-- [x] File Pane:
-  - [x] M is shown when there are edits, ?? when it's an addition, make it better
-
-- [X] Better settings page
-  - [x] Theme accents
-
-
-- [x] Add a button to collapse code
-
-
 - [ ] File viewer
   - [ ] All review options that was already possible
   - [ ] Show commits that changed it and be able to checkout a file in a commit
 
 - [ ] Show all commits that touched the file
-
-- [X] Scroll to top button at the complete center
 
 - [ ] Comment per line improvements:
   - [ ] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)

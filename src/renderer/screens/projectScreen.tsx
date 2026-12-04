@@ -1,5 +1,5 @@
 import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
-import { h, useRef, useState } from "../vendor/preact.js";
+import { h, useRef } from "../vendor/preact.js";
 import { listenForShortcuts } from "../shortcuts.js";
 import type { Screen } from "../screenNavigator.js";
 import { IconButton } from "../ui/iconButton.js";
@@ -17,11 +17,13 @@ export class ProjectScreen implements Screen {
   constructor(
     private readonly reviewerApi: ReviewerApi,
     private readonly project: RecentEntry,
+    private readonly topbar: HTMLElement,
   ) {}
 
   async render(): Promise<HTMLElement> {
     const model = await ProjectModel.load(this.reviewerApi, this.project.path);
     const container = mountView(<ProjectView model={model} />);
+    this.topbar.append(mountView(<PaneToggles model={model} />));
 
     listenForShortcuts(
       container,
@@ -42,19 +44,13 @@ export class ProjectScreen implements Screen {
 
 function ProjectView({ model }: { model: ProjectModel }) {
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const hasReview = model.review.comments.count > 0;
   return (
-    <main class={joinClasses("project", hasReview && "review-mode")}>
-      <header class="project-header">
-        <IconButton
-          name="panelLeft"
-          label="Show or hide the file list"
-          onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        />
-        {model.projectPath}
-      </header>
-      <div class={joinClasses("project-body", isSidebarCollapsed && "sidebar-collapsed")} ref={bodyRef}>
+    <main class={joinClasses("project", model.isReviewPaneVisible && "review-mode")}>
+      <header class="project-header">{model.projectPath}</header>
+      <div
+        class={joinClasses("project-body", !model.isSidebarVisible.value && "sidebar-collapsed")}
+        ref={bodyRef}
+      >
         <FileExplorer model={model} />
         <SidebarSplitter bodyRef={bodyRef} />
         <TabPane
@@ -67,6 +63,23 @@ function ProjectView({ model }: { model: ProjectModel }) {
         <ReviewPane model={model} />
       </div>
     </main>
+  );
+}
+
+function PaneToggles({ model }: { model: ProjectModel }) {
+  return (
+    <div class="pane-toggles">
+      <IconButton
+        name="panelLeft"
+        label="Show or hide the file list"
+        onClick={() => (model.isSidebarVisible.value = !model.isSidebarVisible.value)}
+      />
+      <IconButton
+        name="panelRight"
+        label="Show or hide the review"
+        onClick={() => model.toggleReviewPane()}
+      />
+    </div>
   );
 }
 

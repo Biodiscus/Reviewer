@@ -10,15 +10,16 @@ applyAccent((await window.reviewerApi.getSettings()).accent);
 
 const screenNavigator = new ScreenNavigator(document.querySelector<HTMLElement>("#screen")!);
 const project = readProjectFromUrl();
+const topbar = document.querySelector<HTMLElement>(".topbar")!;
 
 const startScreen = project
-  ? new ProjectScreen(window.reviewerApi, project)
+  ? new ProjectScreen(window.reviewerApi, project, topbar)
   : new WelcomeScreen(window.reviewerApi);
 
 await screenNavigator.show(startScreen);
-keepTitleBarColorsInSync(window.reviewerApi, document.querySelector<HTMLElement>(".topbar")!);
+keepTitleBarColorsInSync(window.reviewerApi, topbar);
 
-for (const menuButton of document.querySelectorAll<HTMLElement>(".topbar button")) {
+for (const menuButton of topbar.querySelectorAll<HTMLElement>(":scope > button")) {
   menuButton.addEventListener("click", () => {
     const { left, bottom } = menuButton.getBoundingClientRect();
     window.reviewerApi.showMenu(menuButton.innerText, Math.round(left), Math.round(bottom));

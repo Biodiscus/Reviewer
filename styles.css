@@ -301,6 +301,14 @@ input[type="checkbox"] {
   -webkit-app-region: no-drag;
 }
 
+/* The right margin keeps the buttons clear of the native window buttons */
+.pane-toggles {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  margin-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
 .view-root {
   display: contents;
 }
@@ -373,7 +381,7 @@ input[type="checkbox"] {
 }
 
 .project-body.sidebar-collapsed {
-  grid-template-columns: 0 0 1fr;
+  grid-template-columns: 1fr;
 }
 
 .project-body.sidebar-collapsed > :is(.file-explorer, .splitter:not(.review-pane-splitter)) {
@@ -391,8 +399,6 @@ input[type="checkbox"] {
 
 .review-mode .project-body.sidebar-collapsed {
   grid-template-columns:
-    0
-    0
     1fr
     var(--size-splitter)
     clamp(var(--size-sidebar-min), var(--review-pane-width), var(--size-sidebar-max));
