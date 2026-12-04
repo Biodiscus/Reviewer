@@ -34,14 +34,14 @@ test("messages on a target form a thread in the order they were added", () => {
   assert.equal(review.all.length, 1);
 });
 
-test("count is the number of messages over all threads", () => {
+test("count is the number of threads, replies not included", () => {
   const review = new ReviewComments();
 
   review.addMessage(readme, "Fix this typo", createdAt);
   review.addMessage(readme, "Done?", createdAt);
   review.addMessage(main, "Why?", createdAt);
 
-  assert.equal(review.count, 3);
+  assert.equal(review.count, 2);
 });
 
 test("a blank message is ignored", () => {

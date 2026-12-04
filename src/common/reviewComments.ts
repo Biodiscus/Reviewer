@@ -97,7 +97,7 @@ export class ReviewComments {
   private readonly threadsByKey = new Map<string, ReviewThread>();
 
   get count(): number {
-    return this.all.reduce((total, thread) => total + thread.messages.length, 0);
+    return this.threadsByKey.size;
   }
 
   get all(): ReviewThread[] {

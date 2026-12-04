@@ -349,7 +349,7 @@ function showReviewComments(
   actions: ReviewActions,
 ): void {
   const heading = document.createElement("h2");
-  heading.textContent = `${review.count} comment(s)`;
+  heading.textContent = `${review.count} review(s)`;
 
   const discardButton = createIconButton("trash2", "Discard review");
   discardButton.addEventListener("click", actions.discardReview);
