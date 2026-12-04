@@ -1,8 +1,5 @@
-import type { ReviewerApi } from "../reviewerApi";
-import { ScreenNavigator } from "./screen.js";
-import { WelcomeScreen } from "./welcomeScreen.js";
-
-const reviewerApi: ReviewerApi = (window as unknown as { reviewerApi: ReviewerApi }).reviewerApi;
+import { ScreenNavigator } from "./screenNavigator.js";
+import { WelcomeScreen } from "./screens/welcomeScreen.js";
 
 const screenNavigator = new ScreenNavigator(document.body);
-screenNavigator.show(new WelcomeScreen(reviewerApi, screenNavigator));
+screenNavigator.show(new WelcomeScreen(window.reviewerApi, screenNavigator));

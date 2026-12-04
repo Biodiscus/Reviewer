@@ -2,7 +2,7 @@
   "name": "reviewer",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/main.js",
+  "main": "dist/main/main.js",
   "scripts": {
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "build": "tsc && tsc -p src/renderer",

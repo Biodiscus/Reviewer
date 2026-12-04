@@ -1,5 +1,5 @@
-import type { RecentEntry, ReviewerApi } from "../reviewerApi";
-import type { Screen, ScreenNavigator } from "./screen.js";
+import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
+import type { Screen, ScreenNavigator } from "../screenNavigator.js";
 
 export class WelcomeScreen implements Screen {
   constructor(

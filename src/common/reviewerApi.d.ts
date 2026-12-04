@@ -8,3 +8,5 @@ export interface ReviewerApi {
   openFolder(): Promise<void>;
   openFile(): Promise<void>;
 }
+
+export type IpcChannel = "recent-entries:list" | "dialog:open-folder" | "dialog:open-file";
