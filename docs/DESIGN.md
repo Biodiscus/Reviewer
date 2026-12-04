@@ -151,7 +151,7 @@ Density is tight. One 4px scale:
 
 `--sidebar-width` is set at runtime by the splitter on `.project-body`; double-click removes it.
 
-Panels pad 8px vertically and 12px horizontally (`--space-2`, `--space-3`). Group things with gaps, not margins.
+Panels pad 8px on every side (`--space-2`), so top, bottom, left and right match. Group things with gaps, not margins.
 Radius: `--radius` 3px for controls, rows and comments; `--radius-window` 4px for dialogs; `--radius-pill` 999px for badges.
 
 ## Window chrome
@@ -269,7 +269,7 @@ motion.
   line use the word tints with a 2px radius.
 - **Hunk header:** `--color-surface` background, muted `--font-mono` text.
 - **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right.
-- **Comment:** `--color-surface` background, 1px `--color-line-strong` border, `--radius`, 8px by 12px padding. A
+- **Comment:** `--color-bg` body under a `--color-surface` header, 1px `--color-line-strong` border, `--radius`, 8px padding. A
   header line holds author, age, badges and small icon buttons.
   - Pending: dashed border and a warning "Pending" badge.
   - Suggestion: an info "Suggestion" badge and a bordered block of removed and added lines with a primary "Apply"

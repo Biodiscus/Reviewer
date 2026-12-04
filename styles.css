@@ -648,10 +648,10 @@ details:not([open]) > summary > .disclosure-icon {
 .comment-panel {
   box-sizing: border-box;
   max-width: 800px;
-  margin: var(--space-2) var(--space-3);
+  margin: var(--space-2);
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-bg);
   font-family: var(--font-ui);
   line-height: var(--line-height-body);
 }
@@ -660,8 +660,10 @@ details:not([open]) > summary > .disclosure-icon {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-2);
   border-bottom: 1px solid var(--color-line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--color-surface);
   font-size: var(--font-size-small);
   color: var(--color-text-muted);
 }
@@ -672,10 +674,11 @@ details:not([open]) > summary > .disclosure-icon {
 
 .comment-panel.collapsed .comment-panel-header {
   border-bottom: none;
+  border-radius: var(--radius);
 }
 
 .comment-form {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
 }
 
 .review-thread:not([hidden]) + .comment-form:not([hidden]) {
@@ -750,7 +753,7 @@ details:not([open]) > summary > .disclosure-icon {
 
 .comment-form textarea {
   height: auto;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   resize: vertical;
 }
 
@@ -814,7 +817,7 @@ details:not([open]) > summary > .disclosure-icon {
 }
 
 .review-comment {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
 }
 
 .review-comment + .review-comment {
@@ -896,7 +899,7 @@ details:not([open]) > summary > .disclosure-icon {
 }
 
 .review-reply {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   border-top: 1px solid var(--color-line);
 }
 
@@ -913,7 +916,7 @@ details:not([open]) > summary > .disclosure-icon {
 
 .review-pane h2 {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   font-size: var(--font-size-body);
 }
 
@@ -924,7 +927,7 @@ details:not([open]) > summary > .disclosure-icon {
 }
 
 .review-pane li {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   border-top: 1px solid var(--color-line);
 }
 
@@ -945,5 +948,5 @@ details:not([open]) > summary > .disclosure-icon {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: var(--space-3);
+  padding-right: var(--space-2);
 }
