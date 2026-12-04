@@ -70,6 +70,7 @@
   --size-control: 28px;
   --size-control-small: 24px;
   --size-icon: 16px;
+  --size-avatar: 24px;
   --size-topbar: 40px;
   --size-file-header: 48px;
   --size-line-number: 40px;
@@ -759,6 +760,11 @@ details:not([open]) > summary > .disclosure-icon {
   color: var(--color-text-muted);
 }
 
+.settings-body nav button.integrations-start {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
 .settings-body nav button:hover {
   background: var(--color-hover);
   color: var(--color-text);
@@ -1132,6 +1138,28 @@ button.reject-suggestion-button:hover:not(:disabled) {
   gap: var(--space-2);
   margin-bottom: var(--space-2);
   font-size: var(--font-size-small);
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.avatar[data-author="claude"] {
+  color: var(--color-accent-text);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
 }
 
 .review-comment-age {

@@ -51,6 +51,7 @@ export interface Settings {
   showContextLines: boolean;
   openProjectsInNewWindow: boolean;
   recentListSize: number;
+  gravatarEmail: string;
   claudeModel: string;
   claudeEffort: ClaudeEffort;
   keymap: Keymap;

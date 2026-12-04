@@ -166,6 +166,7 @@ Density is tight. One 4px scale:
 | `--size-dialog-width` / `--size-dialog-height` | 1000px / 720px | Settings dialog; it shrinks to fit the window |
 | `--size-line-number` | 40px | Width of each diff line-number column |
 | `--size-icon` | 16px | Icon size |
+| `--size-avatar` | 24px | Round avatar before the author in a comment header |
 
 `--sidebar-width` and `--review-pane-width` are set at runtime by their splitters on `.project-body`; double-click removes them.
 
@@ -275,7 +276,8 @@ it). A close icon button sits at the right of the title; Esc closes it.
 
 A 180px list of text buttons on the left of the settings screen, one per category. Rows use the file row look: muted
 text at rest, `--color-hover` on hover, `--color-selection` with the 2px accent bar for the open category. The open
-category's settings fill the space on the right under an `h2` with its name.
+category's settings fill the space on the right under an `h2` with its name. Integrations (Claude, Gravatar) sit
+below a 1px `--color-line` divider that follows the main categories (General, Diff, Keymap).
 
 ### Claude model and effort
 
@@ -335,7 +337,8 @@ Claude's progress in the review pane uses it (`.claude-status`).
 - **Hunk header:** `--color-surface` background, muted `--font-mono` text.
 - **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right.
 - **Comment:** `--color-bg` body under a `--color-surface` header, 1px `--color-line-strong` border, `--radius`, 8px padding. A
-  header line holds author, age, badges and small icon buttons.
+  header line holds avatar, author, age, badges and small icon buttons. The avatar is a round 24px badge: the
+  reviewer's Gravatar (the `user` icon when none is set or found) and the `sparkles` icon in `--color-accent-text` for Claude.
   - Pending: dashed border and a warning "Pending" badge.
   - Suggestion: an info "Suggestion" badge and a bordered block of removed and added lines with a primary "Apply"
     icon button in its header.

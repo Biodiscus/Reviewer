@@ -7,6 +7,7 @@ import {
   type ReviewComments,
   type ReviewMessage,
 } from "../../common/reviewComments.js";
+import { createAvatar } from "../avatar.js";
 import { createSpan } from "../dom.js";
 import { createIcon, createIconButton } from "../icon.js";
 import { createMarkdownEditor } from "../markdownEditor.js";
@@ -38,6 +39,7 @@ export function createFileComment(
   onCommentChanged: () => void,
   commentedCode: string[],
   suggestionActions: SuggestionActions,
+  userAvatarUrl: string | undefined,
 ): FileCommentControls {
   const commentedLanguage = findLanguage(target.path);
   const replyButton = createIconButton("cornerUpLeft", "Write a reply");
@@ -168,6 +170,7 @@ export function createFileComment(
     const messageHeader = document.createElement("div");
     messageHeader.className = "review-comment-header";
     messageHeader.append(
+      createAvatar(reviewMessage.author, userAvatarUrl),
       createSpan("review-comment-author", AUTHOR_NAMES[reviewMessage.author]),
       createSpan("review-comment-age", elapsedTime),
       pendingBadge,

@@ -9,6 +9,7 @@ const UI_SCALE_PERCENT_RANGE = { min: 50, max: 200 };
 const DIFF_FONT_SIZE_RANGE = { min: 8, max: 32 };
 const TAB_SIZE_RANGE = { min: 1, max: 16 };
 const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
+const EMAIL_PATTERN = /^\S+@\S+$/;
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showContextLines: true,
   openProjectsInNewWindow: false,
   recentListSize: 10,
+  gravatarEmail: "",
   claudeModel: DEFAULT_CLAUDE_MODEL,
   claudeEffort: "high",
   keymap: DEFAULT_KEYMAP,
@@ -50,6 +52,9 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.diffFontFamily !== "string" || candidate.diffFontFamily.trim() === "") {
     throw new Error(`Invalid diffFontFamily: ${candidate.diffFontFamily}`);
   }
+  if (typeof candidate.gravatarEmail !== "string" || !isEmptyOrEmail(candidate.gravatarEmail.trim())) {
+    throw new Error(`Invalid gravatarEmail: ${candidate.gravatarEmail}`);
+  }
   if (!CLAUDE_MODEL_OPTIONS.some((model) => model.id === candidate.claudeModel)) {
     throw new Error(`Invalid claudeModel: ${candidate.claudeModel}`);
   }
@@ -68,10 +73,15 @@ export function validateSettings(value: unknown): Settings {
     showContextLines: candidate.showContextLines,
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
+    gravatarEmail: candidate.gravatarEmail.trim(),
     claudeModel: candidate.claudeModel as string,
     claudeEffort: candidate.claudeEffort as ClaudeEffort,
     keymap: validateKeymap(candidate.keymap),
   };
+}
+
+function isEmptyOrEmail(value: string): boolean {
+  return value === "" || EMAIL_PATTERN.test(value);
 }
 
 function readIntegerInRange(name: string, value: unknown, range: { min: number; max: number }): number {

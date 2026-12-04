@@ -16,6 +16,7 @@ const ACCENT_LABELS: Record<Accent, string> = { green: "Green", blue: "Blue", pu
 interface SettingsCategory {
   label: string;
   content: HTMLElement[];
+  isFirstIntegration?: boolean;
 }
 
 export class SettingsDialog {
@@ -57,6 +58,7 @@ export class SettingsDialog {
     const showContextLinesInput = createCheckbox(settings.showContextLines);
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
+    const gravatarEmailInput = createEmailInput(settings.gravatarEmail);
 
     let keymap = settings.keymap;
     const keymapEditor = createKeymapEditor(keymap, async (changedKeymap) => {
@@ -92,8 +94,13 @@ export class SettingsDialog {
           createField("Show unchanged context lines", showContextLinesInput),
         ],
       },
-      { label: "Claude", content: [createClaudeAccountSection(reviewerApi), claudeModelSection] },
       { label: "Keymap", content: [keymapEditor] },
+      {
+        label: "Claude",
+        content: [createClaudeAccountSection(reviewerApi), claudeModelSection],
+        isFirstIntegration: true,
+      },
+      { label: "Gravatar", content: [createField("Email (your avatar in review comments)", gravatarEmailInput)] },
     ];
 
     const form = document.createElement("form");
@@ -118,6 +125,7 @@ export class SettingsDialog {
         showContextLines: showContextLinesInput.checked,
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
+        gravatarEmail: gravatarEmailInput.value,
         claudeModel: claudeChoice.model,
         claudeEffort: claudeChoice.effort,
         keymap,
@@ -161,6 +169,7 @@ function createCategoryNavigation(categories: SettingsCategory[], form: HTMLForm
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = category.label;
+    button.classList.toggle("integrations-start", category.isFirstIntegration === true);
     return button;
   });
 
@@ -200,6 +209,13 @@ function createNumberInput(value: number, min: number, max: number): HTMLInputEl
   input.max = String(max);
   input.required = true;
   input.value = String(value);
+  return input;
+}
+
+function createEmailInput(value: string): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "email";
+  input.value = value;
   return input;
 }
 

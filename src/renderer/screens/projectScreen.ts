@@ -1,4 +1,5 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
+import { buildGravatarUrl } from "../../common/gravatar.js";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
 import { getChangeKind, type ChangeKind } from "../../common/gitStatus.js";
 import {
@@ -66,6 +67,7 @@ export class ProjectScreen implements Screen {
 
   async render(): Promise<HTMLElement> {
     let settings = await this.reviewerApi.getSettings();
+    let userAvatarUrl = await findUserAvatarUrl(settings);
     const fileChanges = await this.loadFileChanges();
     const review = new ReviewComments();
     const projectView = document.createElement("main");
@@ -150,7 +152,7 @@ export class ProjectScreen implements Screen {
     };
     const suggestionActions = { apply: applySuggestion, reject: rejectSuggestion };
     const createSection = (fileChange: FileChange) =>
-      createOverviewSection(fileChange, settings, review, showReviewMode, suggestionActions);
+      createOverviewSection(fileChange, settings, userAvatarUrl, review, showReviewMode, suggestionActions);
     for (const fileChange of fileChanges) {
       sectionsByPath.set(fileChange.changedFile.path, createSection(fileChange));
     }
@@ -207,6 +209,7 @@ export class ProjectScreen implements Screen {
     };
     const rebuildSectionsWithNewSettings = async () => {
       settings = await this.reviewerApi.getSettings();
+      userAvatarUrl = await findUserAvatarUrl(settings);
       for (const [path, section] of [...sectionsByPath]) {
         sectionsByPath.set(path, createSection(section.fileChange));
       }
@@ -422,9 +425,14 @@ function createThreadMenuItems(thread: ReviewThread, actions: ReviewActions): Co
   ];
 }
 
+async function findUserAvatarUrl(settings: Settings): Promise<string | undefined> {
+  return settings.gravatarEmail ? buildGravatarUrl(settings.gravatarEmail) : undefined;
+}
+
 function createOverviewSection(
   fileChange: FileChange,
   settings: Settings,
+  userAvatarUrl: string | undefined,
   review: ReviewComments,
   onCommentChanged: () => void,
   suggestionActions: SuggestionActions,
@@ -440,7 +448,7 @@ function createOverviewSection(
     const key = commentKey(target);
     if (!commentControlsByKey.has(key)) {
       const commentedCode = target.line ? findCommentedCode(fileChange.diffLines, target.line) : [];
-      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode, suggestionActions));
+      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode, suggestionActions, userAvatarUrl));
     }
     return commentControlsByKey.get(key)!;
   };

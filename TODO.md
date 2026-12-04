@@ -3,7 +3,7 @@
 - [X] Reload on changes on disk
 - [X] Review per line
 
-- [ ] Gravatar!
+- [x] Gravatar!
 
 - [x] File Pane:
   - [x] M is shown when there are edits, ?? when it's an addition, make it better

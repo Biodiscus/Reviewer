@@ -15,6 +15,12 @@ test("unknown keys are dropped", () => {
   assert.deepEqual(result, DEFAULT_SETTINGS);
 });
 
+test("trims the Gravatar email", () => {
+  const result = validateSettings({ ...DEFAULT_SETTINGS, gravatarEmail: " robin@example.com " });
+
+  assert.equal(result.gravatarEmail, "robin@example.com");
+});
+
 const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] = [
   ["an unknown theme", { theme: "purple" }],
   ["an unknown accent", { accent: "teal" as unknown as Settings["accent"] }],
@@ -35,6 +41,8 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
   ["a recent list size of zero", { recentListSize: 0 }],
   ["a recent list size above the maximum", { recentListSize: 51 }],
+  ["a Gravatar email without an at sign", { gravatarEmail: "robin" }],
+  ["a Gravatar email that is not a string", { gravatarEmail: 5 as unknown as string }],
   ["an unknown Claude model", { claudeModel: "claude-unknown" }],
   ["an unknown Claude effort", { claudeEffort: "extreme" as unknown as Settings["claudeEffort"] }],
 ];
