@@ -43,5 +43,4 @@
 
 - [ ] Show all commits that touched the file
 
-
 - [ ] Scroll to top button at the complete center

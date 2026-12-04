@@ -348,6 +348,11 @@ input[type="checkbox"] {
   overflow: auto;
 }
 
+.scroll-to-top {
+  display: flex;
+  margin: var(--space-4) auto;
+}
+
 .file-explorer {
   background: var(--color-surface);
 }

@@ -189,7 +189,15 @@ function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
     noChanges.textContent = "No changes.";
     overview.append(noChanges);
   }
+  overview.append(createScrollToTopButton(overview));
   return overview;
+}
+
+function createScrollToTopButton(scrollContainer: HTMLElement): HTMLButtonElement {
+  const button = createIconButton("arrowUp", "Scroll to top");
+  button.className = "scroll-to-top";
+  button.addEventListener("click", () => scrollContainer.scrollTo({ top: 0, behavior: "smooth" }));
+  return button;
 }
 
 interface ReviewActions {
