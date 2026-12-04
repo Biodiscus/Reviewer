@@ -4,10 +4,8 @@
   - [X] All review options that was already possible
   - [X] Show commits that changed it and be able to checkout a file in a commit
 
-- [ ] Show all commits that touched the file
-
-- [ ] Comment per line improvements:
-  - [ ] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)
+- [X] Comment per line improvements:
+  - [X] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)
   
 - [ ] Reset recent projects
 
