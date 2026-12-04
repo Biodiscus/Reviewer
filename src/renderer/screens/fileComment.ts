@@ -1,6 +1,8 @@
 import { describeTarget, type CommentTarget, type ReviewComments } from "../../common/reviewComments.js";
 import { COMMENT_ICON_PATH, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
 import { createMarkdownEditor } from "../markdownEditor.js";
+import { createMarkdownView, renderMarkdown } from "../markdownView.js";
+import { findLanguage } from "../syntaxHighlight.js";
 
 const SAVE_ICON_PATH =
   "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
@@ -19,16 +21,18 @@ export function createFileComment(
   target: CommentTarget,
   review: ReviewComments,
   onCommentChanged: () => void,
+  commentedCode: string[],
 ): FileCommentControls {
-  const commentText = document.createElement("p");
+  const commentedLanguage = findLanguage(target.path);
+  const commentView = createMarkdownView();
   const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this comment");
 
   const shownComment = document.createElement("div");
   shownComment.className = "review-comment";
   shownComment.hidden = true;
-  shownComment.append(commentText, removeButton);
+  shownComment.append(commentView, removeButton);
 
-  const { element: markdownEditor, textarea, showWriteTab } = createMarkdownEditor();
+  const { element: markdownEditor, textarea, showWriteTab } = createMarkdownEditor(commentedCode, commentedLanguage);
 
   const saveButton = createIconButton(SAVE_ICON_PATH, "Save this comment");
   const cancelButton = createIconButton(CANCEL_ICON_PATH, "Cancel this comment");
@@ -52,7 +56,7 @@ export function createFileComment(
 
   const showSavedComment = () => {
     textarea.value = review.getComment(target);
-    commentText.textContent = review.getComment(target);
+    renderMarkdown(commentView, review.getComment(target), commentedCode, commentedLanguage);
     shownComment.hidden = review.getComment(target) === "";
     form.hidden = true;
     showWriteTab();

@@ -519,22 +519,44 @@ button:hover {
   overflow-wrap: anywhere;
 }
 
-.markdown-preview > :first-child {
+.markdown-view > :first-child {
   margin-top: 0;
 }
 
-.markdown-preview > :last-child {
+.markdown-view > :last-child {
   margin-bottom: 0;
 }
 
-.markdown-preview blockquote {
+.markdown-view blockquote {
   margin-left: 0;
   padding-left: 8px;
   border-left: 3px solid var(--color-border);
   color: var(--color-muted);
 }
 
-.markdown-preview pre {
+.suggestion-diff {
+  margin: 8px 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-family: monospace;
+  overflow-x: auto;
+}
+
+.suggestion-line {
+  display: block;
+  padding: 0 8px;
+  white-space: pre;
+}
+
+.suggestion-added {
+  background: var(--color-added);
+}
+
+.suggestion-removed {
+  background: var(--color-removed);
+}
+
+.markdown-view pre {
   padding: 8px;
   background: var(--color-surface);
   overflow-x: auto;
@@ -567,10 +589,10 @@ button:hover {
   display: none;
 }
 
-.review-comment p {
+.review-comment .markdown-view {
   flex: 1;
-  margin: 0;
-  white-space: pre-wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .review-comment button {
@@ -629,11 +651,6 @@ button:hover {
   flex: 1;
   color: var(--color-muted);
   word-break: break-all;
-}
-
-.review-pane-text {
-  display: block;
-  white-space: pre-wrap;
 }
 
 .review-pane-header {

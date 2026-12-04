@@ -19,7 +19,7 @@ interface LineRange {
   end: number;
 }
 
-export function applyFormat(current: TextSelection, format: MarkdownFormat): TextSelection {
+export function applyFormat(current: TextSelection, format: MarkdownFormat, commentedCode: string[]): TextSelection {
   switch (format) {
     case "heading":
       return prefixLines(current, "### ");
@@ -36,8 +36,25 @@ export function applyFormat(current: TextSelection, format: MarkdownFormat): Tex
     case "bulletList":
       return prefixLines(current, "- ");
     case "suggestion":
-      return wrapLines(current, "```suggestion\n", "\n```");
+      return addSuggestion(current, commentedCode);
   }
+}
+
+function addSuggestion(current: TextSelection, commentedCode: string[]): TextSelection {
+  if (commentedCode.length === 0) {
+    return wrapLines(current, "```suggestion\n", "\n```");
+  }
+
+  const { text } = current;
+  const { start } = findSelectedLines(current);
+  const opening = "```suggestion\n";
+  const code = commentedCode.join("\n");
+
+  return {
+    text: text.slice(0, start) + opening + code + "\n```\n" + text.slice(start),
+    selectionStart: start + opening.length,
+    selectionEnd: start + opening.length + code.length,
+  };
 }
 
 function wrapSelection(current: TextSelection, before: string, after: string): TextSelection {

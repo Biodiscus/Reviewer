@@ -16,11 +16,12 @@
 - [X] Code section code highlighting!
 
 - [ ] Review improve layout
-  - [ ] When doing a suggestion markdown, in the review show the old and the new.
-  - [ ] When pressing the add suggestions also prefill it with the current selected line
-  - [ ] When doing it on a section, prefill the whole section
-  - [ ] Code highlighting in the markdown render
-  - [ ] Don't show a preview of the text in the review section, just that there is a review (on the line etc) 
+  - [x] When doing a suggestion markdown, in the review show the old and the new.
+  - [x] When pressing the add suggestions also prefill it with the current selected line
+  - [x] When doing it on a section, prefill the whole section
+  - [x] Code highlighting in the markdown render
+  - [x] When showing the review comments in the code section, render the markdown
+  - [x] Don't show a preview of the text in the review section, just that there is a review (on the line etc) 
 
 - [ ] Don't make everything bold text
 

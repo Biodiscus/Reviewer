@@ -1,15 +1,9 @@
 import { applyFormat, type MarkdownFormat } from "../common/markdownFormat.js";
 import { createIconButton } from "./icon.js";
 import { MARKDOWN_TOOLBAR_BUTTONS } from "./markdownToolbar.js";
-import { Marked } from "./vendor/marked.js";
+import { createMarkdownView, renderMarkdown } from "./markdownView.js";
 
 const EMPTY_PREVIEW_TEXT = "Nothing to preview";
-
-// Raw HTML typed in a comment is shown as text instead of being rendered.
-const markdownRenderer = new Marked({
-  breaks: true,
-  renderer: { html: ({ text }) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") },
-});
 
 export interface MarkdownEditor {
   element: HTMLElement;
@@ -17,13 +11,12 @@ export interface MarkdownEditor {
   showWriteTab: () => void;
 }
 
-export function createMarkdownEditor(): MarkdownEditor {
+export function createMarkdownEditor(commentedCode: string[], commentedLanguage: string | undefined): MarkdownEditor {
   const textarea = document.createElement("textarea");
 
-  const preview = document.createElement("div");
-  preview.className = "markdown-preview";
+  const preview = createMarkdownView();
+  preview.classList.add("markdown-preview");
   preview.hidden = true;
-  preview.addEventListener("click", (event) => event.preventDefault());
 
   const writeTab = createTab("Write");
   const reviewTab = createTab("Review");
@@ -32,7 +25,7 @@ export function createMarkdownEditor(): MarkdownEditor {
   toolbar.className = "markdown-toolbar";
   toolbar.append(...MARKDOWN_TOOLBAR_BUTTONS.map(({ format, label, iconPath }) => {
     const button = createIconButton(iconPath, label);
-    button.addEventListener("click", () => formatSelection(textarea, format));
+    button.addEventListener("click", () => formatSelection(textarea, format, commentedCode));
     return button;
   }));
 
@@ -47,12 +40,14 @@ export function createMarkdownEditor(): MarkdownEditor {
     preview.hidden = true;
   };
 
-  const showReviewTab = () => {
+  const showReviewTab = async () => {
     selectTab(reviewTab, writeTab);
-    preview.innerHTML = markdownRenderer.parse(textarea.value, { async: false }) || EMPTY_PREVIEW_TEXT;
+    const markdown = textarea.value.trim() === "" ? EMPTY_PREVIEW_TEXT : textarea.value;
+    const isRendering = renderMarkdown(preview, markdown, commentedCode, commentedLanguage);
     textarea.hidden = true;
     toolbar.hidden = true;
     preview.hidden = false;
+    await isRendering;
   };
 
   writeTab.addEventListener("click", () => {
@@ -85,9 +80,9 @@ function selectTab(selectedTab: HTMLElement, otherTab: HTMLElement): void {
   otherTab.setAttribute("aria-selected", "false");
 }
 
-function formatSelection(textarea: HTMLTextAreaElement, format: MarkdownFormat): void {
+function formatSelection(textarea: HTMLTextAreaElement, format: MarkdownFormat, commentedCode: string[]): void {
   const { value, selectionStart, selectionEnd } = textarea;
-  const formatted = applyFormat({ text: value, selectionStart, selectionEnd }, format);
+  const formatted = applyFormat({ text: value, selectionStart, selectionEnd }, format, commentedCode);
   textarea.value = formatted.text;
   textarea.setSelectionRange(formatted.selectionStart, formatted.selectionEnd);
   textarea.focus();

@@ -1,6 +1,7 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
 import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
+import { findCommentedCode } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan } from "../dom.js";
 import { createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
@@ -194,9 +195,8 @@ function showReviewComments(
     commentHeader.className = "review-pane-comment-header";
     commentHeader.append(path, editButton, removeButton);
 
-    const text = createSpan("review-pane-text", comment.text);
     const item = document.createElement("li");
-    item.append(commentHeader, text);
+    item.append(commentHeader);
     return item;
   });
   const list = document.createElement("ul");
@@ -221,7 +221,8 @@ function createOverviewSection(
   const getCommentControls = (target: CommentTarget) => {
     const key = commentKey(target);
     if (!commentControlsByKey.has(key)) {
-      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged));
+      const commentedCode = target.line ? findCommentedCode(fileChange.diffLines, target.line) : [];
+      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode));
     }
     return commentControlsByKey.get(key)!;
   };
