@@ -38,6 +38,7 @@ export interface Settings {
   diffFontSize: number;
   diffFontFamily: string;
   showOnlyMonospaceFonts: boolean;
+  showFontLigatures: boolean;
   showContextLines: boolean;
   openProjectsInNewWindow: boolean;
   recentListSize: number;

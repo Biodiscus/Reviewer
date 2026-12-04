@@ -33,6 +33,7 @@ export class SettingsScreen implements Screen {
     };
     showFontFamilyOptions();
     showOnlyMonospaceFontsInput.addEventListener("change", showFontFamilyOptions);
+    const showFontLigaturesInput = createCheckbox(settings.showFontLigatures);
     const showContextLinesInput = createCheckbox(settings.showContextLines);
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
@@ -48,6 +49,7 @@ export class SettingsScreen implements Screen {
       createField("Theme", themeSelect),
       createField("Diff font", diffFontFamilySelect),
       createField("Only show monospace fonts", showOnlyMonospaceFontsInput),
+      createField("Show font ligatures (for example === as ≡)", showFontLigaturesInput),
       createField("Diff font size (px)", diffFontSizeInput),
       createField("Show unchanged context lines", showContextLinesInput),
       createField("Open projects in a new window", openProjectsInNewWindowInput),
@@ -66,6 +68,7 @@ export class SettingsScreen implements Screen {
         diffFontSize: diffFontSizeInput.valueAsNumber,
         diffFontFamily: diffFontFamilySelect.value,
         showOnlyMonospaceFonts: showOnlyMonospaceFontsInput.checked,
+        showFontLigatures: showFontLigaturesInput.checked,
         showContextLines: showContextLinesInput.checked,
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,

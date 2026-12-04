@@ -222,6 +222,7 @@ function createOverviewSection(
   const diff = createDiffView(shownLines, path, getCommentControls);
   diff.style.fontSize = `${settings.diffFontSize}px`;
   diff.style.fontFamily = `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`;
+  diff.style.fontVariantLigatures = settings.showFontLigatures ? "normal" : "none";
 
   const fileCommentControls = getCommentControls({ path });
 

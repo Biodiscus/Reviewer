@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   diffFontSize: 13,
   diffFontFamily: GENERIC_MONOSPACE,
   showOnlyMonospaceFonts: true,
+  showFontLigatures: false,
   showContextLines: true,
   openProjectsInNewWindow: false,
   recentListSize: 10,
@@ -21,6 +22,9 @@ export function validateSettings(value: unknown): Settings {
   const candidate = value as Partial<Settings>;
   if (!THEMES.includes(candidate.theme as Theme)) {
     throw new Error(`Invalid theme: ${candidate.theme}`);
+  }
+  if (typeof candidate.showFontLigatures !== "boolean") {
+    throw new Error(`Invalid showFontLigatures: ${candidate.showFontLigatures}`);
   }
   if (typeof candidate.showContextLines !== "boolean") {
     throw new Error(`Invalid showContextLines: ${candidate.showContextLines}`);
@@ -39,6 +43,7 @@ export function validateSettings(value: unknown): Settings {
     diffFontSize: readIntegerInRange("diffFontSize", candidate.diffFontSize, DIFF_FONT_SIZE_RANGE),
     diffFontFamily: candidate.diffFontFamily.trim(),
     showOnlyMonospaceFonts: candidate.showOnlyMonospaceFonts,
+    showFontLigatures: candidate.showFontLigatures,
     showContextLines: candidate.showContextLines,
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),

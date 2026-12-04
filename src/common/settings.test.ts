@@ -24,6 +24,7 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["an empty font family", { diffFontFamily: "  " }],
   ["a font family that is not a string", { diffFontFamily: 12 as unknown as string }],
   ["a monospace-only setting that is not a boolean", { showOnlyMonospaceFonts: "yes" as unknown as boolean }],
+  ["a ligature setting that is not a boolean", { showFontLigatures: "yes" as unknown as boolean }],
   ["a context line setting that is not a boolean", { showContextLines: "yes" }],
   ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
   ["a recent list size of zero", { recentListSize: 0 }],
