@@ -26,4 +26,4 @@
 - [ ] Better settings page
 
 
-- [ ] Add a button to collapse code
+- [x] Add a button to collapse code

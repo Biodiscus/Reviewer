@@ -232,6 +232,36 @@ button:hover {
   font-size: 0.85rem;
 }
 
+.changes-overview article.collapsed > :not(h2) {
+  display: none;
+}
+
+.changes-overview article.collapsed h2 {
+  border-bottom: none;
+}
+
+.collapse-button {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+
+.collapsed .collapse-button .icon {
+  transform: rotate(-90deg);
+}
+
+.viewed-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  background: ButtonFace;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 .added-count {
   margin-left: auto;
   color: var(--color-added-text);
