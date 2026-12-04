@@ -2,9 +2,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { addRecentEntry } from "../common/recentEntries";
 import type { RecentEntry } from "../common/reviewerApi";
+import type { SettingsStore } from "./settingsStore";
 
 export class RecentEntriesStore {
-  constructor(private readonly filePath: string) {}
+  constructor(
+    private readonly filePath: string,
+    private readonly settingsStore: SettingsStore,
+  ) {}
 
   async list(): Promise<RecentEntry[]> {
     try {
@@ -19,7 +23,8 @@ export class RecentEntriesStore {
   }
 
   async remember(entry: RecentEntry): Promise<void> {
-    const updatedEntries = addRecentEntry(await this.list(), entry);
+    const { recentListSize } = await this.settingsStore.get();
+    const updatedEntries = addRecentEntry(await this.list(), entry, recentListSize);
     await mkdir(path.dirname(this.filePath), { recursive: true });
     await writeFile(this.filePath, JSON.stringify(updatedEntries, null, 2));
   }

@@ -1,16 +1,21 @@
 import { BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import { parseDiff } from "../common/diffLines";
-import type { ChangedFile, DiffLine, IpcChannel, RecentEntry } from "../common/reviewerApi";
+import { buildFileTree } from "../common/fileTree";
+import type { ChangedFile, DiffLine, FileTreeNode, IpcChannel, RecentEntry } from "../common/reviewerApi";
+import { validateSettings } from "../common/settings";
 import type { ApplicationMenu } from "./applicationMenu";
+import { applyTheme } from "./applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
 import { GitRepository } from "./gitRepository";
 import type { RecentEntriesStore } from "./recentEntriesStore";
+import type { SettingsStore } from "./settingsStore";
 
 export function registerIpcHandlers(
   window: BrowserWindow,
   recentEntries: RecentEntriesStore,
   applicationMenu: ApplicationMenu,
+  settingsStore: SettingsStore,
 ): void {
   async function chooseRememberAndRefreshMenu(kind: RecentEntry["kind"]): Promise<void> {
     await chooseAndRemember(window, recentEntries, kind);
@@ -32,6 +37,10 @@ export function registerIpcHandlers(
     return repository.listChangedFiles();
   }
 
+  async function getChangedFileTree(projectPath: unknown): Promise<FileTreeNode[]> {
+    return buildFileTree(await listChangedFiles(projectPath));
+  }
+
   async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
     const repository = await openGitRepository(projectPath);
     const changedFiles = await repository.listChangedFiles();
@@ -40,6 +49,13 @@ export function registerIpcHandlers(
       throw new Error(`Rejected diff request for a file that is not changed: ${filePath}`);
     }
     return parseDiff(await repository.getFileDiff(changedFile));
+  }
+
+  async function saveSettings(settings: unknown): Promise<void> {
+    const validSettings = validateSettings(settings);
+    await settingsStore.save(validSettings);
+    applyTheme(validSettings);
+    await applicationMenu.refresh();
   }
 
   function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
@@ -55,5 +71,8 @@ export function registerIpcHandlers(
   handle("dialog:open-folder", () => chooseRememberAndRefreshMenu("folder"));
   handle("dialog:open-file", () => chooseRememberAndRefreshMenu("file"));
   handle("git:list-changed-files", listChangedFiles);
+  handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
+  handle("settings:get", () => settingsStore.get());
+  handle("settings:save", saveSettings);
 }

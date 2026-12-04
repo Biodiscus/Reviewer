@@ -47,7 +47,8 @@ body {
   margin: 0;
 }
 
-.welcome {
+.welcome,
+.settings {
   max-width: 600px;
   margin: 0 auto;
   padding: 64px 24px;
@@ -106,10 +107,29 @@ button:hover {
 .file-explorer ul {
   list-style: none;
   margin: 0;
+  padding: 0;
+}
+
+.file-explorer > ul {
   padding: 8px 0;
 }
 
-.file-explorer li {
+.file-explorer li ul {
+  padding-left: 16px;
+}
+
+.file-explorer summary {
+  padding: 4px 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-explorer summary:hover,
+.file-explorer li.file:hover {
+  background: var(--color-hover);
+}
+
+.file-explorer li.file {
   display: flex;
   gap: 8px;
   padding: 4px 16px;
@@ -117,15 +137,25 @@ button:hover {
   cursor: pointer;
 }
 
-.file-explorer li:hover {
-  background: var(--color-hover);
-}
-
 .file-explorer li.selected {
   background: var(--color-selected);
 }
 
+.icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  vertical-align: text-bottom;
+  fill: var(--color-muted);
+}
+
+.file-explorer li.file .icon {
+  margin-right: 0;
+}
+
 .file-status {
+  margin-left: auto;
   min-width: 2ch;
   color: var(--color-muted);
 }
@@ -167,7 +197,6 @@ button:hover {
 }
 
 .diff {
-  font-size: 0.8rem;
   line-height: 1.5;
 }
 
@@ -226,4 +255,67 @@ button:hover {
   padding: 8px 0;
   font-family: monospace;
   border-bottom: 1px solid var(--color-border);
+}
+
+.settings label,
+.keymap-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.keymap-row input {
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.keymap-error {
+  color: var(--color-removed-text);
+}
+
+.changes-overview h2 button {
+  padding: 2px 6px;
+}
+
+.changes-overview h2 button .icon {
+  margin-right: 0;
+}
+
+.comment-form {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.comment-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  font: inherit;
+}
+
+.review-comment {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--color-hunk);
+  border-bottom: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}
+
+.review-comment:empty {
+  display: none;
+}
+
+.review-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--color-selected);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.review-mode .review-bar {
+  display: flex;
 }

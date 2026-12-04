@@ -1,8 +1,6 @@
 import type { RecentEntry } from "./reviewerApi";
 
-const MAX_RECENT_ENTRIES = 10;
-
-export function addRecentEntry(entries: RecentEntry[], newEntry: RecentEntry): RecentEntry[] {
+export function addRecentEntry(entries: RecentEntry[], newEntry: RecentEntry, maxEntries: number): RecentEntry[] {
   const otherEntries = entries.filter((entry) => entry.path !== newEntry.path);
-  return [newEntry, ...otherEntries].slice(0, MAX_RECENT_ENTRIES);
+  return [newEntry, ...otherEntries].slice(0, maxEntries);
 }

@@ -1,18 +1,21 @@
 import { BrowserWindow, Menu, MenuItemConstructorOptions } from "electron";
-import type { RecentEntry } from "../common/reviewerApi";
+import type { IpcChannel, Keymap, RecentEntry } from "../common/reviewerApi";
 import { chooseAndRemember } from "./chooseEntry";
 import type { RecentEntriesStore } from "./recentEntriesStore";
+import type { SettingsStore } from "./settingsStore";
 
 export class ApplicationMenu {
   constructor(
     private readonly window: BrowserWindow,
     private readonly recentEntries: RecentEntriesStore,
+    private readonly settingsStore: SettingsStore,
   ) {}
 
   async refresh(): Promise<void> {
     const recentEntries = await this.recentEntries.list();
+    const { keymap } = await this.settingsStore.get();
     const menu = Menu.buildFromTemplate([
-      this.createFileMenu(recentEntries),
+      this.createFileMenu(recentEntries, keymap),
       { role: "editMenu" },
       { role: "viewMenu" },
       { role: "windowMenu" },
@@ -20,21 +23,27 @@ export class ApplicationMenu {
     Menu.setApplicationMenu(menu);
   }
 
-  private createFileMenu(recentEntries: RecentEntry[]): MenuItemConstructorOptions {
+  private createFileMenu(recentEntries: RecentEntry[], keymap: Keymap): MenuItemConstructorOptions {
     return {
       label: "File",
       submenu: [
-        { label: "Open File…", click: () => this.chooseAndShow("file") },
-        { label: "Open Folder…", click: () => this.chooseAndShow("folder") },
+        { label: "Open File…", accelerator: keymap.openFile, click: () => this.chooseAndShow("file") },
+        { label: "Open Folder…", accelerator: keymap.openFolder, click: () => this.chooseAndShow("folder") },
         {
           label: "Open Recent",
           enabled: recentEntries.length > 0,
           submenu: recentEntries.map((entry) => ({ label: entry.path, click: () => this.rememberAndShow(entry) })),
         },
         { type: "separator" },
+        { label: "Settings…", accelerator: keymap.showSettings, click: () => this.showSettings() },
+        { type: "separator" },
         { role: "quit" },
       ],
     };
+  }
+
+  private showSettings(): void {
+    this.window.webContents.send("menu:show-settings" satisfies IpcChannel);
   }
 
   private async chooseAndShow(kind: RecentEntry["kind"]): Promise<void> {

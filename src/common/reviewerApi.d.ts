@@ -8,6 +8,10 @@ export interface ChangedFile {
   status: string;
 }
 
+export type FileTreeNode =
+  | { kind: "folder"; name: string; children: FileTreeNode[] }
+  | { kind: "file"; name: string; changedFile: ChangedFile };
+
 export type DiffLineKind = "header" | "hunk" | "added" | "removed" | "context";
 
 export interface DiffLine {
@@ -17,12 +21,36 @@ export interface DiffLine {
   newLineNumber?: number;
 }
 
+export type Theme = "system" | "light" | "dark";
+
+export type KeymapAction =
+  | "openFile"
+  | "openFolder"
+  | "showSettings"
+  | "nextFile"
+  | "previousFile"
+  | "closeSettings";
+
+export type Keymap = Record<KeymapAction, string>;
+
+export interface Settings {
+  theme: Theme;
+  diffFontSize: number;
+  showContextLines: boolean;
+  recentListSize: number;
+  keymap: Keymap;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
   openFile(): Promise<void>;
   listChangedFiles(projectPath: string): Promise<ChangedFile[]>;
+  getChangedFileTree(projectPath: string): Promise<FileTreeNode[]>;
   getFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
+  getSettings(): Promise<Settings>;
+  saveSettings(settings: Settings): Promise<void>;
+  onShowSettings(callback: () => void): void;
 }
 
 export type IpcChannel =
@@ -30,4 +58,8 @@ export type IpcChannel =
   | "dialog:open-folder"
   | "dialog:open-file"
   | "git:list-changed-files"
-  | "git:get-file-diff";
+  | "git:get-changed-file-tree"
+  | "git:get-file-diff"
+  | "settings:get"
+  | "settings:save"
+  | "menu:show-settings";

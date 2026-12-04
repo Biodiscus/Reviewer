@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Settings } from "./reviewerApi";
+import { DEFAULT_SETTINGS, validateSettings } from "./settings";
+
+test("the default settings are valid", () => {
+  const result = validateSettings(DEFAULT_SETTINGS);
+
+  assert.deepEqual(result, DEFAULT_SETTINGS);
+});
+
+test("unknown keys are dropped", () => {
+  const result = validateSettings({ ...DEFAULT_SETTINGS, extra: "value" });
+
+  assert.deepEqual(result, DEFAULT_SETTINGS);
+});
+
+const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] = [
+  ["an unknown theme", { theme: "purple" }],
+  ["a font size below the minimum", { diffFontSize: 7 }],
+  ["a font size above the maximum", { diffFontSize: 33 }],
+  ["a fractional font size", { diffFontSize: 12.5 }],
+  ["a font size that is not a number", { diffFontSize: Number.NaN }],
+  ["a context line setting that is not a boolean", { showContextLines: "yes" }],
+  ["a recent list size of zero", { recentListSize: 0 }],
+  ["a recent list size above the maximum", { recentListSize: 51 }],
+];
+
+for (const [description, override] of invalidSettings) {
+  test(`rejects ${description}`, () => {
+    assert.throws(() => validateSettings({ ...DEFAULT_SETTINGS, ...override }));
+  });
+}

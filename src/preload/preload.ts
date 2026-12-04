@@ -10,7 +10,13 @@ const reviewerApi: ReviewerApi = {
   openFolder: () => invoke("dialog:open-folder"),
   openFile: () => invoke("dialog:open-file"),
   listChangedFiles: (projectPath) => invoke("git:list-changed-files", projectPath),
+  getChangedFileTree: (projectPath) => invoke("git:get-changed-file-tree", projectPath),
   getFileDiff: (projectPath, filePath) => invoke("git:get-file-diff", projectPath, filePath),
+  getSettings: () => invoke("settings:get"),
+  saveSettings: (settings) => invoke("settings:save", settings),
+  onShowSettings: (callback) => {
+    ipcRenderer.on("menu:show-settings", () => callback());
+  },
 };
 
 contextBridge.exposeInMainWorld("reviewerApi", reviewerApi);
