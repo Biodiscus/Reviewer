@@ -21,6 +21,8 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a font size above the maximum", { diffFontSize: 33 }],
   ["a fractional font size", { diffFontSize: 12.5 }],
   ["a font size that is not a number", { diffFontSize: Number.NaN }],
+  ["a tab size of zero", { tabSize: 0 }],
+  ["a tab size above the maximum", { tabSize: 17 }],
   ["an empty font family", { diffFontFamily: "  " }],
   ["a font family that is not a string", { diffFontFamily: 12 as unknown as string }],
   ["a monospace-only setting that is not a boolean", { showOnlyMonospaceFonts: "yes" as unknown as boolean }],

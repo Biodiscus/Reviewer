@@ -21,6 +21,7 @@ export class SettingsScreen implements Screen {
 
     const themeSelect = createThemeSelect(settings.theme);
     const diffFontSizeInput = createNumberInput(settings.diffFontSize, 8, 32);
+    const tabSizeInput = createNumberInput(settings.tabSize, 1, 16);
     const installedFontFamilies = await listInstalledFontFamilies();
     const monospacedFontFamilies = installedFontFamilies.filter((fontFamily) =>
       isMonospacedFont(fontFamily, measureTextWidth),
@@ -51,6 +52,7 @@ export class SettingsScreen implements Screen {
       createField("Only show monospace fonts", showOnlyMonospaceFontsInput),
       createField("Show font ligatures (for example === as ≡)", showFontLigaturesInput),
       createField("Diff font size (px)", diffFontSizeInput),
+      createField("Tab width (spaces)", tabSizeInput),
       createField("Show unchanged context lines", showContextLinesInput),
       createField("Open projects in a new window", openProjectsInNewWindowInput),
       createField("Recent list size", recentListSizeInput),
@@ -66,6 +68,7 @@ export class SettingsScreen implements Screen {
       await reviewerApi.saveSettings({
         theme: themeSelect.value as Theme,
         diffFontSize: diffFontSizeInput.valueAsNumber,
+        tabSize: tabSizeInput.valueAsNumber,
         diffFontFamily: diffFontFamilySelect.value,
         showOnlyMonospaceFonts: showOnlyMonospaceFontsInput.checked,
         showFontLigatures: showFontLigaturesInput.checked,

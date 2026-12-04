@@ -225,6 +225,7 @@ function createOverviewSection(
 
   const diff = createDiffView(shownLines, path, getCommentControls);
   diff.style.fontSize = `${settings.diffFontSize}px`;
+  diff.style.tabSize = String(settings.tabSize);
   diff.style.fontFamily = `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`;
   diff.style.fontVariantLigatures = settings.showFontLigatures ? "normal" : "none";
 

@@ -251,48 +251,25 @@ button:hover {
 
 .diff-line {
   display: grid;
-  grid-template-columns: 56px 56px 1fr;
+  grid-template-columns: 40px 40px 1fr;
   position: relative;
 }
 
 .line-number {
-  padding: 0 8px;
+  padding: 0 4px;
   text-align: right;
   color: var(--color-muted);
   user-select: none;
 }
 
-.line-number {
-  position: relative;
-}
-
-.line-number button {
-  position: absolute;
-  left: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: none;
-  padding: 1px 3px;
-  line-height: 0;
-  background: none;
-}
-
-.line-number button:hover {
-  background: none;
-}
-
-.line-number button .icon {
-  margin-right: 0;
-}
-
-.diff-line:hover .line-number button {
-  display: block;
-}
-
 .line-text {
-  padding: 0 16px;
+  padding: 0 16px 0 20px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.diff-marker {
+  margin-right: 8px;
 }
 
 .token {
@@ -318,6 +295,7 @@ button:hover {
   cursor: pointer;
 }
 
+.line-comment-button,
 .selection-comment-button {
   position: absolute;
   right: 8px;
@@ -329,8 +307,25 @@ button:hover {
   background: none;
 }
 
+.line-comment-button {
+  right: auto;
+  left: 82px;
+  padding: 0;
+  border: 0;
+}
+
+.line-comment-button:hover,
+.selection-comment-button:hover {
+  background: none;
+}
+
+.line-comment-button .icon,
 .selection-comment-button .icon {
   margin-right: 0;
+}
+
+.diff-line:not(.selected):hover .line-comment-button {
+  display: block;
 }
 
 .diff:has(.diff-line.selected:hover) .selection-comment-button {

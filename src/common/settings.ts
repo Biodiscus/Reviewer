@@ -4,11 +4,13 @@ import type { Settings, Theme } from "./reviewerApi";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 const DIFF_FONT_SIZE_RANGE = { min: 8, max: 32 };
+const TAB_SIZE_RANGE = { min: 1, max: 16 };
 const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   diffFontSize: 13,
+  tabSize: 4,
   diffFontFamily: GENERIC_MONOSPACE,
   showOnlyMonospaceFonts: true,
   showFontLigatures: false,
@@ -41,6 +43,7 @@ export function validateSettings(value: unknown): Settings {
   return {
     theme: candidate.theme as Theme,
     diffFontSize: readIntegerInRange("diffFontSize", candidate.diffFontSize, DIFF_FONT_SIZE_RANGE),
+    tabSize: readIntegerInRange("tabSize", candidate.tabSize, TAB_SIZE_RANGE),
     diffFontFamily: candidate.diffFontFamily.trim(),
     showOnlyMonospaceFonts: candidate.showOnlyMonospaceFonts,
     showFontLigatures: candidate.showFontLigatures,

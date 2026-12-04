@@ -68,12 +68,13 @@ export function createDiffView(
       return;
     }
     const commentButton = createIconButton(COMMENT_ICON_PATH, "Comment on this line");
+    commentButton.className = "line-comment-button";
     commentButton.addEventListener("click", (event) => {
       event.stopPropagation();
       commentOnRow(index);
     });
+    rows[index].append(commentButton);
     const lineNumbers = rows[index].querySelectorAll(".line-number");
-    lineNumbers[1].append(commentButton);
     lineNumbers.forEach((lineNumber) =>
       lineNumber.addEventListener("click", (event) => selectRow(index, (event as MouseEvent).shiftKey)),
     );
@@ -119,13 +120,13 @@ function createRow(diffLine: DiffLine, language: string | undefined): HTMLElemen
 
 function createLineText(diffLine: DiffLine, language: string | undefined): HTMLElement {
   const isCodeLine = diffLine.oldLineNumber !== undefined || diffLine.newLineNumber !== undefined;
-  if (language === undefined || !isCodeLine) {
+  if (!isCodeLine) {
     return createSpan("line-text", diffLine.text);
   }
 
   const marker = diffLine.text.slice(0, DIFF_MARKER_LENGTH);
   const code = diffLine.text.slice(DIFF_MARKER_LENGTH);
-  const text = createSpan("line-text", marker);
-  text.append(createHighlightedSpan(code, language));
+  const text = createSpan("line-text", "");
+  text.append(createSpan("diff-marker", marker), language === undefined ? code : createHighlightedSpan(code, language));
   return text;
 }
