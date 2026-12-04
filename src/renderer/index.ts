@@ -1,5 +1,12 @@
 import { ScreenNavigator } from "./screenNavigator.js";
+import { ProjectScreen } from "./screens/projectScreen.js";
 import { WelcomeScreen } from "./screens/welcomeScreen.js";
 
 const screenNavigator = new ScreenNavigator(document.body);
-screenNavigator.show(new WelcomeScreen(window.reviewerApi, screenNavigator));
+const [latestEntry] = await window.reviewerApi.listRecentEntries();
+
+if (latestEntry) {
+  await screenNavigator.show(new ProjectScreen(latestEntry));
+} else {
+  await screenNavigator.show(new WelcomeScreen(window.reviewerApi, screenNavigator));
+}
