@@ -1,4 +1,5 @@
 import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
+import { createIconButton, type IconName } from "../icon.js";
 import type { Screen, ScreenNavigator } from "../screenNavigator.js";
 
 export class WelcomeScreen implements Screen {
@@ -22,17 +23,18 @@ export class WelcomeScreen implements Screen {
   }
 
   private createOpenButtons(): HTMLElement {
+    const openFolderButton = this.createButton("folderOpen", "Open folder", () => this.reviewerApi.openFolder());
+    openFolderButton.classList.add("primary");
+    const openFileButton = this.createButton("file", "Open file", () => this.reviewerApi.openFile());
+
     const buttons = document.createElement("div");
     buttons.className = "welcome-actions";
-    buttons.append(
-      this.createButton("Open Folder", () => this.reviewerApi.openFolder()),
-      this.createButton("Open File", () => this.reviewerApi.openFile()),
-    );
+    buttons.append(openFolderButton, openFileButton);
     return buttons;
   }
 
-  private createButton(label: string, open: () => Promise<void>): HTMLButtonElement {
-    const button = createElement("button", label);
+  private createButton(iconName: IconName, label: string, open: () => Promise<void>): HTMLButtonElement {
+    const button = createIconButton(iconName, label);
     button.addEventListener("click", async () => {
       await open();
       await this.screenNavigator.show(this);
@@ -43,7 +45,9 @@ export class WelcomeScreen implements Screen {
 
 function createRecentList(recentEntries: RecentEntry[]): HTMLElement {
   if (recentEntries.length === 0) {
-    return createElement("p", "Nothing opened yet.");
+    const nothingOpened = createElement("p", "Nothing opened yet.");
+    nothingOpened.className = "empty-state";
+    return nothingOpened;
   }
   const list = document.createElement("ul");
   list.append(...recentEntries.map(createRecentItem));

@@ -1,7 +1,7 @@
 import type { DiffLine } from "../../common/reviewerApi";
 import type { CommentedLine, CommentTarget } from "../../common/reviewComments.js";
 import { createSpan } from "../dom.js";
-import { COMMENT_ICON_PATH, createIconButton } from "../icon.js";
+import { createIconButton } from "../icon.js";
 import { createHighlightedSpan, findLanguage } from "../syntaxHighlight.js";
 import type { FileCommentControls } from "./fileComment.js";
 
@@ -24,7 +24,7 @@ export function createDiffView(
   let anchorRow = -1;
   let selection: RowRange | undefined;
 
-  const selectionCommentButton = createIconButton(COMMENT_ICON_PATH, "Comment on the selected lines");
+  const selectionCommentButton = createIconButton("messageSquare", "Comment on the selected lines");
   selectionCommentButton.className = "selection-comment-button";
   selectionCommentButton.addEventListener("click", () => commentOnRow(selection!.lastRow));
 
@@ -67,7 +67,7 @@ export function createDiffView(
     if (diffLine.kind !== "added" && diffLine.kind !== "removed") {
       return;
     }
-    const commentButton = createIconButton(COMMENT_ICON_PATH, "Comment on this line");
+    const commentButton = createIconButton("messageSquare", "Comment on this line");
     commentButton.className = "line-comment-button";
     commentButton.addEventListener("click", (event) => {
       event.stopPropagation();

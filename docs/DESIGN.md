@@ -1,0 +1,335 @@
+# Reviewer design system
+
+This is the single reference for how Reviewer looks and behaves. Every colour, size and duration below is a CSS
+custom property (a "token") defined once in `styles.css`, with light and dark values. UI work uses the tokens and
+nothing else.
+
+## Personality
+
+Familiar, neutral and quiet, like a pull request page, with a code editor's neutral greys and one fresh green accent.
+The app exists so a person can see clearly what an AI wrote and steer it. The interface stays out of the way:
+dense, calm, no decoration, no bold text. Hierarchy comes from size, colour and spacing.
+
+## Colour
+
+Light and dark follow the operating system by default, with a manual override. All pairs below were checked against
+WCAG AA (4.5:1 for text, 3:1 for icons and borders that carry meaning).
+
+### Neutrals
+
+| Token | Role | Light | Dark |
+| --- | --- | --- | --- |
+| `--color-bg` | Page and content background | `#ffffff` | `#1e1e1e` |
+| `--color-surface` | Sidebar, top bar, panels, comments | `#f3f3f3` | `#252526` |
+| `--color-line` | Dividers and panel borders | `#e0e0e0` | `#3c3c3c` |
+| `--color-line-strong` | Input borders, comment borders | `#bdbdbd` | `#5a5a5a` |
+| `--color-text` | Primary text | `#1b1b1b` | `#d4d4d4` |
+| `--color-text-muted` | Secondary text, icons at rest, line numbers | `#616161` | `#9d9d9d` |
+| `--color-hover` | Hover fill (8% of text colour over the surface beneath) | `color-mix(in srgb, var(--color-text) 8%, transparent)` | same |
+| `--color-pressed` | Pressed fill (14% of text colour) | `color-mix(in srgb, var(--color-text) 14%, transparent)` | same |
+| `--color-scrim` | Behind dialogs (defined, used once a dialog exists) | `rgba(0, 0, 0, 0.25)` | `rgba(0, 0, 0, 0.5)` |
+
+### Accent (green)
+
+The accent is `#61d800` in the light theme. In the dark theme it is a muted green, because the bright one is too
+loud on dark.
+
+| Token | Role | Light | Dark |
+| --- | --- | --- | --- |
+| `--color-accent-fill` | Fill of the primary action | `#61d800` | `#2f7d12` |
+| `--color-accent-fill-border` | Border of the primary action | `#3a7d00` | `#2f7d12` |
+| `--color-on-accent-fill` | Icon on the primary fill | `#1b1b1b` | `#ffffff` |
+| `--color-accent-text` | Links, focus ring, selected-row bar, viewed and success marks | `#3a7d00` | `#7fc25a` |
+| `--color-selection` | Selected row background | `#edf5e6` | `#22301b` |
+
+Never use `--color-accent-fill` for text or thin lines in the light theme: `#61d800` on white is only 1.9:1.
+
+### Semantic colours
+
+Used as text, icon or border colour on the page or panel. Tinted backgrounds are 12% of the colour mixed into
+`--color-surface` (see Alerts). Success is the accent text colour.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--color-danger` | `#c4221b` | `#ff7b72` |
+| `--color-warning` | `#8a5a00` | `#e3b341` |
+| `--color-info` | `#0b62c4` | `#4493f8` |
+| `--color-success` | `var(--color-accent-text)` | `var(--color-accent-text)` |
+
+### Diff and code colours
+
+Added lines use a cooler green than the accent, so a diff never looks like a success message.
+
+| Token | Role | Light | Dark |
+| --- | --- | --- | --- |
+| `--color-diff-added` | `+` marker and added line count | `#1a7f37` | `#3fb950` |
+| `--color-diff-added-line` | Added line background | `#e6f6ec` | `#17301f` |
+| `--color-diff-added-word` | Added gutter (line-number cells); changed words once the app marks them | `#c2ebd1` | `#1d3d2a` |
+| `--color-diff-removed-line` | Removed line background | `#fdeaea` | `#3a1f22` |
+| `--color-diff-removed-word` | Removed gutter (line-number cells); changed words once the app marks them | `#f8cdcd` | `#4a2629` |
+| `--color-syntax-keyword` | Keywords | `#6438b6` | `#c8aafa` |
+| `--color-syntax-string` | Strings | `#0954a9` | `#81bcff` |
+| `--color-syntax-number` | Numbers | `#774d00` | `#e3b341` |
+| `--color-syntax-function` | Functions | `#0d5e65` | `#4dcbbe` |
+| `--color-syntax-type` | Types | `#8a4000` | `#f4a770` |
+| `--color-syntax-comment` | Comments (italic) | `#555555` | `#b8b8b8` |
+
+The removed marker and removed count use `--color-danger`. Line numbers on a tinted gutter use `--color-text`, because
+the tone colours are below 4.5:1 on the gutter tints. The `+` and `−` markers are symbols repeated by the line tint, so
+they use the tone colours (at least 3.9:1). Plain code uses `--color-text`.
+Syntax colours avoid red and green on purpose. Every one has at least 4.5:1 on the page and on every line and word
+tint above.
+
+The syntax highlighter (Shiki) uses one theme that only names CSS variables (`--shiki-token-*`). `styles.css` points
+those at the `--color-syntax-*` tokens, so light and dark need no second theme and there is no second palette. Do not
+add hex values in TypeScript. Types use `--color-syntax-type` directly through an extra theme rule.
+
+### Approved text-on-background pairs
+
+| Pair | Light | Dark |
+| --- | --- | --- |
+| Text on bg / surface / selection | 17.2 / 15.5 / 14.7 | 11.3 / 10.3 / 9.4 |
+| Muted text on bg / surface / selection | 6.2 / 5.6 / 5.3 | 6.2 / 5.7 / 5.1 |
+| Muted text on hover over surface | 4.8 | 4.7 |
+| Accent text on bg / surface / selection | 5.1 / 4.6 / 4.6 | 7.8 / 7.1 / 6.5 |
+| Icon on accent fill | 9.3 | 5.2 |
+| Danger on bg / surface | 5.9 / 5.3 | 6.6 / 6.1 |
+| Warning on bg / surface | 5.9 / 5.3 | 8.6 / 7.9 |
+| Info on bg / surface | 5.9 / 5.3 | 5.4 / 4.9 |
+| Text on alert tints | 12.8 to 13.3 | 8.1 to 8.7 |
+
+Any new pair must be checked before use. Disabled controls are exempt, but are never the only way to read something.
+
+## Typography
+
+- **UI font:** the system font, `--font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Cantarell,
+  sans-serif`. Nothing is bundled.
+- **Monospace in the interface** (file paths, hunk headers, commit hashes, line numbers):
+  `--font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace`.
+- **Code in diffs:** the user's own settings (font family, size from 8 to 32, ligatures). The default is the generic
+  `monospace` at 13px. Never hard-code a code font or size.
+- **Weight:** always 400. No bold anywhere. Do not add `font-weight`, `<b>` or `<strong>`.
+- Comments in code are italic. Nothing else is italic.
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--font-size-caption` | 12px | Uppercase labels (with letter-spacing `.04em`) |
+| `--font-size-small` | 13px | Metadata, counts, paths |
+| `--font-size-body` | 14px | Interface text, comments, rows |
+| `--font-size-title` | 16px | Dialog titles, screen titles |
+| `--font-size-heading` | 22px | Welcome and empty-state headings |
+| `--line-height-body` | 1.5 | All interface text |
+| `--line-height-diff` | 1.4 | Multiplied by the user's diff font size |
+
+Use `font-variant-numeric: tabular-nums` wherever digits line up (counts, line numbers, times).
+
+## Spacing, density and layout
+
+Density is tight. One 4px scale:
+
+| Token | Value |
+| --- | --- |
+| `--space-1` | 4px |
+| `--space-2` | 8px |
+| `--space-3` | 12px |
+| `--space-4` | 16px |
+| `--space-5` | 24px |
+| `--space-6` | 32px |
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--size-row` | 26px | File rows, menu items, list rows |
+| `--size-control` | 28px | Icon buttons, inputs |
+| `--size-control-small` | 24px | Icon buttons inside comments and file headers |
+| `--size-topbar` | 40px | Top bar |
+| `--size-file-header` | 36px | Sticky header above each file |
+| `--size-sidebar-default` | 260px | Sidebar start width; also the review pane width |
+| `--size-sidebar-min` / `--size-sidebar-max` | 180px / 480px | Limits applied with `clamp()` while dragging |
+| `--size-splitter` | 5px | Splitter grab area |
+| `--size-line-number` | 40px | Width of each diff line-number column |
+| `--size-icon` | 16px | Icon size |
+
+`--sidebar-width` is set at runtime by the splitter on `.project-body`; double-click removes it.
+
+Panels pad 8px vertically and 12px horizontally (`--space-2`, `--space-3`). Group things with gaps, not margins.
+Radius: `--radius` 3px for controls, rows and comments; `--radius-window` 4px for dialogs; `--radius-pill` 999px for badges.
+
+## Window chrome
+
+- **Integrated top bar**, 40px, on `--color-surface`, with a 1px `--color-line` bottom border that runs under the
+  OS window buttons. The OS draws only the window buttons: left on macOS, right on Windows and Linux. The top bar
+  holds the app icon and the File, Edit and View menu labels, which are text because they are menu names, not action
+  buttons. The renderer reads the top bar's computed background and text colours and sends them to the main process
+  for the window buttons (`setTitleBarColors`), so the overlay always matches the theme and there is no second copy.
+- **Project header:** a row under the top bar with the sidebar toggle (icon button) and the project path in
+  `--font-mono`.
+- **Sidebar:** `--color-surface`, collapsible, resizable between 180px and 480px, default 260px.
+- **Splitter:** a 1px `--color-line` line with a `--size-splitter` grab area. While hovered or dragged it becomes a 3px
+  `--color-accent-text` line. Double-click resets the width.
+- Every view is a `Screen` shown through the `ScreenNavigator` (see CLAUDE.md).
+
+## Components
+
+Action buttons are icons with a `title` and an `aria-label`, never text. Components below that no screen uses yet
+(dialogs, toasts, alerts, spinners and skeletons) are specified here but have no CSS until a screen needs them; build
+them from these rules and the tokens. All controls share these rules: focus is
+a 2px `--color-accent-text` outline with a 2px offset (inset on rows and inputs); disabled is 40% opacity and not
+focusable; transitions use the motion tokens.
+
+### Icon buttons
+
+28px square (24px small), `--radius`, ghost style: no border or fill at rest.
+
+| State | Look |
+| --- | --- |
+| Default | Muted icon, transparent, no border |
+| Hover | `--color-hover` fill, text-coloured icon, 1px `--color-line` border |
+| Pressed | `--color-pressed` fill |
+| Focus | Focus outline |
+| Disabled | 40% opacity |
+
+**Primary** (one per view at most, for the main action such as finishing a review): `--color-accent-fill` with
+`--color-accent-fill-border` border and a `--color-on-accent-fill` icon. Hover mixes 12% of the text colour into
+the fill. Other states as above.
+
+### Inputs
+
+28px tall, 1px `--color-line-strong` border, `--radius`, `--color-bg` fill, 12px horizontal padding (`--space-3`). Placeholder text
+uses `--color-text-muted`.
+
+| State | Look |
+| --- | --- |
+| Default | Strong line border |
+| Hover | Same as default (no change) |
+| Focus | `--color-accent-text` border plus a 2px ring at 35% of the same colour |
+| Error | `--color-danger` border and a 12px hint line below in `--color-danger` |
+| Disabled | 40% opacity |
+
+### Menus and popovers
+
+`--color-bg`, 1px `--color-line` border, `--radius`, `--shadow-menu`, 4px padding. Items are 26px with 8px padding;
+shortcuts are right-aligned in muted caption text. Hover uses `--color-hover`. Separators are 1px `--color-line`.
+They fade in over `--duration-base` with a `--distance-slide` slide.
+
+### Lists and trees (file rows)
+
+26px rows, 12px side padding, 16px indentation per level, muted text at rest.
+
+| State | Look |
+| --- | --- |
+| Default | Muted text |
+| Hover | `--color-hover` fill, primary text |
+| Selected | `--color-selection` fill, primary text, 2px inset `--color-accent-text` bar on the left |
+| Focus | Inset focus outline |
+| Viewed | Eye icon in `--color-success` |
+| Has pending comments | Warning badge with the count |
+
+### Tabs and segmented choices
+
+Text tabs, 4px by 12px padding, muted at rest; the current tab uses primary text with a 2px
+`--color-accent-text` underline. Hover uses primary text.
+
+### Badges
+
+Outline pill: 1px border and text in the tone colour (muted by default), 12px text, 8px side padding, no fill.
+Tones: neutral (muted), warning (pending), info (suggestion), success (resolved, viewed), danger (error).
+A badge always carries its meaning in words, never colour alone.
+
+### Alerts (inline messages)
+
+Full-width row with a tint of 12% of the tone mixed into `--color-surface`, `--radius`, a tone-coloured icon and
+primary-coloured text. No border and no bar on the left. Tones: info, warning, danger, success.
+
+### Dialogs
+
+`--color-bg`, 1px `--color-line` border, `--radius-window`, `--shadow-dialog`, 16px padding, 12px gap, over a
+`--color-scrim`. Title in `--font-size-title`, body in muted body text, actions as icon buttons aligned right
+(cancel ghost, confirm primary). Fade in with a `--distance-slide` slide.
+
+### Toasts
+
+Like a menu: `--color-bg`, 1px border, `--radius`, `--shadow-menu`, 8px by 12px padding, a leading icon in the tone
+colour. Bottom left of the content area. They disappear after 2 seconds and use `role="status"`.
+
+### Empty states
+
+A dashed `--color-line-strong` border, `--radius`, 16px padding, centred. A `--font-size-heading` line and one
+muted line saying what to do next.
+
+### Loading states
+
+A 16px spinner (2px ring in `--color-line-strong`, top segment `--color-accent-text`) beside muted text, or
+skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. Spinner speed drops with reduced
+motion.
+
+### Review components
+
+- **Diff lines:** grid of number, sign and code. Added and removed lines use the diff line tints. Number and sign
+  cells use the word tints, with `--color-diff-added` and `--color-danger` for the signs. Changed words inside a
+  line use the word tints with a 2px radius.
+- **Hunk header:** `--color-surface` background, muted `--font-mono` text.
+- **File header:** 36px, `--color-surface`, path in `--font-mono`, small icon buttons on the right.
+- **Comment:** `--color-surface` background, 1px `--color-line-strong` border, `--radius`, 8px by 12px padding. A
+  header line holds author, age, badges and small icon buttons.
+  - Pending: dashed border and a warning "Pending" badge.
+  - Suggestion: an info "Suggestion" badge and a bordered block of removed and added lines with a primary "Apply"
+    icon button in its header.
+  - Outdated: muted text and a neutral "Outdated" badge.
+  - Resolved: a success "Resolved" badge.
+
+## Iconography
+
+Lucide (ISC licence), outline style, drawn on a 24px grid and shown at 16px with a 2px stroke, round caps and
+joins. Colour comes from `currentColor`, so icons follow the text colour in both themes. Only the shapes in use are
+copied into `src/renderer/icons/lucide.ts`, with the licence text next to it. Every icon button has a `title` and `aria-label`; an icon
+that stands alone for information is paired with words.
+
+## Motion
+
+Motion explains a change; it never decorates. Nothing loops except the spinner.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--duration-fast` | 100ms | Hover, focus and colour changes |
+| `--duration-base` | 150ms | Menus, popovers, dialogs, toasts fading |
+| `--duration-slow` | 200ms | Sidebar resize, toast slide |
+| `--easing-out` | `cubic-bezier(0.2, 0, 0, 1)` | All transitions |
+| `--distance-slide` | 4px | Slide distance for menus, dialogs and toasts |
+
+When `prefers-reduced-motion: reduce` is set, all durations are 0 and the slide distance is 0.
+
+## Elevation and layering
+
+| Token | Value |
+| --- | --- |
+| `--shadow-menu` (menus, toasts) | Light `0 6px 16px rgba(0, 0, 0, 0.16)`; dark `0 6px 16px rgba(0, 0, 0, 0.5)` |
+| `--shadow-dialog` | Light `0 12px 32px rgba(0, 0, 0, 0.2)`; dark `0 12px 32px rgba(0, 0, 0, 0.6)` |
+
+Stacking uses `--z-sticky` (10), `--z-menu` (20), `--z-toast` (30) and `--z-dialog` (40). Do not write other
+z-index values.
+
+## App icon
+
+The supplied icon is `build/icon.svg`: a charcoal tile with a removed and an added bar and a blue check badge. It is
+the only brand asset. Exports, all rendered from the SVG: `build/icon.png` (512px, used for the window), `build/icon.ico`
+(16, 24, 32, 48, 64, 128, 256), `build/icon.icns` (16 to 1024 with 2x variants) and `build/icons/<size>x<size>.png`
+(16 to 1024, for Linux packaging). Do not redraw or recolour the icon to match the theme.
+
+## Dos and don'ts
+
+Do:
+- Use tokens for every colour, size, radius, duration and shadow.
+- Reuse the component patterns above instead of building variants.
+- Keep one primary action per view.
+- Check any new text-on-background pair for 4.5:1 in both themes.
+- Show state with words or icons as well as colour.
+- Let the user's diff font settings win over any code style here.
+
+Don't:
+- Hard-code colours, fonts, pixel values, shadows, durations or z-index values.
+- Use bold, `<b>` or `<strong>`.
+- Put text labels on action buttons.
+- Use `--color-accent-fill` for text or thin lines in the light theme.
+- Add a coloured bar on the left of alerts, comments or badges.
+- Load fonts, icons or images from the network.
+- Add animation that loops or runs without a user action, other than the spinner.

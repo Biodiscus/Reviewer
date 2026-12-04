@@ -1,11 +1,28 @@
 import { getFileExtension } from "../common/fileExtension.js";
-import { bundledLanguages, createHighlighter, createJavaScriptRegexEngine, type HighlightedToken } from "./vendor/shiki.js";
+import {
+  bundledLanguages,
+  createCssVariablesTheme,
+  createHighlighter,
+  createJavaScriptRegexEngine,
+  type HighlightedToken,
+} from "./vendor/shiki.js";
 import { createSpan } from "./dom.js";
 
-const THEMES = { light: "github-light", dark: "github-dark" };
+const THEME_NAME = "reviewer";
+const TYPE_SCOPES = ["entity.name.type", "entity.other.inherited-class", "support.type.primitive", "support.type.builtin"];
+
+// The theme only names CSS variables, which styles.css maps to the palette, so light and dark need no second theme.
+const cssVariablesTheme = createCssVariablesTheme({ name: THEME_NAME });
+const reviewerTheme = {
+  ...cssVariablesTheme,
+  tokenColors: [
+    ...cssVariablesTheme.tokenColors,
+    { scope: TYPE_SCOPES, settings: { foreground: "var(--color-syntax-type)" } },
+  ],
+};
 
 const highlighter = await createHighlighter({
-  themes: Object.values(THEMES),
+  themes: [reviewerTheme],
   langs: [],
   engine: createJavaScriptRegexEngine(),
 });
@@ -46,15 +63,14 @@ export function createHighlightedBlock(code: string, language: string): HTMLElem
 }
 
 function highlightTokens(code: string, language: string): HighlightedToken[][] {
-  return highlighter.codeToTokens(code, { lang: language, themes: THEMES, defaultColor: false }).tokens;
+  return highlighter.codeToTokens(code, { lang: language, theme: THEME_NAME }).tokens;
 }
 
 function createHighlightedLine(tokens: HighlightedToken[]): HTMLElement {
   const span = document.createElement("span");
   for (const token of tokens) {
     const tokenSpan = createSpan("token", token.content);
-    tokenSpan.style.setProperty("--token-light", token.htmlStyle["--shiki-light"]);
-    tokenSpan.style.setProperty("--token-dark", token.htmlStyle["--shiki-dark"]);
+    tokenSpan.style.color = token.color ?? "";
     span.append(tokenSpan);
   }
   return span;

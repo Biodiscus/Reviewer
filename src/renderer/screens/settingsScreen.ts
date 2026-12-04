@@ -1,6 +1,7 @@
 import { isMonospacedFont } from "../../common/fontFamily.js";
 import type { ReviewerApi, Theme } from "../../common/reviewerApi";
 import { measureTextWidth } from "../fontMeasurer.js";
+import { createIconButton } from "../icon.js";
 import { listInstalledFontFamilies, showFontOptions } from "../fontSelect.js";
 import { createKeymapEditor } from "../keymapEditor.js";
 import type { Screen, ScreenNavigator } from "../screenNavigator.js";
@@ -79,8 +80,7 @@ export class SettingsScreen implements Screen {
       });
     }
 
-    const backButton = document.createElement("button");
-    backButton.textContent = "Back";
+    const backButton = createIconButton("arrowLeft", "Back");
     const goBack = () => screenNavigator.show(previousScreen);
     backButton.addEventListener("click", goBack);
 

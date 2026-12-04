@@ -4,21 +4,12 @@ import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "
 import { findCommentedCode } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan } from "../dom.js";
-import { COLLAPSE_ICON_PATH, createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { createIcon, createIconButton } from "../icon.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
+import { createSidebarSplitter } from "../splitter.js";
 import { loadLanguageForPath } from "../syntaxHighlight.js";
-
-const FOLDER_ICON_PATH =
-  "M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z";
-const FILE_ICON_PATH =
-  "M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z";
-
-const SUBMIT_ICON_PATH =
-  "M.989 8 .064 2.68a1.342 1.342 0 0 1 1.85-1.462l13.402 5.744a1.13 1.13 0 0 1 0 2.076L1.913 14.782a1.343 1.343 0 0 1-1.85-1.463L.99 8Zm.603-5.288L2.38 7.25h4.87a.75.75 0 0 1 0 1.5H2.38l-.788 4.538L13.929 8Z";
-const EDIT_ICON_PATH =
-  "M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z";
 
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
 type FileNode = Extract<FileTreeNode, { kind: "file" }>;
@@ -65,16 +56,19 @@ export class ProjectScreen implements Screen {
     );
     const fileTree = await this.reviewerApi.getChangedFileTree(this.project.path);
 
-    const heading = document.createElement("h1");
-    heading.textContent = this.project.path;
-
     const body = document.createElement("div");
     body.className = "project-body";
     const explorer = createFileExplorer(fileTree, sectionsByPath);
-    body.append(explorer, createChangesOverview(sectionElements), reviewPane);
+    body.append(explorer, createSidebarSplitter(body), createChangesOverview(sectionElements), reviewPane);
+
+    const sidebarToggle = createIconButton("panelLeft", "Show or hide the file list");
+    sidebarToggle.addEventListener("click", () => body.classList.toggle("sidebar-collapsed"));
+    const header = document.createElement("header");
+    header.className = "project-header";
+    header.append(sidebarToggle, this.project.path);
 
     projectView.className = "project";
-    projectView.append(heading, body);
+    projectView.append(header, body);
     listenForShortcuts(
       projectView,
       () => settings.keymap,
@@ -131,8 +125,10 @@ function createTreeList(nodes: FileTreeNode[], selectFile: SelectFile): HTMLElem
 }
 
 function createFolderItem(folder: FolderNode, selectFile: SelectFile): HTMLElement {
+  const disclosureIcon = createIcon("chevronDown");
+  disclosureIcon.classList.add("disclosure-icon");
   const name = document.createElement("summary");
-  name.append(createIcon(FOLDER_ICON_PATH), folder.name);
+  name.append(disclosureIcon, createIcon("folder"), folder.name);
 
   const details = document.createElement("details");
   details.open = true;
@@ -150,7 +146,7 @@ function createFileItem(file: FileNode, selectFile: SelectFile): HTMLElement {
   const item = document.createElement("li");
   item.className = "file";
   item.title = file.changedFile.path;
-  item.append(createIcon(FILE_ICON_PATH), name, status);
+  item.append(createIcon("file"), name, status);
   item.addEventListener("click", () => selectFile(item, file.changedFile));
   return item;
 }
@@ -161,6 +157,7 @@ function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
   overview.append(...overviewSections);
   if (overviewSections.length === 0) {
     const noChanges = document.createElement("p");
+    noChanges.className = "empty-state";
     noChanges.textContent = "No changes.";
     overview.append(noChanges);
   }
@@ -176,7 +173,7 @@ function showReviewComments(
   const heading = document.createElement("h2");
   heading.textContent = `${review.count} comment(s)`;
 
-  const submitButton = createIconButton(SUBMIT_ICON_PATH, "Submit review");
+  const submitButton = createIconButton("send", "Submit review");
 
   const header = document.createElement("div");
   header.className = "review-pane-header";
@@ -184,9 +181,9 @@ function showReviewComments(
 
   const commentItems = review.all.map((comment) => {
     const path = createSpan("review-pane-path", describeTarget(comment.target));
-    const editButton = createIconButton(EDIT_ICON_PATH, "Reply to this thread");
+    const editButton = createIconButton("pencil", "Reply to this thread");
     editButton.addEventListener("click", () => editComment(comment.target));
-    const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this thread");
+    const removeButton = createIconButton("trash2", "Remove this thread");
     removeButton.addEventListener("click", () => removeComment(comment.target));
 
     const commentHeader = document.createElement("div");
@@ -258,7 +255,7 @@ function createOverviewHeader(
   removed.className = "removed-count";
   removed.textContent = `−${removedCount}`;
 
-  const collapseButton = createIconButton(COLLAPSE_ICON_PATH, "Collapse or expand this file");
+  const collapseButton = createIconButton("chevronDown", "Collapse or expand this file");
   collapseButton.className = "collapse-button";
   collapseButton.addEventListener("click", () => section.classList.toggle("collapsed"));
 

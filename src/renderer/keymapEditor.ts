@@ -1,5 +1,6 @@
 import { DEFAULT_KEYMAP, KEYMAP_ACTIONS, toAccelerator } from "../common/keymap.js";
 import type { Keymap, KeymapAction } from "../common/reviewerApi";
+import { createIconButton } from "./icon.js";
 
 const ACTION_LABELS: Record<KeymapAction, string> = {
   openFile: "Open file",
@@ -41,9 +42,8 @@ export function createKeymapEditor(initialKeymap: Keymap, onChange: (keymap: Key
       await bind(action, accelerator, input);
     });
 
-    const resetButton = document.createElement("button");
+    const resetButton = createIconButton("rotateCcw", "Reset to the default key");
     resetButton.type = "button";
-    resetButton.textContent = "Reset";
     resetButton.addEventListener("click", () => bind(action, DEFAULT_KEYMAP[action], input));
 
     const row = document.createElement("div");

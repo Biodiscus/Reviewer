@@ -15,6 +15,7 @@ const reviewerApi: ReviewerApi = {
   getSettings: () => invoke("settings:get"),
   saveSettings: (settings) => invoke("settings:save", settings),
   showMenu: (label, x, y) => invoke("menu:popup", label, x, y),
+  setTitleBarColors: (colors) => invoke("window:set-title-bar-colors", colors),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },

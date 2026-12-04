@@ -4,6 +4,7 @@ import { parseDiff } from "../common/diffLines";
 import { buildFileTree } from "../common/fileTree";
 import type { ChangedFile, DiffLine, FileTreeNode, IpcChannel, RecentEntry } from "../common/reviewerApi";
 import { validateSettings } from "../common/settings";
+import { validateTitleBarColors } from "../common/titleBarColors";
 import type { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
@@ -95,4 +96,7 @@ export function registerIpcHandlers(
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);
+  handleFromWindow("window:set-title-bar-colors", async (window, colors) =>
+    projectWindows.setTitleBarColors(window, validateTitleBarColors(colors)),
+  );
 }

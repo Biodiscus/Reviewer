@@ -46,6 +46,11 @@ export interface Settings {
   keymap: Keymap;
 }
 
+export interface TitleBarColors {
+  color: string;
+  symbolColor: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
@@ -56,6 +61,7 @@ export interface ReviewerApi {
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
   showMenu(label: string, x: number, y: number): Promise<void>;
+  setTitleBarColors(colors: TitleBarColors): Promise<void>;
   onShowSettings(callback: () => void): void;
 }
 
@@ -69,4 +75,5 @@ export type IpcChannel =
   | "settings:get"
   | "settings:save"
   | "menu:popup"
+  | "window:set-title-bar-colors"
   | "menu:show-settings";

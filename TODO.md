@@ -7,11 +7,12 @@
 
 - [ ] Claude support
 
-- [ ] Review mode: show menu section on the right of the screen and it shows all the comments
+- [*] Review mode: show menu section on the right of the screen and it shows all the comments
 
 - [ ] More and better colors
   - [ ] Create a color schema (material design?)
   - [ ] Create default buttons (with a background for example)
+  - [ ] Use something like shadcn? Or define or own complete theme that every component and thing should abide by.
 
 - [X] Code section code highlighting!
 
@@ -23,13 +24,14 @@
   - [x] When showing the review comments in the code section, render the markdown
   - [x] Don't show a preview of the text in the review section, just that there is a review (on the line etc) 
 
-- [ ] Don't make everything bold text
+- [*] Don't make everything bold text
 
 
 - [ ] File Pane:
   - [ ] M is shown when there are edits, ?? when it's an addition, make it better
 
 - [ ] Better settings page
+  - [ ] Theme accents
 
 
 - [x] Add a button to collapse code

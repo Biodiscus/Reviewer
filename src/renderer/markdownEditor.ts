@@ -23,8 +23,8 @@ export function createMarkdownEditor(commentedCode: string[], commentedLanguage:
 
   const toolbar = document.createElement("div");
   toolbar.className = "markdown-toolbar";
-  toolbar.append(...MARKDOWN_TOOLBAR_BUTTONS.map(({ format, label, iconPath }) => {
-    const button = createIconButton(iconPath, label);
+  toolbar.append(...MARKDOWN_TOOLBAR_BUTTONS.map(({ format, label, iconName }) => {
+    const button = createIconButton(iconName, label);
     button.addEventListener("click", () => formatSelection(textarea, format, commentedCode));
     return button;
   }));
