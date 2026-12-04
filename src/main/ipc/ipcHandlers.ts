@@ -1,0 +1,162 @@
+import { BrowserWindow, ipcMain } from "electron";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { parseDiff } from "../../common/git/diffLines";
+import { buildFileTree } from "../../common/files/fileTree";
+import type {
+  ChangedFile,
+  DiffLine,
+  FileTreeNode,
+  IpcChannel,
+  RecentEntry,
+  ReviewReply,
+} from "../../common/reviewerApi";
+import { validateSettings } from "../../common/settings/settings";
+import { applySuggestionToText, validateSuggestionRequest } from "../../common/review/suggestion";
+import { validateTitleBarColors } from "../../common/settings/titleBarColors";
+import type { ApplicationMenu } from "../windows/applicationMenu";
+import { applyTheme } from "../windows/applyTheme";
+import { chooseAndRemember } from "./chooseEntry";
+import type { ClaudeCli } from "../claude/claudeCli";
+import { GitRepository } from "../git/gitRepository";
+import type { ProjectWatchers } from "../git/projectWatchers";
+import type { ProjectWindows } from "../windows/projectWindows";
+import type { RecentEntriesStore } from "../storage/recentEntriesStore";
+import type { SettingsStore } from "../storage/settingsStore";
+
+export function registerIpcHandlers(
+  recentEntries: RecentEntriesStore,
+  applicationMenu: ApplicationMenu,
+  settingsStore: SettingsStore,
+  projectWindows: ProjectWindows,
+  projectWatchers: ProjectWatchers,
+  claudeCli: ClaudeCli,
+): void {
+  async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
+    const entry = await chooseAndRemember(window, recentEntries, kind);
+    if (entry) {
+      await projectWindows.show(entry, window);
+    }
+    await applicationMenu.refresh();
+  }
+
+  async function findProjectDirectory(projectPath: unknown): Promise<string> {
+    const entries = await recentEntries.list();
+    const project = entries.find((entry) => entry.path === projectPath);
+    if (!project) {
+      throw new Error(`Rejected request for a path that is not a recent entry: ${projectPath}`);
+    }
+    return project.kind === "folder" ? project.path : path.dirname(project.path);
+  }
+
+  async function openGitRepository(projectPath: unknown): Promise<GitRepository> {
+    return new GitRepository(await findProjectDirectory(projectPath));
+  }
+
+  async function watchProject(window: BrowserWindow, projectPath: unknown): Promise<void> {
+    projectWatchers.watch(window, await findProjectDirectory(projectPath));
+  }
+
+  async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
+    const repository = await openGitRepository(projectPath);
+    return repository.listChangedFiles();
+  }
+
+  async function getChangedFileTree(projectPath: unknown): Promise<FileTreeNode[]> {
+    return buildFileTree(await listChangedFiles(projectPath));
+  }
+
+  async function findChangedFile(repository: GitRepository, filePath: unknown): Promise<ChangedFile> {
+    const changedFiles = await repository.listChangedFiles();
+    const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
+    if (!changedFile) {
+      throw new Error(`Rejected request for a file that is not changed: ${filePath}`);
+    }
+    return changedFile;
+  }
+
+  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    return parseDiff(await repository.getFileDiff(changedFile));
+  }
+
+  async function getFullFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    return parseDiff(await repository.getFullFileDiff(changedFile));
+  }
+
+  async function applySuggestion(projectPath: unknown, filePath: unknown, request: unknown): Promise<void> {
+    const validRequest = validateSuggestionRequest(request);
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    const absolutePath = await repository.resolveFilePath(changedFile);
+    const fileText = await readFile(absolutePath, "utf8");
+    await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
+  }
+
+  async function saveSettings(settings: unknown): Promise<void> {
+    const validSettings = validateSettings(settings);
+    await settingsStore.save(validSettings);
+    applyTheme(validSettings);
+    await applicationMenu.refresh();
+    for (const window of BrowserWindow.getAllWindows()) {
+      projectWindows.applyScale(window, validSettings.uiScalePercent);
+      window.webContents.send("settings:changed" satisfies IpcChannel);
+    }
+  }
+
+  async function submitReview(projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {
+    if (typeof prompt !== "string" || prompt.trim() === "") {
+      throw new Error("Rejected review submission without a prompt");
+    }
+    const { claudeModel, claudeEffort } = await settingsStore.get();
+    return claudeCli.replyToReview(await findProjectDirectory(projectPath), prompt, claudeModel, claudeEffort);
+  }
+
+  async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {
+    if (typeof label !== "string" || typeof x !== "number" || typeof y !== "number") {
+      throw new Error("Rejected menu popup with invalid arguments");
+    }
+    applicationMenu.popup(window, label, x, y);
+  }
+
+  function handleFromWindow(
+    channel: IpcChannel,
+    handler: (window: BrowserWindow, ...args: unknown[]) => Promise<unknown>,
+  ): void {
+    ipcMain.handle(channel, (event, ...args) => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window) {
+        throw new Error(`Rejected IPC call "${channel}" from an unknown sender`);
+      }
+      return handler(window, ...args);
+    });
+  }
+
+  function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
+    handleFromWindow(channel, (_window, ...args) => handler(...args));
+  }
+
+  handle("recent-entries:list", () => recentEntries.list());
+  handleFromWindow("dialog:open-folder", (window) => chooseAndShow(window, "folder"));
+  handleFromWindow("dialog:open-file", (window) => chooseAndShow(window, "file"));
+  handle("git:list-changed-files", listChangedFiles);
+  handle("git:get-changed-file-tree", getChangedFileTree);
+  handle("git:get-file-diff", getFileDiff);
+  handle("git:get-full-file-diff", getFullFileDiff);
+  handleFromWindow("project:watch", watchProject);
+  handle("claude:get-account", () => claudeCli.getAccount());
+  handle("claude:login", () => claudeCli.login());
+  handle("claude:logout", () => claudeCli.logout());
+  handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
+  handle("claude:submit-review", submitReview);
+  handle("review:apply-suggestion", applySuggestion);
+  handle("settings:get", () => settingsStore.get());
+  handle("settings:save", saveSettings);
+  handleFromWindow("menu:popup", popupMenu);
+  handleFromWindow("window:set-title-bar-colors", async (window, colors) =>
+    projectWindows.setTitleBarColors(window, validateTitleBarColors(colors)),
+  );
+}

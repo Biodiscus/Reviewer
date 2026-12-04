@@ -1,4 +1,4 @@
-import { describeElapsedTime } from "../../common/elapsedTime.js";
+import { describeElapsedTime } from "../../common/review/elapsedTime.js";
 import {
   describeTarget,
   getThreadStatus,
@@ -6,19 +6,19 @@ import {
   type MessageAuthor,
   type ReviewComments,
   type ReviewMessage,
-} from "../../common/reviewComments.js";
-import { createAvatar } from "../avatar.js";
-import { createSpan } from "../dom.js";
-import { createIcon, createIconButton } from "../icon.js";
-import { createMarkdownEditor } from "../markdownEditor.js";
-import { createMarkdownView, renderMarkdown } from "../markdownView.js";
-import { findOpenSuggestion } from "../../common/suggestion.js";
+} from "../../common/review/reviewComments.js";
+import { createAvatar } from "../ui/avatar.js";
+import { createSpan } from "../ui/dom.js";
+import { createIcon, createIconButton } from "../ui/icon.js";
+import { createMarkdownEditor } from "../markdown/markdownEditor.js";
+import { createMarkdownView, renderMarkdown } from "../markdown/markdownView.js";
+import { findOpenSuggestion } from "../../common/review/suggestion.js";
 import {
   createSuggestionButtons,
   createSuggestionStatusBadge,
   type SuggestionActions,
-} from "../suggestionButtons.js";
-import { findLanguage } from "../syntaxHighlight.js";
+} from "../review/suggestionButtons.js";
+import { findLanguage } from "../review/syntaxHighlight.js";
 
 const REJECTED_SUGGESTION_START = "Rejected your suggestion: ";
 

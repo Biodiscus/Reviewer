@@ -1,7 +1,7 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
-import { buildGravatarUrl } from "../../common/gravatar.js";
-import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
-import { getChangeKind, type ChangeKind } from "../../common/gitStatus.js";
+import { buildGravatarUrl } from "../../common/settings/gravatar.js";
+import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
+import { getChangeKind, type ChangeKind } from "../../common/git/gitStatus.js";
 import {
   buildReviewPrompt,
   commentKey,
@@ -11,24 +11,24 @@ import {
   type CommentedLine,
   type CommentTarget,
   type ReviewThread,
-} from "../../common/reviewComments.js";
-import { isCommentedContextLine, showCommentedSections } from "../../common/commentedSections.js";
-import { findCommentedCode, findLastCommentedRowIndex, findOpenSuggestion } from "../../common/suggestion.js";
+} from "../../common/review/reviewComments.js";
+import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
+import { findCommentedCode, findLastCommentedRowIndex, findOpenSuggestion } from "../../common/review/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
-import { createSpan, createSpinner } from "../dom.js";
-import { createTabPane } from "../tabPane.js";
-import { createIcon, createIconButton } from "../icon.js";
-import { showContextMenu, type ContextMenuItem } from "../contextMenu.js";
+import { createSpan, createSpinner } from "../ui/dom.js";
+import { createTabPane } from "../ui/tabPane.js";
+import { createIcon, createIconButton } from "../ui/icon.js";
+import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
 import {
   createSuggestionButtons,
   createSuggestionStatusBadge,
   type SuggestionActions,
-} from "../suggestionButtons.js";
+} from "../review/suggestionButtons.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
-import { createReviewPaneSplitter, createSidebarSplitter } from "../splitter.js";
-import { loadLanguageForPath } from "../syntaxHighlight.js";
+import { createReviewPaneSplitter, createSidebarSplitter } from "../ui/splitter.js";
+import { loadLanguageForPath } from "../review/syntaxHighlight.js";
 
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
 type FileNode = Extract<FileTreeNode, { kind: "file" }>;

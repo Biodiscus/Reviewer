@@ -1,5 +1,5 @@
 import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
-import { createIconButton, type IconName } from "../icon.js";
+import { createIconButton, type IconName } from "../ui/icon.js";
 import type { Screen, ScreenNavigator } from "../screenNavigator.js";
 
 export class WelcomeScreen implements Screen {

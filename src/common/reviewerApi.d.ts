@@ -1,4 +1,4 @@
-import type { SuggestionRequest } from "./suggestion";
+import type { SuggestionRequest } from "./review/suggestion";
 
 export interface RecentEntry {
   path: string;

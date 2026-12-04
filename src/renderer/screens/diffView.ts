@@ -1,8 +1,8 @@
 import type { DiffLine } from "../../common/reviewerApi";
-import type { CommentedLine, CommentTarget } from "../../common/reviewComments.js";
-import { createSpan } from "../dom.js";
-import { createIconButton } from "../icon.js";
-import { createHighlightedSpan, findLanguage } from "../syntaxHighlight.js";
+import type { CommentedLine, CommentTarget } from "../../common/review/reviewComments.js";
+import { createSpan } from "../ui/dom.js";
+import { createIconButton } from "../ui/icon.js";
+import { createHighlightedSpan, findLanguage } from "../review/syntaxHighlight.js";
 import type { FileCommentControls } from "./fileComment.js";
 
 const DIFF_MARKER_LENGTH = 1;

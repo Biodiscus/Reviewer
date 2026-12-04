@@ -1,13 +1,13 @@
 import { app } from "electron";
 import path from "node:path";
-import { ApplicationMenu } from "./applicationMenu";
-import { applyTheme } from "./applyTheme";
-import { ClaudeCli } from "./claudeCli";
-import { registerIpcHandlers } from "./ipcHandlers";
-import { ProjectWatchers } from "./projectWatchers";
-import { ProjectWindows } from "./projectWindows";
-import { RecentEntriesStore } from "./recentEntriesStore";
-import { SettingsStore } from "./settingsStore";
+import { ApplicationMenu } from "./windows/applicationMenu";
+import { applyTheme } from "./windows/applyTheme";
+import { ClaudeCli } from "./claude/claudeCli";
+import { registerIpcHandlers } from "./ipc/ipcHandlers";
+import { ProjectWatchers } from "./git/projectWatchers";
+import { ProjectWindows } from "./windows/projectWindows";
+import { RecentEntriesStore } from "./storage/recentEntriesStore";
+import { SettingsStore } from "./storage/settingsStore";
 
 function findBundledClaudeExecutable(): string {
   const packageFile = require.resolve("@anthropic-ai/claude-code/package.json");

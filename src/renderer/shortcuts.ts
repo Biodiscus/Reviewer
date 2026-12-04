@@ -1,4 +1,4 @@
-import { toAccelerator } from "../common/keymap.js";
+import { toAccelerator } from "../common/settings/keymap.js";
 import type { Keymap, KeymapAction } from "../common/reviewerApi";
 
 export function listenForShortcuts(
