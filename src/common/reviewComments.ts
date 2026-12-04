@@ -1,7 +1,8 @@
 import type { ReviewReply } from "./reviewerApi";
 
+// A context line is an unchanged line. Like an added line, it is numbered by its place in the new file.
 export interface CommentedLine {
-  kind: "added" | "removed";
+  kind: "added" | "removed" | "context";
   startNumber: number;
   endNumber: number;
 }

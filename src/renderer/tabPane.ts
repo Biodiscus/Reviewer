@@ -6,11 +6,13 @@ export interface PaneTab {
   title: string;
   content: HTMLElement;
   isClosable: boolean;
+  onShown?: () => void;
 }
 
 export interface TabPane {
   element: HTMLElement;
   openTab(tab: PaneTab): void;
+  selectTab(id: string): void;
 }
 
 interface OpenTab {
@@ -35,6 +37,7 @@ export function createTabPane(): TabPane {
       tabButton.setAttribute("aria-selected", String(openTabId === id));
       tab.content.hidden = openTabId !== id;
     }
+    openTabs.get(id)!.tab.onShown?.();
   }
 
   function closeTab(id: string): void {
@@ -76,5 +79,5 @@ export function createTabPane(): TabPane {
     selectTab(tab.id);
   }
 
-  return { element, openTab };
+  return { element, openTab, selectTab };
 }

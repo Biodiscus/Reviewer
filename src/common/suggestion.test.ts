@@ -129,6 +129,24 @@ test("a valid suggestion request is accepted", () => {
   assert.deepEqual(validateSuggestionRequest(request), request);
 });
 
+test("finds the code of a commented unchanged line by its new line number", () => {
+  const code = findCommentedCode(diffLines, { kind: "context", startNumber: 1, endNumber: 1 });
+
+  assert.deepEqual(code, ["keep"]);
+});
+
+test("finds the row of a commented unchanged line", () => {
+  const rowIndex = findLastCommentedRowIndex(diffLines, { kind: "context", startNumber: 1, endNumber: 1 });
+
+  assert.equal(rowIndex, 0);
+});
+
+test("a suggestion request for unchanged lines is accepted", () => {
+  const request = { ...requestFor(1, 1, ["a"], "b"), line: { kind: "context", startNumber: 1, endNumber: 1 } };
+
+  assert.deepEqual(validateSuggestionRequest(request), request);
+});
+
 test("a suggestion request for removed lines is rejected", () => {
   const request = { ...requestFor(1, 1, ["a"], "b"), line: { kind: "removed", startNumber: 1, endNumber: 1 } };
 

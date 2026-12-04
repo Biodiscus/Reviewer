@@ -64,7 +64,7 @@ export function createDiffView(
   };
 
   diffLines.forEach((diffLine, index) => {
-    if (diffLine.kind !== "added" && diffLine.kind !== "removed") {
+    if (!isCodeLine(diffLine)) {
       return;
     }
     const commentButton = createIconButton("messageSquare", "Comment on this line");
@@ -86,14 +86,6 @@ export function createDiffView(
   return diff;
 }
 
-export function createReadOnlyDiffView(diffLines: DiffLine[], path: string): HTMLElement {
-  const language = findLanguage(path);
-  const diff = document.createElement("div");
-  diff.className = "diff";
-  diff.append(...diffLines.map((diffLine) => createRow(diffLine, language)));
-  return diff;
-}
-
 function createRange(firstClickedRow: number, secondClickedRow: number): RowRange {
   return {
     firstRow: Math.min(firstClickedRow, secondClickedRow),
@@ -109,14 +101,20 @@ function isSingleKind(diffLines: DiffLine[], range: RowRange): boolean {
 function toCommentedLine(diffLines: DiffLine[], range: RowRange): CommentedLine {
   const firstLine = diffLines[range.firstRow];
   const lastLine = diffLines[range.lastRow];
-  if (firstLine.kind === "added") {
-    return { kind: "added", startNumber: firstLine.newLineNumber!, endNumber: lastLine.newLineNumber! };
+  if (firstLine.kind === "removed") {
+    return { kind: "removed", startNumber: firstLine.oldLineNumber!, endNumber: lastLine.oldLineNumber! };
   }
-  return { kind: "removed", startNumber: firstLine.oldLineNumber!, endNumber: lastLine.oldLineNumber! };
+  const kind = firstLine.kind === "added" ? "added" : "context";
+  return { kind, startNumber: firstLine.newLineNumber!, endNumber: lastLine.newLineNumber! };
+}
+
+function isCodeLine(diffLine: DiffLine): boolean {
+  return diffLine.oldLineNumber !== undefined || diffLine.newLineNumber !== undefined;
 }
 
 function createRow(diffLine: DiffLine, language: string | undefined): HTMLElement {
-  const oldLineNumber = createSpan("line-number", diffLine.oldLineNumber?.toString() ?? "");
+  const isUnchanged = diffLine.kind === "context";
+  const oldLineNumber = createSpan("line-number", isUnchanged ? "" : (diffLine.oldLineNumber?.toString() ?? ""));
   const newLineNumber = createSpan("line-number", diffLine.newLineNumber?.toString() ?? "");
   const text = createLineText(diffLine, language);
 
@@ -127,8 +125,7 @@ function createRow(diffLine: DiffLine, language: string | undefined): HTMLElemen
 }
 
 function createLineText(diffLine: DiffLine, language: string | undefined): HTMLElement {
-  const isCodeLine = diffLine.oldLineNumber !== undefined || diffLine.newLineNumber !== undefined;
-  if (!isCodeLine) {
+  if (!isCodeLine(diffLine)) {
     return createSpan("line-text", diffLine.text);
   }
 

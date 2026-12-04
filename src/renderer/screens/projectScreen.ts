@@ -8,9 +8,11 @@ import {
   describeTarget,
   getThreadStatus,
   ReviewComments,
+  type CommentedLine,
   type CommentTarget,
   type ReviewThread,
 } from "../../common/reviewComments.js";
+import { isCommentedContextLine, showCommentedSections } from "../../common/commentedSections.js";
 import { findCommentedCode, findLastCommentedRowIndex, findOpenSuggestion } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan, createSpinner } from "../dom.js";
@@ -22,7 +24,7 @@ import {
   createSuggestionStatusBadge,
   type SuggestionActions,
 } from "../suggestionButtons.js";
-import { createDiffView, createReadOnlyDiffView } from "./diffView.js";
+import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
 import { createReviewPaneSplitter, createSidebarSplitter } from "../splitter.js";
@@ -50,14 +52,30 @@ type CommentAction = (target: CommentTarget) => void;
 interface FileChange {
   changedFile: ChangedFile;
   diffLines: DiffLine[];
+  fullDiffLines?: DiffLine[];
 }
 
 type CommentControlsByKey = Map<string, FileCommentControls>;
 
+type GetCommentControls = (target: CommentTarget) => FileCommentControls;
+
+interface SectionSource {
+  fileChange: FileChange;
+  commentControlsByKey: CommentControlsByKey;
+}
+
 interface FileSection {
   fileChange: FileChange;
   element: HTMLElement;
+  shownLines: DiffLine[];
   commentControlsByKey: CommentControlsByKey;
+  getCommentControls: GetCommentControls;
+  placeThreadPanels: () => void;
+}
+
+interface FileView {
+  element: HTMLElement;
+  placeThreadPanels: () => void;
 }
 
 type SectionsByPath = Map<string, FileSection>;
@@ -77,9 +95,11 @@ export class ProjectScreen implements Screen {
     const reviewPane = document.createElement("aside");
     reviewPane.className = "review-pane";
     const sectionsByPath: SectionsByPath = new Map();
+    const tabPane = createTabPane();
     const findCommentControls = (target: CommentTarget) =>
       sectionsByPath.get(target.path)!.commentControlsByKey.get(commentKey(target))!;
     const showComment = (target: CommentTarget) => {
+      tabPane.selectTab(OVERVIEW_TAB_ID);
       const commentPanel = findCommentControls(target).commentPanel;
       commentPanel.closest("article")?.classList.remove("collapsed");
       commentPanel.scrollIntoView();
@@ -95,8 +115,8 @@ export class ProjectScreen implements Screen {
     };
     const applySuggestion = async (target: CommentTarget, suggestion: string) => {
       const line = target.line!;
-      const { diffLines } = sectionsByPath.get(target.path)!.fileChange;
-      const request = { line, expectedCode: findCommentedCode(diffLines, line), suggestion };
+      const { fileChange } = sectionsByPath.get(target.path)!;
+      const request = { line, expectedCode: findCommentedCode(findAllLines(fileChange), line), suggestion };
       try {
         await this.reviewerApi.applySuggestion(this.project.path, target.path, request);
         review.acceptLatestSuggestion(target);
@@ -154,18 +174,33 @@ export class ProjectScreen implements Screen {
       });
     };
     const suggestionActions = { apply: applySuggestion, reject: rejectSuggestion };
-    const tabPane = createTabPane();
     const openFileTab = async (path: string) => {
       try {
-        const diffLines = await this.reviewerApi.getFullFileDiff(this.project.path, path);
-        const fileView = createFileView(diffLines, path, settings);
-        tabPane.openTab({ id: path, label: getFileName(path), title: path, content: fileView, isClosable: true });
+        const section = sectionsByPath.get(path)!;
+        section.fileChange.fullDiffLines = await this.reviewerApi.getFullFileDiff(this.project.path, path);
+        const fileView = createFileView(section, settings, review);
+        tabPane.openTab({
+          id: path,
+          label: getFileName(path),
+          title: path,
+          content: fileView.element,
+          isClosable: true,
+          onShown: fileView.placeThreadPanels,
+        });
       } catch (error) {
         window.alert((error as Error).message);
       }
     };
-    const createSection = (fileChange: FileChange) =>
-      createOverviewSection(fileChange, settings, userAvatarUrl, review, showReviewMode, suggestionActions, openFileTab);
+    const createSection = (fileChange: FileChange, commentControlsByKey: CommentControlsByKey = new Map()) =>
+      createOverviewSection(
+        { fileChange, commentControlsByKey },
+        settings,
+        userAvatarUrl,
+        review,
+        showReviewMode,
+        suggestionActions,
+        openFileTab,
+      );
     for (const fileChange of fileChanges) {
       sectionsByPath.set(fileChange.changedFile.path, createSection(fileChange));
     }
@@ -177,12 +212,28 @@ export class ProjectScreen implements Screen {
     const changesOverview = createChangesOverview(sectionsByPath);
     const reviewPaneSplitter = createReviewPaneSplitter(body);
     reviewPaneSplitter.classList.add("review-pane-splitter");
+    const showOverviewThreads = () => {
+      let hasRebuiltSection = false;
+      for (const [path, section] of sectionsByPath) {
+        const latestLines = findShownLines(section.fileChange, settings, review);
+        if (JSON.stringify(latestLines) === JSON.stringify(section.shownLines)) {
+          section.placeThreadPanels();
+        } else {
+          sectionsByPath.set(path, createSection(section.fileChange, section.commentControlsByKey));
+          hasRebuiltSection = true;
+        }
+      }
+      if (hasRebuiltSection) {
+        showSections(changesOverview, sectionsByPath);
+      }
+    };
     tabPane.openTab({
       id: OVERVIEW_TAB_ID,
       label: "Overview",
       title: "Overview",
       content: changesOverview,
       isClosable: false,
+      onShown: showOverviewThreads,
     });
     body.append(explorer, createSidebarSplitter(body), tabPane.element, reviewPaneSplitter, reviewPane);
 
@@ -450,7 +501,7 @@ async function findUserAvatarUrl(settings: Settings): Promise<string | undefined
 }
 
 function createOverviewSection(
-  fileChange: FileChange,
+  { fileChange, commentControlsByKey }: SectionSource,
   settings: Settings,
   userAvatarUrl: string | undefined,
   review: ReviewComments,
@@ -458,17 +509,13 @@ function createOverviewSection(
   suggestionActions: SuggestionActions,
   openFileTab: (path: string) => void,
 ): FileSection {
-  const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
-  const shownLines = settings.showContextLines
-    ? contentLines
-    : contentLines.filter((diffLine) => diffLine.kind !== "context");
+  const shownLines = findShownLines(fileChange, settings, review);
 
   const path = fileChange.changedFile.path;
-  const commentControlsByKey: CommentControlsByKey = new Map();
   const getCommentControls = (target: CommentTarget) => {
     const key = commentKey(target);
     if (!commentControlsByKey.has(key)) {
-      const commentedCode = target.line ? findCommentedCode(fileChange.diffLines, target.line) : [];
+      const commentedCode = target.line ? findCommentedCode(findAllLines(fileChange), target.line) : [];
       commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode, suggestionActions, userAvatarUrl));
     }
     return commentControlsByKey.get(key)!;
@@ -485,16 +532,59 @@ function createOverviewSection(
     fileCommentControls.commentPanel,
     diff,
   );
+  const placeOverviewThreadPanels = () =>
+    placeThreadPanels(diff, shownLines, path, review, getCommentControls, fileCommentControls.commentPanel);
+  placeOverviewThreadPanels();
+  return {
+    fileChange,
+    element: section,
+    shownLines,
+    commentControlsByKey,
+    getCommentControls,
+    placeThreadPanels: placeOverviewThreadPanels,
+  };
+}
+
+function findAllLines(fileChange: FileChange): DiffLine[] {
+  return fileChange.fullDiffLines ?? fileChange.diffLines;
+}
+
+function findCommentedContextLines(review: ReviewComments, path: string): CommentedLine[] {
+  return review.all
+    .filter((thread) => thread.target.path === path && thread.target.line?.kind === "context")
+    .map((thread) => thread.target.line!);
+}
+
+function findShownLines(fileChange: FileChange, settings: Settings, review: ReviewComments): DiffLine[] {
+  const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
+  const commentedContextLines = findCommentedContextLines(review, fileChange.changedFile.path);
+  const sectionLines = showCommentedSections(contentLines, findAllLines(fileChange), commentedContextLines);
+  if (settings.showContextLines) {
+    return sectionLines;
+  }
+  return sectionLines.filter(
+    (diffLine) => diffLine.kind !== "context" || isCommentedContextLine(diffLine, commentedContextLines),
+  );
+}
+
+// A comment panel is one element, so it sits in the view that is shown. A thread without a row in the view is skipped.
+function placeThreadPanels(
+  diff: HTMLElement,
+  shownLines: DiffLine[],
+  path: string,
+  review: ReviewComments,
+  getCommentControls: GetCommentControls,
+  fallbackAnchor: Element | undefined,
+): void {
   const rows = [...diff.children];
   for (const { target } of review.all) {
     if (target.path !== path || !target.line) {
       continue;
     }
     const rowIndex = findLastCommentedRowIndex(shownLines, target.line);
-    const anchor = rowIndex >= 0 ? rows[rowIndex] : fileCommentControls.commentPanel;
-    anchor.after(getCommentControls(target).commentPanel);
+    const anchor = rowIndex >= 0 ? rows[rowIndex] : fallbackAnchor;
+    anchor?.after(getCommentControls(target).commentPanel);
   }
-  return { fileChange, element: section, commentControlsByKey };
 }
 
 function createOverviewHeader(
@@ -535,15 +625,20 @@ function createOverviewHeader(
   return heading;
 }
 
-function createFileView(diffLines: DiffLine[], path: string, settings: Settings): HTMLElement {
-  const codeLines = diffLines.filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
-  const diff = createReadOnlyDiffView(codeLines, path);
+function createFileView(section: FileSection, settings: Settings, review: ReviewComments): FileView {
+  const { fileChange, getCommentControls } = section;
+  const path = fileChange.changedFile.path;
+  const allLines = findAllLines(fileChange);
+  const codeLines = allLines.filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
+  const diff = createDiffView(codeLines, path, getCommentControls);
   applyDiffFont(diff, settings);
 
-  const fileView = document.createElement("section");
-  fileView.className = "file-view";
-  fileView.append(diff);
-  return fileView;
+  const element = document.createElement("section");
+  element.className = "file-view";
+  element.append(diff);
+  const placeFileThreadPanels = () =>
+    placeThreadPanels(diff, codeLines, path, review, getCommentControls, undefined);
+  return { element, placeThreadPanels: placeFileThreadPanels };
 }
 
 function applyDiffFont(diff: HTMLElement, settings: Settings): void {

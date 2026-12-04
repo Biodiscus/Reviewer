@@ -12,7 +12,7 @@ export function findCommentedCode(diffLines: DiffLine[], commentedLine: Commente
   const { kind, startNumber, endNumber } = commentedLine;
   return diffLines
     .filter((diffLine) => {
-      const lineNumber = kind === "added" ? diffLine.newLineNumber : diffLine.oldLineNumber;
+      const lineNumber = findCommentedLineNumber(diffLine, kind);
       return diffLine.kind === kind && lineNumber! >= startNumber && lineNumber! <= endNumber;
     })
     .map((diffLine) => diffLine.text.slice(DIFF_MARKER_LENGTH));
@@ -20,9 +20,13 @@ export function findCommentedCode(diffLines: DiffLine[], commentedLine: Commente
 
 export function findLastCommentedRowIndex(diffLines: DiffLine[], commentedLine: CommentedLine): number {
   return diffLines.findIndex((diffLine) => {
-    const lineNumber = commentedLine.kind === "added" ? diffLine.newLineNumber : diffLine.oldLineNumber;
+    const lineNumber = findCommentedLineNumber(diffLine, commentedLine.kind);
     return diffLine.kind === commentedLine.kind && lineNumber === commentedLine.endNumber;
   });
+}
+
+function findCommentedLineNumber(diffLine: DiffLine, kind: CommentedLine["kind"]): number | undefined {
+  return kind === "removed" ? diffLine.oldLineNumber : diffLine.newLineNumber;
 }
 
 export function diffSuggestion(commentedCode: string[], suggestedCode: string): SuggestionLine[] {
@@ -59,7 +63,7 @@ export function findOpenSuggestion(messages: ReviewMessage[]): string | undefine
 export function validateSuggestionRequest(candidate: unknown): SuggestionRequest {
   const { line, expectedCode, suggestion } = candidate as Partial<SuggestionRequest>;
   const isValidLine =
-    line?.kind === "added" &&
+    (line?.kind === "added" || line?.kind === "context") &&
     Number.isInteger(line.startNumber) &&
     Number.isInteger(line.endNumber) &&
     line.startNumber >= 1 &&
