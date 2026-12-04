@@ -1,7 +1,7 @@
 {
   "name": "reviewer",
   "version": "1.0.0",
-  "description": "",
+  "description": "Review code changes and discuss them with Claude",
   "main": "dist/main/main.js",
   "scripts": {
     "test": "npm run build && tsc -p test && node --test \"dist/test/test/**/*.test.js\" && npm run test:renderer",
@@ -10,14 +10,18 @@
     "bundle-highlighter": "esbuild src/renderer/vendor/shiki.entry.js --bundle --splitting --format=esm --minify --outdir=dist/renderer/renderer/vendor --entry-names=shiki",
     "bundle-markdown": "esbuild src/renderer/vendor/marked.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/marked.js",
     "bundle-preact": "esbuild src/renderer/vendor/preact.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/preact.js",
-    "start": "npm run build && electron ."
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder"
   },
   "repository": {
     "type": "git",
     "url": "ssh://git@glitter.internal.tarwelaan.nl:32522/biodiscus/reviewer.git"
   },
   "keywords": [],
-  "author": "",
+  "author": {
+    "name": "Robin de Jong",
+    "email": "claude@dit.is.jemoeders.email"
+  },
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
@@ -25,14 +29,54 @@
     "@preact/signals": "^2.11.4",
     "@types/node": "^26.6.11",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "preact": "^11.2.0",
+    "semver": "^7.8.6",
     "shiki": "^4.6.0",
     "typescript": "^7.0.2"
   },
   "dependencies": {
     "@anthropic-ai/claude-code": "^2.1.336",
     "marked": "^18.4.0"
+  },
+  "build": {
+    "appId": "nl.tarwelaan.reviewer",
+    "productName": "Reviewer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/main/**",
+      "dist/common/**",
+      "dist/preload/**",
+      "dist/renderer/**",
+      "index.html",
+      "styles.css",
+      "build/icon.png",
+      "!node_modules/@anthropic-ai/claude-code/**",
+      "!node_modules/@anthropic-ai/claude-code-*/**"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "extraResources": [
+      {
+        "from": "node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+        "to": "claude.exe"
+      }
+    ]
   }
 }

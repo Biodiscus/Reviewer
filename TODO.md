@@ -6,4 +6,4 @@
   - [ ] Install instructions
   - [ ] Screenshots!
 
-- [ ] Make it installable 
+- [x] Make it installable

@@ -11,6 +11,9 @@ import { RecentEntriesStore } from "./storage/recentEntriesStore";
 import { SettingsStore } from "./storage/settingsStore";
 
 function findBundledClaudeExecutable(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "claude.exe");
+  }
   const packageFile = require.resolve("@anthropic-ai/claude-code/package.json");
   return path.join(path.dirname(packageFile), "bin", "claude.exe");
 }
