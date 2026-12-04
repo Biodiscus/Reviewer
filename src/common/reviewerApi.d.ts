@@ -42,6 +42,7 @@ export type ClaudeEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export interface Settings {
   theme: Theme;
   accent: Accent;
+  uiScalePercent: number;
   diffFontSize: number;
   tabSize: number;
   diffFontFamily: string;
@@ -96,6 +97,7 @@ export interface ReviewerApi {
   applySuggestion(projectPath: string, filePath: string, request: SuggestionRequest): Promise<void>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
+  onSettingsChanged(callback: () => void): void;
 }
 
 export type IpcChannel =
@@ -117,4 +119,5 @@ export type IpcChannel =
   | "claude:submit-review"
   | "review:apply-suggestion"
   | "menu:show-settings"
-  | "project:changed";
+  | "project:changed"
+  | "settings:changed";

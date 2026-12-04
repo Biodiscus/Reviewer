@@ -32,6 +32,10 @@ const reviewerApi: ReviewerApi = {
     ipcRenderer.removeAllListeners("project:changed");
     ipcRenderer.on("project:changed", () => callback());
   },
+  onSettingsChanged: (callback) => {
+    ipcRenderer.removeAllListeners("settings:changed");
+    ipcRenderer.on("settings:changed", () => callback());
+  },
 };
 
 contextBridge.exposeInMainWorld("reviewerApi", reviewerApi);

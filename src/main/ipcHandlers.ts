@@ -94,6 +94,10 @@ export function registerIpcHandlers(
     await settingsStore.save(validSettings);
     applyTheme(validSettings);
     await applicationMenu.refresh();
+    for (const window of BrowserWindow.getAllWindows()) {
+      projectWindows.applyScale(window, validSettings.uiScalePercent);
+      window.webContents.send("settings:changed" satisfies IpcChannel);
+    }
   }
 
   async function submitReview(projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {

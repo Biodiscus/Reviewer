@@ -46,12 +46,6 @@
 - [ ] Upload files for context
 
 
-- [ ] Settings
-  - [ ] Changing something does nothing?
-  - [ ] Make a general font-size
-  - [ ] Claude model selector?
-
-
 - [ ] Keymap
   - [ ] Ctrl+Z = Redo
   - [ ] Ctrl+Shift+Z = Undo
@@ -59,6 +53,9 @@
   - [ ] Apply the suggestion
   - [ ] Reject the suggestion
   - [ ] Go to next file
+  - [ ] Ctrl++ = Zoom in (percentage + 10%)
+  - [ ] Ctrl+- = Zoom out (percentage -10%)
+  - [ ] Ctrl+0 = Reset zoom (100%)
 
 
 - [ ] Readme

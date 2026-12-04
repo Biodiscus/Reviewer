@@ -65,7 +65,7 @@ export class ProjectScreen implements Screen {
   ) {}
 
   async render(): Promise<HTMLElement> {
-    const settings = await this.reviewerApi.getSettings();
+    let settings = await this.reviewerApi.getSettings();
     const fileChanges = await this.loadFileChanges();
     const review = new ReviewComments();
     const projectView = document.createElement("main");
@@ -205,6 +205,17 @@ export class ProjectScreen implements Screen {
       showFileTree(explorer, latestFileTree, sectionsByPath);
       showReviewMode();
     };
+    const rebuildSectionsWithNewSettings = async () => {
+      settings = await this.reviewerApi.getSettings();
+      for (const [path, section] of [...sectionsByPath]) {
+        sectionsByPath.set(path, createSection(section.fileChange));
+      }
+      showSections(changesOverview, sectionsByPath);
+      showReviewMode();
+    };
+    this.reviewerApi.onSettingsChanged(() => {
+      rebuildSectionsWithNewSettings().catch((error) => console.error("Applying the settings failed", error));
+    });
     let pendingRefresh = Promise.resolve();
     await this.reviewerApi.watchProject(this.project.path);
     this.reviewerApi.onProjectChanged(() => {

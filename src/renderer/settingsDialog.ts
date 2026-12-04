@@ -38,6 +38,7 @@ export class SettingsDialog {
 
     const themeSelect = createThemeSelect(settings.theme);
     const accentSelect = createAccentSelect(settings.accent);
+    const uiScalePercentInput = createNumberInput(settings.uiScalePercent, 50, 200);
     const diffFontSizeInput = createNumberInput(settings.diffFontSize, 8, 32);
     const tabSizeInput = createNumberInput(settings.tabSize, 1, 16);
     const installedFontFamilies = await listInstalledFontFamilies();
@@ -75,6 +76,7 @@ export class SettingsDialog {
         content: [
           createField("Theme", themeSelect),
           createField("Accent colour", accentSelect),
+          createField("Interface scale (%)", uiScalePercentInput),
           createField("Open projects in a new window", openProjectsInNewWindowInput),
           createField("Recent list size", recentListSizeInput),
         ],
@@ -107,6 +109,7 @@ export class SettingsDialog {
       await reviewerApi.saveSettings({
         theme: themeSelect.value as Theme,
         accent: accentSelect.value as Accent,
+        uiScalePercent: uiScalePercentInput.valueAsNumber,
         diffFontSize: diffFontSizeInput.valueAsNumber,
         tabSize: tabSizeInput.valueAsNumber,
         diffFontFamily: diffFontFamilySelect.value,
