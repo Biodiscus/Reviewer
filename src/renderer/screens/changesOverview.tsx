@@ -1,4 +1,5 @@
-import { h, useEffect, useRef } from "../vendor/preact.js";
+import { h, useEffect, useRef, useState } from "../vendor/preact.js";
+import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
 import { FileSection } from "./fileSection.js";
 import type { ProjectModel } from "./projectModel.js";
@@ -10,10 +11,17 @@ interface ChangesOverviewProps {
 
 export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
   const overviewRef = useRef<HTMLElement>(null);
+  const [isScrollable, setIsScrollable] = useState(false);
   const fileChanges = model.fileChanges.value;
+
+  function updateIsScrollable() {
+    const overview = overviewRef.current!;
+    setIsScrollable(overview.scrollHeight > overview.clientHeight);
+  }
 
   function selectFileAtTop() {
     const overview = overviewRef.current!;
+    updateIsScrollable();
     if (overview.scrollHeight <= overview.clientHeight) {
       model.selectedPath.value = undefined;
       return;
@@ -27,6 +35,13 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
 
   useEffect(selectFileAtTop, [model.collapsedPaths.value]);
 
+  useEffect(() => {
+    const resizeObserver = new ResizeObserver(updateIsScrollable);
+    resizeObserver.observe(overviewRef.current!);
+    overviewRef.current!.querySelectorAll(":scope > article").forEach((section) => resizeObserver.observe(section));
+    return () => resizeObserver.disconnect();
+  }, [fileChanges]);
+
   return (
     <section class="changes-overview" hidden={isHidden} ref={overviewRef} onScroll={selectFileAtTop}>
       {fileChanges.map((fileChange) => (
@@ -36,7 +51,7 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
       <IconButton
         name="arrowUp"
         label="Scroll to top"
-        class="scroll-to-top"
+        class={joinClasses("scroll-to-top", !isScrollable && "invisible")}
         onClick={() => overviewRef.current!.scrollTo({ top: 0, behavior: "smooth" })}
       />
     </section>

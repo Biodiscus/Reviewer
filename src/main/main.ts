@@ -22,9 +22,6 @@ app.whenReady().then(async () => {
   const recentEntries = new RecentEntriesStore(recentEntriesFile, settingsStore);
   const projectWindows = new ProjectWindows(settingsStore);
   const applicationMenu = new ApplicationMenu(recentEntries, settingsStore, projectWindows);
-  const [latestEntry] = await recentEntries.list();
-  projectWindows.create(latestEntry);
-  await applicationMenu.refresh();
   const attachmentStore = new AttachmentStore(path.join(app.getPath("temp"), "reviewer-attachments"));
   registerIpcHandlers(
     recentEntries,
@@ -35,6 +32,9 @@ app.whenReady().then(async () => {
     new ClaudeCli(findBundledClaudeExecutable(), attachmentStore.directory),
     attachmentStore,
   );
+  const [latestEntry] = await recentEntries.list();
+  projectWindows.create(latestEntry);
+  await applicationMenu.refresh();
 });
 
 app.on("window-all-closed", () => {

@@ -440,6 +440,10 @@ input[type="checkbox"] {
   margin: var(--space-4) auto;
 }
 
+.scroll-to-top.invisible {
+  visibility: hidden;
+}
+
 .file-explorer {
   background: var(--color-surface);
 }
