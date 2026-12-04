@@ -1,5 +1,6 @@
 import { isMonospacedFont } from "../common/fontFamily.js";
-import type { ReviewerApi, Theme } from "../common/reviewerApi";
+import type { Accent, ReviewerApi, Theme } from "../common/reviewerApi";
+import { applyAccent } from "./accent.js";
 import { measureTextWidth } from "./fontMeasurer.js";
 import { createIconButton } from "./icon.js";
 import { listInstalledFontFamilies, showFontOptions } from "./fontSelect.js";
@@ -7,6 +8,8 @@ import { createKeymapEditor } from "./keymapEditor.js";
 import { listenForShortcuts } from "./shortcuts.js";
 
 const THEME_LABELS: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
+
+const ACCENT_LABELS: Record<Accent, string> = { green: "Green", blue: "Blue", purple: "Purple", orange: "Orange" };
 
 interface SettingsCategory {
   label: string;
@@ -32,6 +35,7 @@ export class SettingsDialog {
     const settings = await reviewerApi.getSettings();
 
     const themeSelect = createThemeSelect(settings.theme);
+    const accentSelect = createAccentSelect(settings.accent);
     const diffFontSizeInput = createNumberInput(settings.diffFontSize, 8, 32);
     const tabSizeInput = createNumberInput(settings.tabSize, 1, 16);
     const installedFontFamilies = await listInstalledFontFamilies();
@@ -62,6 +66,7 @@ export class SettingsDialog {
         label: "General",
         content: [
           createField("Theme", themeSelect),
+          createField("Accent colour", accentSelect),
           createField("Open projects in a new window", openProjectsInNewWindowInput),
           createField("Recent list size", recentListSizeInput),
         ],
@@ -89,8 +94,10 @@ export class SettingsDialog {
       if (!form.reportValidity()) {
         return;
       }
+      applyAccent(accentSelect.value as Accent);
       await reviewerApi.saveSettings({
         theme: themeSelect.value as Theme,
+        accent: accentSelect.value as Accent,
         diffFontSize: diffFontSizeInput.valueAsNumber,
         tabSize: tabSizeInput.valueAsNumber,
         diffFontFamily: diffFontFamilySelect.value,
@@ -159,6 +166,14 @@ function createThemeSelect(selectedTheme: Theme): HTMLSelectElement {
   const select = document.createElement("select");
   for (const [theme, label] of Object.entries(THEME_LABELS)) {
     select.append(new Option(label, theme, false, theme === selectedTheme));
+  }
+  return select;
+}
+
+function createAccentSelect(selectedAccent: Accent): HTMLSelectElement {
+  const select = document.createElement("select");
+  for (const [accent, label] of Object.entries(ACCENT_LABELS)) {
+    select.append(new Option(label, accent, false, accent === selectedAccent));
   }
   return select;
 }

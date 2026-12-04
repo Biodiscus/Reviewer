@@ -29,9 +29,12 @@ WCAG AA (4.5:1 for text, 3:1 for icons and borders that carry meaning).
 | `--color-pressed` | Pressed fill (14% of text colour) | `color-mix(in srgb, var(--color-text) 14%, transparent)` | same |
 | `--color-scrim` | Behind dialogs (defined, used once a dialog exists) | `rgba(0, 0, 0, 0.25)` | `rgba(0, 0, 0, 0.5)` |
 
-### Accent (green)
+### Accent
 
-The accent is `#61d800` in the light theme. In the dark theme it is a muted green, because the bright one is too
+The user picks the accent in Settings (green, blue, purple or orange). Green is the default; the others override
+the five tokens below through `:root[data-accent="…"]` in `styles.css`. The tables show green.
+
+The green accent is `#61d800` in the light theme. In the dark theme it is a muted green, because the bright one is too
 loud on dark.
 
 | Token | Role | Light | Dark |
@@ -41,6 +44,19 @@ loud on dark.
 | `--color-on-accent-fill` | Icon on the primary fill | `#1b1b1b` | `#ffffff` |
 | `--color-accent-text` | Links, focus ring, selected-row bar, viewed and success marks | `#3a7d00` | `#7fc25a` |
 | `--color-selection` | Selected row background | `#edf5e6` | `#22301b` |
+
+Other accents (light / dark):
+
+| Accent | Fill | Border | Text | Selection |
+| --- | --- | --- | --- | --- |
+| Blue | `#4da3ff` / `#1f6fd1` | `#0b5cb8` / `#1f6fd1` | `#0b5cb8` / `#79b8ff` | `#eaf4ff` / `#1e2d3e` |
+| Purple | `#b78cff` / `#7a49d6` | `#6b3fc4` / `#7a49d6` | `#6b3fc4` / `#c4a5ff` | `#f6f1ff` / `#2f263f` |
+| Orange | `#ff9a2e` / `#b35a0a` | `#a34a00` / `#b35a0a` | `#a34a00` / `#ffb066` | `#fff3e6` / `#39291a` |
+
+Contrast of the other accents, worst case of the three (light / dark): accent text on bg / surface / selection is
+5.9 / 5.4 / 5.4 in light and 8.0 / 7.4 / 6.7 in dark; the icon on the accent fill is 6.6 / 4.8 (the lowest are blue
+in light and orange in dark). Warning, danger and info on the selection tints are at least 5.3 in light and 4.5 in
+dark. The on-fill icon is `#1b1b1b` in light and `#ffffff` in dark for every accent.
 
 Never use `--color-accent-fill` for text or thin lines in the light theme: `#61d800` on white is only 1.9:1.
 

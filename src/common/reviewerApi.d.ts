@@ -23,6 +23,8 @@ export interface DiffLine {
 
 export type Theme = "system" | "light" | "dark";
 
+export type Accent = "green" | "blue" | "purple" | "orange";
+
 export type KeymapAction =
   | "openFile"
   | "openFolder"
@@ -35,6 +37,7 @@ export type Keymap = Record<KeymapAction, string>;
 
 export interface Settings {
   theme: Theme;
+  accent: Accent;
   diffFontSize: number;
   tabSize: number;
   diffFontFamily: string;

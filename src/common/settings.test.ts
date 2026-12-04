@@ -17,6 +17,7 @@ test("unknown keys are dropped", () => {
 
 const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] = [
   ["an unknown theme", { theme: "purple" }],
+  ["an unknown accent", { accent: "teal" as unknown as Settings["accent"] }],
   ["a font size below the minimum", { diffFontSize: 7 }],
   ["a font size above the maximum", { diffFontSize: 33 }],
   ["a fractional font size", { diffFontSize: 12.5 }],

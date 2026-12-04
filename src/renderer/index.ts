@@ -1,9 +1,12 @@
 import type { RecentEntry } from "../common/reviewerApi";
+import { applyAccent } from "./accent.js";
 import { ScreenNavigator } from "./screenNavigator.js";
 import { SettingsDialog } from "./settingsDialog.js";
 import { ProjectScreen } from "./screens/projectScreen.js";
 import { WelcomeScreen } from "./screens/welcomeScreen.js";
 import { keepTitleBarColorsInSync } from "./titleBarColors.js";
+
+applyAccent((await window.reviewerApi.getSettings()).accent);
 
 const screenNavigator = new ScreenNavigator(document.querySelector<HTMLElement>("#screen")!);
 const project = readProjectFromUrl();

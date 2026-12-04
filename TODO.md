@@ -31,7 +31,7 @@
   - [x] M is shown when there are edits, ?? when it's an addition, make it better
 
 - [X] Better settings page
-  - [ ] Theme accents
+  - [x] Theme accents
 
 
 - [x] Add a button to collapse code
@@ -47,3 +47,5 @@
 
 - [ ] Comment per line improvements:
   - [ ] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)
+  
+- [ ] Reset recent projects

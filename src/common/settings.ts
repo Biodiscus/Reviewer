@@ -1,14 +1,16 @@
 import { GENERIC_MONOSPACE } from "./fontFamily";
 import { DEFAULT_KEYMAP, validateKeymap } from "./keymap";
-import type { Settings, Theme } from "./reviewerApi";
+import type { Accent, Settings, Theme } from "./reviewerApi";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
+const ACCENTS: Accent[] = ["green", "blue", "purple", "orange"];
 const DIFF_FONT_SIZE_RANGE = { min: 8, max: 32 };
 const TAB_SIZE_RANGE = { min: 1, max: 16 };
 const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
+  accent: "green",
   diffFontSize: 13,
   tabSize: 4,
   diffFontFamily: GENERIC_MONOSPACE,
@@ -24,6 +26,9 @@ export function validateSettings(value: unknown): Settings {
   const candidate = value as Partial<Settings>;
   if (!THEMES.includes(candidate.theme as Theme)) {
     throw new Error(`Invalid theme: ${candidate.theme}`);
+  }
+  if (!ACCENTS.includes(candidate.accent as Accent)) {
+    throw new Error(`Invalid accent: ${candidate.accent}`);
   }
   if (typeof candidate.showFontLigatures !== "boolean") {
     throw new Error(`Invalid showFontLigatures: ${candidate.showFontLigatures}`);
@@ -42,6 +47,7 @@ export function validateSettings(value: unknown): Settings {
   }
   return {
     theme: candidate.theme as Theme,
+    accent: candidate.accent as Accent,
     diffFontSize: readIntegerInRange("diffFontSize", candidate.diffFontSize, DIFF_FONT_SIZE_RANGE),
     tabSize: readIntegerInRange("tabSize", candidate.tabSize, TAB_SIZE_RANGE),
     diffFontFamily: candidate.diffFontFamily.trim(),

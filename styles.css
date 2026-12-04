@@ -99,6 +99,30 @@
   --z-dialog: 40;
 }
 
+:root[data-accent="blue"] {
+  --color-accent-fill: light-dark(#4da3ff, #1f6fd1);
+  --color-accent-fill-border: light-dark(#0b5cb8, #1f6fd1);
+  --color-on-accent-fill: light-dark(#1b1b1b, #ffffff);
+  --color-accent-text: light-dark(#0b5cb8, #79b8ff);
+  --color-selection: light-dark(#eaf4ff, #1e2d3e);
+}
+
+:root[data-accent="purple"] {
+  --color-accent-fill: light-dark(#b78cff, #7a49d6);
+  --color-accent-fill-border: light-dark(#6b3fc4, #7a49d6);
+  --color-on-accent-fill: light-dark(#1b1b1b, #ffffff);
+  --color-accent-text: light-dark(#6b3fc4, #c4a5ff);
+  --color-selection: light-dark(#f6f1ff, #2f263f);
+}
+
+:root[data-accent="orange"] {
+  --color-accent-fill: light-dark(#ff9a2e, #b35a0a);
+  --color-accent-fill-border: light-dark(#a34a00, #b35a0a);
+  --color-on-accent-fill: light-dark(#1b1b1b, #ffffff);
+  --color-accent-text: light-dark(#a34a00, #ffb066);
+  --color-selection: light-dark(#fff3e6, #39291a);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
