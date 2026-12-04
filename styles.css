@@ -7,8 +7,12 @@
     --color-hover: #eaeef2;
     --color-selected: #ddf4ff;
     --color-muted: #656d76;
-    --color-added: #dafbe1;
+    --color-added: #e6ffec;
+    --color-added-gutter: #ccffd8;
+    --color-added-text: #1a7f37;
     --color-removed: #ffebe9;
+    --color-removed-gutter: #ffd7d5;
+    --color-removed-text: #cf222e;
     --color-hunk: #ddf4ff;
   }
 }
@@ -22,8 +26,12 @@
     --color-hover: #2a2d2e;
     --color-selected: #37373d;
     --color-muted: #9da5ae;
-    --color-added: #1c3a28;
-    --color-removed: #4a2326;
+    --color-added: #12261e;
+    --color-added-gutter: #1c4428;
+    --color-added-text: #3fb950;
+    --color-removed: #2d1618;
+    --color-removed-gutter: #5a1d20;
+    --color-removed-text: #f85149;
     --color-hunk: #1d3248;
   }
 }
@@ -122,35 +130,67 @@ button:hover {
   color: var(--color-muted);
 }
 
+.changes-overview {
+  padding: 0 16px 16px;
+}
+
 .changes-overview article {
-  border-bottom: 1px solid var(--color-border);
+  margin-top: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  overflow: clip;
 }
 
 .changes-overview h2 {
+  display: flex;
+  gap: 8px;
   position: sticky;
   top: 0;
   margin: 0;
   padding: 8px 16px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
-.changes-overview pre {
-  margin: 0;
-  padding: 8px 0;
-  line-height: 1.4;
+.added-count {
+  margin-left: auto;
+  color: var(--color-added-text);
+}
+
+.removed-count {
+  color: var(--color-removed-text);
 }
 
 .changes-overview > p {
-  padding: 16px;
   color: var(--color-muted);
 }
 
+.diff {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 .diff-line {
-  display: block;
-  min-height: 1lh;
+  display: grid;
+  grid-template-columns: 56px 56px 1fr;
+}
+
+.line-number {
+  padding: 0 8px;
+  text-align: right;
+  color: var(--color-muted);
+  user-select: none;
+}
+
+.line-text {
   padding: 0 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.line-text:empty {
+  min-height: 1lh;
 }
 
 .diff-header {
@@ -165,8 +205,16 @@ button:hover {
   background: var(--color-added);
 }
 
+.diff-added .line-number {
+  background: var(--color-added-gutter);
+}
+
 .diff-removed {
   background: var(--color-removed);
+}
+
+.diff-removed .line-number {
+  background: var(--color-removed-gutter);
 }
 
 .welcome ul {

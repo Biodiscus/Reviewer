@@ -13,6 +13,8 @@ export type DiffLineKind = "header" | "hunk" | "added" | "removed" | "context";
 export interface DiffLine {
   kind: DiffLineKind;
   text: string;
+  oldLineNumber?: number;
+  newLineNumber?: number;
 }
 
 export interface ReviewerApi {

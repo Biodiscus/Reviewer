@@ -84,20 +84,50 @@ function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
 }
 
 function createOverviewSection(fileChange: FileChange): HTMLElement {
-  const heading = document.createElement("h2");
-  heading.textContent = fileChange.changedFile.path;
-
-  const diff = document.createElement("pre");
+  const diff = document.createElement("div");
+  diff.className = "diff";
   diff.append(...fileChange.diffLines.map(createDiffLine));
 
   const section = document.createElement("article");
-  section.append(heading, diff);
+  section.append(createOverviewHeader(fileChange), diff);
   return section;
 }
 
+function createOverviewHeader(fileChange: FileChange): HTMLElement {
+  const addedCount = countLines(fileChange.diffLines, "added");
+  const removedCount = countLines(fileChange.diffLines, "removed");
+
+  const added = document.createElement("span");
+  added.className = "added-count";
+  added.textContent = `+${addedCount}`;
+
+  const removed = document.createElement("span");
+  removed.className = "removed-count";
+  removed.textContent = `−${removedCount}`;
+
+  const heading = document.createElement("h2");
+  heading.append(fileChange.changedFile.path, added, removed);
+  return heading;
+}
+
+function countLines(diffLines: DiffLine[], kind: DiffLine["kind"]): number {
+  return diffLines.filter((diffLine) => diffLine.kind === kind).length;
+}
+
 function createDiffLine(diffLine: DiffLine): HTMLElement {
-  const line = document.createElement("span");
+  const oldLineNumber = createSpan("line-number", diffLine.oldLineNumber?.toString() ?? "");
+  const newLineNumber = createSpan("line-number", diffLine.newLineNumber?.toString() ?? "");
+  const text = createSpan("line-text", diffLine.text);
+
+  const line = document.createElement("div");
   line.className = `diff-line diff-${diffLine.kind}`;
-  line.textContent = diffLine.text;
+  line.append(oldLineNumber, newLineNumber, text);
   return line;
+}
+
+function createSpan(className: string, text: string): HTMLElement {
+  const span = document.createElement("span");
+  span.className = className;
+  span.textContent = text;
+  return span;
 }
