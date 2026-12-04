@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { beforeEach, mock, test } from "node:test";
+import type { ReviewReply } from "../../../src/common/reviewerApi";
+import { ReviewPane } from "../../../src/renderer/screens/reviewPane.js";
+import { h } from "../../../src/renderer/vendor/preact.js";
+import { mount, settle } from "../support/dom.js";
+import { addComment, ADDED_LINE_TARGET, FILE_TARGET, loadProjectModel } from "../support/project.js";
+
+const SUGGESTION_REPLY = "Try this:\n```suggestion\nconst count = 3;\n```";
+
+async function mountPane(replies: ReviewReply[] = []) {
+  const submitReview = mock.fn(async (_projectPath: string, _prompt: string) => replies);
+  const { model } = await loadProjectModel({ submitReview });
+  const container = mount(<ReviewPane model={model} />);
+  return { container, model, submitReview };
+}
+
+async function click(container: HTMLElement, label: string): Promise<void> {
+  container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click();
+  await settle();
+}
+
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+
+test("the header counts the threads", async () => {
+  const { container, model } = await mountPane();
+  assert.equal(container.querySelector("h2")!.textContent, "0 review(s)");
+
+  await addComment(model, FILE_TARGET, "One");
+  await addComment(model, ADDED_LINE_TARGET, "Two");
+  await settle();
+
+  assert.equal(container.querySelector("h2")!.textContent, "2 review(s)");
+});
+
+test("a thread is listed with its location and the number of replies", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, ADDED_LINE_TARGET, "Why?");
+
+  await settle();
+
+  assert.equal(container.querySelector(".review-pane-path")!.textContent, "src/app.ts:2");
+  assert.ok(container.querySelector('[aria-label="Replies: 0. Go to this thread"]'));
+});
+
+test("going to a thread asks the project to reveal it", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, ADDED_LINE_TARGET, "Why?");
+  await settle();
+
+  await click(container, "Replies: 0. Go to this thread");
+
+  assert.deepEqual(model.revealRequest.value, { kind: "thread", target: ADDED_LINE_TARGET });
+});
+
+test("sending the review submits it to Claude", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await addComment(model, FILE_TARGET, "Why?");
+  await settle();
+
+  await click(container, "Send review to Claude");
+
+  assert.equal(submitReview.mock.callCount(), 1);
+});
+
+test("discarding the review asks for confirmation and removes the threads", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, FILE_TARGET, "Why?");
+  window.confirm = () => true;
+  await settle();
+
+  await click(container, "Discard review");
+
+  assert.equal(model.review.comments.count, 0);
+});
+
+test("the thread menu offers go to, edit and delete", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, FILE_TARGET, "Why?");
+  await settle();
+
+  await click(container, "More actions");
+
+  const labels = [...document.querySelectorAll(".context-menu [role=menuitem]")].map((item) => item.textContent);
+  assert.deepEqual(labels, ["Go to comment", "Edit", "Delete"]);
+});
+
+test("deleting from the thread menu removes the thread", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, FILE_TARGET, "Why?");
+  await settle();
+  await click(container, "More actions");
+
+  const deleteItem = [...document.querySelectorAll<HTMLElement>(".context-menu [role=menuitem]")].at(-1)!;
+  deleteItem.click();
+
+  assert.equal(model.review.comments.count, 0);
+  document.querySelector(".context-menu")?.remove();
+});
+
+test("editing from the thread menu opens a reply draft for the thread", async () => {
+  const { container, model } = await mountPane();
+  await addComment(model, FILE_TARGET, "Why?");
+  await settle();
+  await click(container, "More actions");
+
+  document.querySelectorAll<HTMLElement>(".context-menu [role=menuitem]")[1].click();
+
+  assert.equal(model.drafts.value.has("src/app.ts"), true);
+});
+
+test("a thread answered with a suggestion shows the apply and reject buttons", async () => {
+  const { container, model } = await mountPane([{ threadNumber: 1, text: SUGGESTION_REPLY }]);
+  await addComment(model, ADDED_LINE_TARGET, "Better?");
+  await model.submitReview();
+
+  await settle();
+
+  assert.ok(container.querySelector('[aria-label="Apply the suggestion"]'));
+  assert.ok(container.querySelector('[aria-label="Reject the suggestion"]'));
+  assert.equal(container.querySelector(".badge")!.textContent, "Claude replied");
+});
+
+test("rejecting a suggestion from the pane starts a rejection draft", async () => {
+  const { container, model } = await mountPane([{ threadNumber: 1, text: SUGGESTION_REPLY }]);
+  await addComment(model, ADDED_LINE_TARGET, "Better?");
+  await model.submitReview();
+  await settle();
+
+  await click(container, "Reject the suggestion");
+
+  assert.equal(model.drafts.value.size, 1);
+});
+
+test("a waiting review shows the last thing Claude did", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  model.addClaudeStep({ kind: "thinking", text: "hmm" });
+  model.addClaudeStep({ kind: "tool", text: "Read src/app.ts" });
+
+  await settle();
+
+  assert.equal(container.querySelector(".claude-last-step")!.textContent, "Read src/app.ts");
+  assert.ok(container.querySelector(".spinner"));
+});
+
+test("a waiting review without steps says Claude is reading", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+
+  await settle();
+
+  assert.equal(container.querySelector(".claude-last-step")!.textContent, "Claude is reading your review…");
+});
+
+test("all steps are listed newest first in the steps dialog", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  model.addClaudeStep({ kind: "text", text: "First" });
+  model.addClaudeStep({ kind: "toolResult", text: "Second" });
+
+  await settle();
+
+  assert.deepEqual(
+    [...container.querySelectorAll(".claude-steps li")].map((step) => step.textContent),
+    ["Second", "First"],
+  );
+});
+
+test("the steps dialog opens from the progress message", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  await settle();
+
+  await click(container, "Show all steps");
+
+  assert.equal(container.querySelector<HTMLDialogElement>("dialog.claude-steps")!.open, true);
+});
+
+test("a failed review shows its error", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "failed", message: "Claude is not logged in" };
+
+  await settle();
+
+  assert.equal(container.querySelector(".claude-status-error")!.textContent, "Claude is not logged in");
+});
+
+test("without a review in progress there is no status message", async () => {
+  const { container } = await mountPane();
+
+  assert.equal(container.querySelector(".claude-status")!.textContent, "");
+});

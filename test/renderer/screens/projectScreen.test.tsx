@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import { beforeEach, mock, test } from "node:test";
+import type { ReviewerApi, Settings } from "../../../src/common/reviewerApi";
+import { DEFAULT_SETTINGS } from "../../../src/common/settings/settings";
+import { UI_SCALE_STEP_PERCENT } from "../../../src/common/settings/uiScale";
+import { ProjectScreen } from "../../../src/renderer/screens/projectScreen.js";
+import { pressKey, settle } from "../support/dom.js";
+import { createFakeReviewerApi } from "../support/fakeReviewerApi.js";
+import { CHANGED_FILE, CHANGED_PATH, DIFF_LINES, PROJECT_PATH } from "../support/project.js";
+
+interface Opened {
+  container: HTMLElement;
+  topbar: HTMLElement;
+  api: ReturnType<typeof createFakeReviewerApi>;
+  callbacks: { projectChanged: () => void; settingsChanged: () => void; claudeStep: (step: { kind: "text"; text: string }) => void };
+}
+
+async function openProject(overrides: Partial<ReviewerApi> = {}): Promise<Opened> {
+  const callbacks = {} as Opened["callbacks"];
+  const api = createFakeReviewerApi({
+    listChangedFiles: async () => [CHANGED_FILE],
+    getFileDiff: async () => DIFF_LINES,
+    getFullFileDiff: async () => DIFF_LINES,
+    getChangedFileTree: async () => [{ kind: "file", name: "app.ts", changedFile: CHANGED_FILE }],
+    onProjectChanged: (callback) => (callbacks.projectChanged = callback),
+    onSettingsChanged: (callback) => (callbacks.settingsChanged = callback),
+    onClaudeStep: (callback) => (callbacks.claudeStep = callback as Opened["callbacks"]["claudeStep"]),
+    ...overrides,
+  });
+  const topbar = document.createElement("header");
+  document.body.append(topbar);
+  const container = await new ProjectScreen(api, { path: PROJECT_PATH, kind: "folder" }, topbar).render();
+  document.body.append(container);
+  await settle();
+  return { container, topbar, api, callbacks };
+}
+
+async function saveCommentThroughUi(container: HTMLElement, text: string): Promise<void> {
+  container.querySelector<HTMLElement>('[aria-label="Review on src/app.ts"]')!.click();
+  await settle();
+  const textarea = container.querySelector("textarea")!;
+  textarea.value = text;
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  container.querySelector<HTMLElement>('[aria-label="Save this comment"]')!.click();
+  await settle();
+}
+
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+
+test("the project path, file list and changes overview are shown", async () => {
+  const { container } = await openProject();
+
+  assert.equal(container.querySelector(".project-header")!.textContent, PROJECT_PATH);
+  assert.equal(container.querySelector(".file-explorer .file-name")!.textContent, "app.ts");
+  assert.equal(container.querySelector(".changes-overview .file-path")!.textContent, CHANGED_PATH);
+});
+
+test("the project is watched for changes", async () => {
+  const watchProject = mock.fn(async (_projectPath: string) => {});
+  await openProject({ watchProject });
+
+  assert.deepEqual(watchProject.mock.calls[0].arguments, [PROJECT_PATH]);
+});
+
+test("the topbar gets buttons to show or hide the panes", async () => {
+  const { topbar } = await openProject();
+
+  assert.ok(topbar.querySelector('[aria-label="Show or hide the file list"]'));
+  assert.ok(topbar.querySelector('[aria-label="Show or hide the review"]'));
+});
+
+test("hiding the file list collapses the sidebar", async () => {
+  const { container, topbar } = await openProject();
+
+  topbar.querySelector<HTMLElement>('[aria-label="Show or hide the file list"]')!.click();
+  await settle();
+
+  assert.ok(container.querySelector(".project-body.sidebar-collapsed"));
+});
+
+test("showing the review pane switches to review mode", async () => {
+  const { container, topbar } = await openProject();
+
+  topbar.querySelector<HTMLElement>('[aria-label="Show or hide the review"]')!.click();
+  await settle();
+
+  assert.ok(container.querySelector("main.review-mode"));
+});
+
+test("opening a file shows it in a closable tab", async () => {
+  const { container } = await openProject();
+
+  container.querySelector<HTMLElement>(".file-path")!.click();
+  await settle();
+  await settle();
+
+  const tabs = [...container.querySelectorAll("[role=tab]")];
+  assert.deepEqual(
+    tabs.map((tab) => tab.textContent),
+    ["Overview", "app.ts"],
+  );
+  assert.ok(container.querySelector('[aria-label="Close app.ts"]'));
+});
+
+test("closing the file tab goes back to the overview", async () => {
+  const { container } = await openProject();
+  container.querySelector<HTMLElement>(".file-path")!.click();
+  await settle();
+  await settle();
+
+  container.querySelector<HTMLElement>('[aria-label="Close app.ts"]')!.click();
+  await settle();
+
+  assert.equal(container.querySelectorAll("[role=tab]").length, 1);
+  assert.equal(container.querySelector("[role=tab][aria-selected=true]")!.textContent, "Overview");
+});
+
+test("streamed Claude steps from the main process show while the review is running", async () => {
+  const { container, callbacks } = await openProject({ submitReview: () => new Promise(() => {}) });
+  await saveCommentThroughUi(container, "Why?");
+  container.querySelector<HTMLElement>('[aria-label="Send review to Claude"]')!.click();
+  await settle();
+
+  callbacks.claudeStep({ kind: "text", text: "Looking at app.ts" });
+  await settle();
+
+  assert.equal(container.querySelector(".claude-last-step")!.textContent, "Looking at app.ts");
+});
+
+test("a project change reloads the changed files", async () => {
+  let changedFiles = [CHANGED_FILE];
+  const { container, callbacks } = await openProject({ listChangedFiles: async () => changedFiles });
+
+  changedFiles = [];
+  callbacks.projectChanged();
+  await settle();
+  await settle();
+
+  assert.equal(container.querySelector(".changes-overview .empty-state")!.textContent, "No changes.");
+});
+
+test("the send review shortcut submits the review", async () => {
+  const submitReview = mock.fn(async () => []);
+  const { container } = await openProject({ submitReview });
+  await saveCommentThroughUi(container, "Why?");
+
+  pressKey("Enter", { ctrlKey: true });
+  await settle();
+
+  assert.equal(submitReview.mock.callCount(), 1);
+});
+
+test("the zoom shortcut saves a larger interface scale", async () => {
+  const saveSettings = mock.fn(async (_settings: unknown) => {});
+  await openProject({ saveSettings });
+
+  pressKey("=", { ctrlKey: true });
+  await settle();
+
+  const [savedSettings] = saveSettings.mock.calls[0].arguments as [Settings];
+  assert.equal(savedSettings.uiScalePercent, DEFAULT_SETTINGS.uiScalePercent + UI_SCALE_STEP_PERCENT);
+});
+
+test("the next file shortcut selects the first changed file", async () => {
+  const { container } = await openProject();
+
+  pressKey("ArrowDown", { altKey: true });
+  await settle();
+
+  assert.equal(container.querySelector("li.file.selected")!.getAttribute("title"), CHANGED_PATH);
+});
+
+test("a setting change in the main process is applied", async () => {
+  let settings = DEFAULT_SETTINGS;
+  const { container, callbacks } = await openProject({ getSettings: async () => settings });
+
+  settings = { ...DEFAULT_SETTINGS, diffFontSize: 24 };
+  callbacks.settingsChanged();
+  await settle();
+  await settle();
+
+  assert.equal(container.querySelector<HTMLElement>(".diff")!.style.fontSize, "24px");
+});
