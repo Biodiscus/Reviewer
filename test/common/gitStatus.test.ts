@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getChangeKind, parseGitStatus } from "./gitStatus";
+import { getChangeKind, parseGitStatus } from "../../src/common/gitStatus";
 
 test("a clean repository has no changed files", () => {
   const result = parseGitStatus("");

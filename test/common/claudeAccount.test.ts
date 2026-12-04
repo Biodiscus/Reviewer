@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseClaudeAuthStatus } from "./claudeAccount";
+import { parseClaudeAuthStatus } from "../../src/common/claudeAccount";
 
 test("a logged in status carries the email address", () => {
   const output = JSON.stringify({ loggedIn: true, authMethod: "claude.ai", email: "robin@example.com" });

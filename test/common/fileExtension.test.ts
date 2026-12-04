@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getFileExtension } from "./fileExtension";
+import { getFileExtension } from "../../src/common/fileExtension";
 
 test("the extension is the lowercase text after the last dot of the file name", () => {
   assert.equal(getFileExtension("src/main/App.TS"), "ts");

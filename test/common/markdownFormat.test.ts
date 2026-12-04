@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyFormat } from "./markdownFormat";
+import { applyFormat } from "../../src/common/markdownFormat";
 
 test("bold wraps the selected text and keeps it selected", () => {
   const result = applyFormat({ text: "fix this now", selectionStart: 4, selectionEnd: 8 }, "bold", []);

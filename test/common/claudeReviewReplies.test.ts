@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseReviewReplies } from "./claudeReviewReplies";
+import { parseReviewReplies } from "../../src/common/claudeReviewReplies";
 
 test("reads the replies from the structured output", () => {
   const output = JSON.stringify({

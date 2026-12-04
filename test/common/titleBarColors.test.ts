@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateTitleBarColors } from "./titleBarColors";
+import { validateTitleBarColors } from "../../src/common/titleBarColors";
 
 test("two solid rgb colours are accepted", () => {
   const colors = { color: "rgb(243, 243, 243)", symbolColor: "rgb(97, 97, 97)" };

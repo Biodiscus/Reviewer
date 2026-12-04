@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildClaudeModelArguments, DEFAULT_CLAUDE_MODEL } from "./claudeModels";
+import { buildClaudeModelArguments, DEFAULT_CLAUDE_MODEL } from "../../src/common/claudeModels";
 
 test("the default model leaves the choice of model to Claude", () => {
   const modelArguments = buildClaudeModelArguments(DEFAULT_CLAUDE_MODEL, "high");

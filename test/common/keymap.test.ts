@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_KEYMAP, type KeyInput, toAccelerator, validateKeymap } from "./keymap";
+import { DEFAULT_KEYMAP, type KeyInput, toAccelerator, validateKeymap } from "../../src/common/keymap";
 
 const keyInput = (overrides: Partial<KeyInput>): KeyInput => ({
   key: "",

@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/main/main.js",
   "scripts": {
-    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "test": "npm run build && tsc -p test && node --test \"dist/test/test/**/*.test.js\"",
     "build": "tsc && tsc -p src/renderer && npm run bundle-highlighter && npm run bundle-markdown",
     "bundle-highlighter": "esbuild src/renderer/vendor/shiki.entry.js --bundle --splitting --format=esm --minify --outdir=dist/renderer/renderer/vendor --entry-names=shiki",
     "bundle-markdown": "esbuild src/renderer/vendor/marked.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/marked.js",

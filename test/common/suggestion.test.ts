@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DiffLine } from "./reviewerApi";
-import type { ReviewMessage } from "./reviewComments";
+import type { DiffLine } from "../../src/common/reviewerApi";
+import type { ReviewMessage } from "../../src/common/reviewComments";
 import {
   applySuggestionToText,
   diffSuggestion,
@@ -11,7 +11,7 @@ import {
   findSuggestion,
   validateSuggestionRequest,
   type SuggestionRequest,
-} from "./suggestion";
+} from "../../src/common/suggestion";
 
 const diffLines: DiffLine[] = [
   { kind: "context", text: " keep", oldLineNumber: 1, newLineNumber: 1 },

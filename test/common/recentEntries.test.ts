@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addRecentEntry } from "./recentEntries";
-import type { RecentEntry } from "./reviewerApi";
+import { addRecentEntry } from "../../src/common/recentEntries";
+import type { RecentEntry } from "../../src/common/reviewerApi";
 
 const folder = (path: string): RecentEntry => ({ path, kind: "folder" });
 

@@ -7,7 +7,7 @@ import {
   isAnsweredByClaude,
   ReviewComments,
   type CommentTarget,
-} from "./reviewComments";
+} from "../../src/common/reviewComments";
 
 const readme = { path: "README.md" };
 const main = { path: "src/main.ts" };

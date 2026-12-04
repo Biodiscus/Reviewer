@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseDiff } from "./diffLines";
+import { parseDiff } from "../../src/common/diffLines";
 
 test("an empty diff has no lines", () => {
   assert.deepEqual(parseDiff(""), []);

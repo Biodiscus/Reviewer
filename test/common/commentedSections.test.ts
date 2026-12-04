@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DiffLine } from "./reviewerApi";
-import { isCommentedContextLine, showCommentedSections } from "./commentedSections";
+import type { DiffLine } from "../../src/common/reviewerApi";
+import { isCommentedContextLine, showCommentedSections } from "../../src/common/commentedSections";
 
 function createContextLine(lineNumber: number): DiffLine {
   return { kind: "context", text: ` line ${lineNumber}`, oldLineNumber: lineNumber, newLineNumber: lineNumber };

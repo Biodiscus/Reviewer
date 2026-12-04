@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFileTree } from "./fileTree";
+import { buildFileTree } from "../../src/common/fileTree";
 
 const readme = { status: " M", path: "README.md" };
 const mainFile = { status: " M", path: "src/main/main.ts" };

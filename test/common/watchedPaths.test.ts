@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isRelevantChange } from "./watchedPaths";
+import { isRelevantChange } from "../../src/common/watchedPaths";
 
 test("a changed source file is relevant", () => {
   assert.equal(isRelevantChange("src/main.ts"), true);

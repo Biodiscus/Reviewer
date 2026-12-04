@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isMonospacedFont, toCssFontFamily, type MeasureText } from "./fontFamily";
+import { isMonospacedFont, toCssFontFamily, type MeasureText } from "../../src/common/fontFamily";
 
 const measureTextWithFixedCharacterWidths: MeasureText = (cssFontFamily, text) => {
   const isMonospacedFamily = cssFontFamily === '"Mono"';

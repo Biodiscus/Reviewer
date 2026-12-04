@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeElapsedTime } from "./elapsedTime";
+import { describeElapsedTime } from "../../src/common/elapsedTime";
 
 const now = new Date("2026-12-04T12:00:00Z");
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Settings } from "./reviewerApi";
-import { DEFAULT_SETTINGS, validateSettings } from "./settings";
+import type { Settings } from "../../src/common/reviewerApi";
+import { DEFAULT_SETTINGS, validateSettings } from "../../src/common/settings";
 
 test("the default settings are valid", () => {
   const result = validateSettings(DEFAULT_SETTINGS);

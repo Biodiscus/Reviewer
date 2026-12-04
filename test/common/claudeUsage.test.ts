@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseClaudeUsage } from "./claudeUsage";
+import { parseClaudeUsage } from "../../src/common/claudeUsage";
 
 const SUBSCRIPTION_OUTPUT = `You are currently using your subscription to power your Claude Code usage
 
