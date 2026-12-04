@@ -50,6 +50,7 @@ export interface ReviewerApi {
   getFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
+  showMenu(label: string, x: number, y: number): Promise<void>;
   onShowSettings(callback: () => void): void;
 }
 
@@ -62,4 +63,5 @@ export type IpcChannel =
   | "git:get-file-diff"
   | "settings:get"
   | "settings:save"
+  | "menu:popup"
   | "menu:show-settings";

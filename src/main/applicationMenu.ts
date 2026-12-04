@@ -18,9 +18,16 @@ export class ApplicationMenu {
       this.createFileMenu(recentEntries, keymap),
       { role: "editMenu" },
       { role: "viewMenu" },
-      { role: "windowMenu" },
     ]);
     Menu.setApplicationMenu(menu);
+  }
+
+  popup(label: string, x: number, y: number): void {
+    const topLevelItem = Menu.getApplicationMenu()?.items.find((item) => item.label === label);
+    if (!topLevelItem?.submenu) {
+      throw new Error(`No application menu named "${label}"`);
+    }
+    topLevelItem.submenu.popup({ window: this.window, x, y });
   }
 
   private createFileMenu(recentEntries: RecentEntry[], keymap: Keymap): MenuItemConstructorOptions {

@@ -58,6 +58,13 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
+  async function popupMenu(label: unknown, x: unknown, y: unknown): Promise<void> {
+    if (typeof label !== "string" || typeof x !== "number" || typeof y !== "number") {
+      throw new Error("Rejected menu popup with invalid arguments");
+    }
+    applicationMenu.popup(label, x, y);
+  }
+
   function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
     ipcMain.handle(channel, (event, ...args) => {
       if (event.sender !== window.webContents) {
@@ -75,4 +82,5 @@ export function registerIpcHandlers(
   handle("git:get-file-diff", getFileDiff);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
+  handle("menu:popup", popupMenu);
 }

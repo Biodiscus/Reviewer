@@ -14,6 +14,7 @@ const reviewerApi: ReviewerApi = {
   getFileDiff: (projectPath, filePath) => invoke("git:get-file-diff", projectPath, filePath),
   getSettings: () => invoke("settings:get"),
   saveSettings: (settings) => invoke("settings:save", settings),
+  showMenu: (label, x, y) => invoke("menu:popup", label, x, y),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },
