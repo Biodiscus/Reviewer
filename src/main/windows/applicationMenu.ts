@@ -36,17 +36,17 @@ export class ApplicationMenu {
       label: "File",
       submenu: [
         {
-          label: "Open File…",
+          label: "Open file…",
           accelerator: keymap.openFile,
           click: (_item, window) => this.chooseAndShow(requireBrowserWindow(window), "file"),
         },
         {
-          label: "Open Folder…",
+          label: "Open folder…",
           accelerator: keymap.openFolder,
           click: (_item, window) => this.chooseAndShow(requireBrowserWindow(window), "folder"),
         },
         {
-          label: "Open Recent",
+          label: "Open recent",
           enabled: recentEntries.length > 0,
           submenu: [
             ...recentEntries.map((entry) => ({
@@ -54,7 +54,7 @@ export class ApplicationMenu {
               click: (_item: unknown, window: BaseWindow | undefined) => this.rememberAndShow(requireBrowserWindow(window), entry),
             })),
             { type: "separator" },
-            { label: "Reset Recent", click: () => this.resetRecentEntries() },
+            { label: "Reset recent", click: () => this.resetRecentEntries() },
           ],
         },
         { type: "separator" },
