@@ -3,7 +3,9 @@
     --color-background: #ffffff;
     --color-text: #1f2328;
     --color-border: #dddddd;
-    --color-hover: #f3f4f6;
+    --color-surface: #f6f8fa;
+    --color-hover: #eaeef2;
+    --color-selected: #ddf4ff;
     --color-muted: #656d76;
     --color-added: #dafbe1;
     --color-removed: #ffebe9;
@@ -16,7 +18,9 @@
     --color-background: #1e1e1e;
     --color-text: #d4d4d4;
     --color-border: #3c3c3c;
+    --color-surface: #252526;
     --color-hover: #2a2d2e;
+    --color-selected: #37373d;
     --color-muted: #9da5ae;
     --color-added: #1c3a28;
     --color-removed: #4a2326;
@@ -38,7 +42,7 @@ body {
 .welcome {
   max-width: 600px;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 64px 24px;
 }
 
 .welcome-actions {
@@ -66,9 +70,11 @@ button:hover {
 
 .project h1 {
   margin: 0;
-  padding: 12px 24px;
-  font-size: 1rem;
+  padding: 10px 16px;
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  font: 0.85rem monospace;
+  color: var(--color-muted);
 }
 
 .project-body {
@@ -85,18 +91,21 @@ button:hover {
 }
 
 .file-explorer {
+  background: var(--color-surface);
   border-right: 1px solid var(--color-border);
 }
 
 .file-explorer ul {
   list-style: none;
   margin: 0;
-  padding: 0;
-  white-space: pre;
+  padding: 8px 0;
 }
 
 .file-explorer li {
-  padding: 4px 12px;
+  display: flex;
+  gap: 8px;
+  padding: 4px 16px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -104,25 +113,44 @@ button:hover {
   background: var(--color-hover);
 }
 
+.file-explorer li.selected {
+  background: var(--color-selected);
+}
+
+.file-status {
+  min-width: 2ch;
+  color: var(--color-muted);
+}
+
 .changes-overview article {
-  padding: 12px 24px;
   border-bottom: 1px solid var(--color-border);
 }
 
 .changes-overview h2 {
-  margin: 0 0 8px;
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   font-size: 0.9rem;
 }
 
 .changes-overview pre {
   margin: 0;
+  padding: 8px 0;
   line-height: 1.4;
+}
+
+.changes-overview > p {
+  padding: 16px;
+  color: var(--color-muted);
 }
 
 .diff-line {
   display: block;
   min-height: 1lh;
-  padding: 0 8px;
+  padding: 0 16px;
 }
 
 .diff-header {

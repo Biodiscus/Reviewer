@@ -41,25 +41,45 @@ export class ProjectScreen implements Screen {
 }
 
 function createFileExplorer(fileChanges: FileChange[], overviewSections: HTMLElement[]): HTMLElement {
-  const explorer = document.createElement("nav");
-  explorer.className = "file-explorer";
-
-  const list = document.createElement("ul");
-  fileChanges.forEach((fileChange, index) => {
-    const item = document.createElement("li");
-    item.textContent = `${fileChange.changedFile.status} ${fileChange.changedFile.path}`;
-    item.addEventListener("click", () => overviewSections[index].scrollIntoView());
-    list.append(item);
+  const items = fileChanges.map(createFileExplorerItem);
+  items.forEach((item, index) => {
+    item.addEventListener("click", () => {
+      items.forEach((otherItem) => otherItem.classList.toggle("selected", otherItem === item));
+      overviewSections[index].scrollIntoView();
+    });
   });
 
+  const list = document.createElement("ul");
+  list.append(...items);
+
+  const explorer = document.createElement("nav");
+  explorer.className = "file-explorer";
   explorer.append(list);
   return explorer;
+}
+
+function createFileExplorerItem(fileChange: FileChange): HTMLElement {
+  const status = document.createElement("span");
+  status.className = "file-status";
+  status.textContent = fileChange.changedFile.status.trim();
+
+  const path = document.createElement("span");
+  path.textContent = fileChange.changedFile.path;
+
+  const item = document.createElement("li");
+  item.append(status, path);
+  return item;
 }
 
 function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
   const overview = document.createElement("section");
   overview.className = "changes-overview";
   overview.append(...overviewSections);
+  if (overviewSections.length === 0) {
+    const noChanges = document.createElement("p");
+    noChanges.textContent = "No changes.";
+    overview.append(noChanges);
+  }
   return overview;
 }
 
