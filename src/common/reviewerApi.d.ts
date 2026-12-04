@@ -36,6 +36,8 @@ export type Keymap = Record<KeymapAction, string>;
 export interface Settings {
   theme: Theme;
   diffFontSize: number;
+  diffFontFamily: string;
+  showOnlyMonospaceFonts: boolean;
   showContextLines: boolean;
   openProjectsInNewWindow: boolean;
   recentListSize: number;

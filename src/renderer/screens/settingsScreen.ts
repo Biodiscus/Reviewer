@@ -1,4 +1,7 @@
+import { isMonospacedFont } from "../../common/fontFamily.js";
 import type { ReviewerApi, Theme } from "../../common/reviewerApi";
+import { measureTextWidth } from "../fontMeasurer.js";
+import { listInstalledFontFamilies, showFontOptions } from "../fontSelect.js";
 import { createKeymapEditor } from "../keymapEditor.js";
 import type { Screen, ScreenNavigator } from "../screenNavigator.js";
 import { listenForShortcuts } from "../shortcuts.js";
@@ -18,6 +21,18 @@ export class SettingsScreen implements Screen {
 
     const themeSelect = createThemeSelect(settings.theme);
     const diffFontSizeInput = createNumberInput(settings.diffFontSize, 8, 32);
+    const installedFontFamilies = await listInstalledFontFamilies();
+    const monospacedFontFamilies = installedFontFamilies.filter((fontFamily) =>
+      isMonospacedFont(fontFamily, measureTextWidth),
+    );
+    const diffFontFamilySelect = document.createElement("select");
+    const showOnlyMonospaceFontsInput = createCheckbox(settings.showOnlyMonospaceFonts);
+    const showFontFamilyOptions = () => {
+      const fontFamilies = showOnlyMonospaceFontsInput.checked ? monospacedFontFamilies : installedFontFamilies;
+      showFontOptions(diffFontFamilySelect, fontFamilies, diffFontFamilySelect.value || settings.diffFontFamily);
+    };
+    showFontFamilyOptions();
+    showOnlyMonospaceFontsInput.addEventListener("change", showFontFamilyOptions);
     const showContextLinesInput = createCheckbox(settings.showContextLines);
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
@@ -31,6 +46,8 @@ export class SettingsScreen implements Screen {
     const form = document.createElement("form");
     form.append(
       createField("Theme", themeSelect),
+      createField("Diff font", diffFontFamilySelect),
+      createField("Only show monospace fonts", showOnlyMonospaceFontsInput),
       createField("Diff font size (px)", diffFontSizeInput),
       createField("Show unchanged context lines", showContextLinesInput),
       createField("Open projects in a new window", openProjectsInNewWindowInput),
@@ -47,6 +64,8 @@ export class SettingsScreen implements Screen {
       await reviewerApi.saveSettings({
         theme: themeSelect.value as Theme,
         diffFontSize: diffFontSizeInput.valueAsNumber,
+        diffFontFamily: diffFontFamilySelect.value,
+        showOnlyMonospaceFonts: showOnlyMonospaceFontsInput.checked,
         showContextLines: showContextLinesInput.checked,
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,

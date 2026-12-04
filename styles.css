@@ -50,6 +50,11 @@ body {
   height: 100vh;
 }
 
+h1,
+h2 {
+  font-weight: normal;
+}
+
 .topbar {
   flex: none;
   box-sizing: border-box;

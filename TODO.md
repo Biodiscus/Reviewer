@@ -18,3 +18,9 @@
 - [ ] Review improve layout
 
 - [ ] Don't make everything bold text
+
+
+- [ ] File Pane:
+  - [ ] M is shown when there are edits, ?? when it's an addition, make it better
+
+- [ ] Better settings page

@@ -1,4 +1,5 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
+import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
 import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan } from "../dom.js";
@@ -220,6 +221,7 @@ function createOverviewSection(
 
   const diff = createDiffView(shownLines, path, getCommentControls);
   diff.style.fontSize = `${settings.diffFontSize}px`;
+  diff.style.fontFamily = `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`;
 
   const fileCommentControls = getCommentControls({ path });
 

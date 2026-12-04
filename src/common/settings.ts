@@ -1,3 +1,4 @@
+import { GENERIC_MONOSPACE } from "./fontFamily";
 import { DEFAULT_KEYMAP, validateKeymap } from "./keymap";
 import type { Settings, Theme } from "./reviewerApi";
 
@@ -8,6 +9,8 @@ const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   diffFontSize: 13,
+  diffFontFamily: GENERIC_MONOSPACE,
+  showOnlyMonospaceFonts: true,
   showContextLines: true,
   openProjectsInNewWindow: false,
   recentListSize: 10,
@@ -22,12 +25,20 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.showContextLines !== "boolean") {
     throw new Error(`Invalid showContextLines: ${candidate.showContextLines}`);
   }
+  if (typeof candidate.showOnlyMonospaceFonts !== "boolean") {
+    throw new Error(`Invalid showOnlyMonospaceFonts: ${candidate.showOnlyMonospaceFonts}`);
+  }
   if (typeof candidate.openProjectsInNewWindow !== "boolean") {
     throw new Error(`Invalid openProjectsInNewWindow: ${candidate.openProjectsInNewWindow}`);
+  }
+  if (typeof candidate.diffFontFamily !== "string" || candidate.diffFontFamily.trim() === "") {
+    throw new Error(`Invalid diffFontFamily: ${candidate.diffFontFamily}`);
   }
   return {
     theme: candidate.theme as Theme,
     diffFontSize: readIntegerInRange("diffFontSize", candidate.diffFontSize, DIFF_FONT_SIZE_RANGE),
+    diffFontFamily: candidate.diffFontFamily.trim(),
+    showOnlyMonospaceFonts: candidate.showOnlyMonospaceFonts,
     showContextLines: candidate.showContextLines,
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
