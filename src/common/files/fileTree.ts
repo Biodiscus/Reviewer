@@ -43,5 +43,13 @@ function sortFoldersFirst(nodes: FileTreeNode[]): FileTreeNode[] {
 }
 
 export function listFilePaths(nodes: FileTreeNode[]): string[] {
-  return nodes.flatMap((node) => (node.kind === "folder" ? listFilePaths(node.children) : [node.changedFile.path]));
+  return listChangedFiles(nodes).map((changedFile) => changedFile.path);
+}
+
+export function sortInTreeOrder(changedFiles: ChangedFile[]): ChangedFile[] {
+  return listChangedFiles(buildFileTree(changedFiles));
+}
+
+function listChangedFiles(nodes: FileTreeNode[]): ChangedFile[] {
+  return nodes.flatMap((node) => (node.kind === "folder" ? listChangedFiles(node.children) : [node.changedFile]));
 }

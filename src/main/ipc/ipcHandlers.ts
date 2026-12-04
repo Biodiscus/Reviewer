@@ -2,7 +2,7 @@ import { BrowserWindow, dialog, ipcMain } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDiff } from "../../common/git/diffLines";
-import { buildFileTree } from "../../common/files/fileTree";
+import { buildFileTree, sortInTreeOrder } from "../../common/files/fileTree";
 import type {
   Attachment,
   ChangedFile,
@@ -69,7 +69,8 @@ export function registerIpcHandlers(
   async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
     const project = await findProject(projectPath);
     const repository = await openGitRepository(projectPath);
-    return project.kind === "file" ? repository.listChangedFile(project.path) : repository.listChangedFiles();
+    const changedFiles = project.kind === "file" ? await repository.listChangedFile(project.path) : await repository.listChangedFiles();
+    return sortInTreeOrder(changedFiles);
   }
 
   async function getChangedFileTree(projectPath: unknown): Promise<FileTreeNode[]> {

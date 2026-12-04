@@ -21,4 +21,4 @@
   - [ ] Screenshots!
 
 
-- [] Make sure the ordering in the code pane is the same on the left file explorer pane
+- [x] Make sure the ordering in the code pane is the same on the left file explorer pane

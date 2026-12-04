@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFileTree, listFilePaths } from "../../../src/common/files/fileTree";
+import { buildFileTree, listFilePaths, sortInTreeOrder } from "../../../src/common/files/fileTree";
 
 const readme = { status: " M", path: "README.md" };
 const mainFile = { status: " M", path: "src/main/main.ts" };
@@ -67,4 +67,10 @@ test("the file paths of a tree are listed in the order they are shown", () => {
     "src/renderer/index.ts",
     "README.md",
   ]);
+});
+
+test("changed files are sorted in the order the tree shows them", () => {
+  const result = sortInTreeOrder([readme, mainFile, renderedFile, menuFile]);
+
+  assert.deepEqual(result, [mainFile, menuFile, renderedFile, readme]);
 });

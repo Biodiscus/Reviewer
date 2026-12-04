@@ -3,9 +3,9 @@ import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import { buildClaudeModelArguments } from "../../common/claude/claudeModels";
 import { parseClaudeAuthStatus } from "../../common/claude/claudeAccount";
-import { describeClaudeStep } from "../../common/claude/claudeSteps";
 import { parseReviewReplies } from "../../common/claude/claudeReviewReplies";
 import { parseClaudeUsage } from "../../common/claude/claudeUsage";
+import { ClaudeStreamOutput } from "./claudeStreamOutput";
 import type { ClaudeAccount, ClaudeEffort, ClaudeUsageLimit, ReviewReply } from "../../common/reviewerApi";
 
 const execFileAsync = promisify(execFile);
