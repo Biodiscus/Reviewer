@@ -2,7 +2,10 @@ import type { DiffLine } from "../../common/reviewerApi";
 import type { CommentedLine, CommentTarget } from "../../common/reviewComments.js";
 import { createSpan } from "../dom.js";
 import { COMMENT_ICON_PATH, createIconButton } from "../icon.js";
+import { createHighlightedSpan, findLanguage } from "../syntaxHighlight.js";
 import type { FileCommentControls } from "./fileComment.js";
+
+const DIFF_MARKER_LENGTH = 1;
 
 interface RowRange {
   firstRow: number;
@@ -16,7 +19,8 @@ export function createDiffView(
   path: string,
   getCommentControls: GetCommentControls,
 ): HTMLElement {
-  const rows = diffLines.map(createRow);
+  const language = findLanguage(path);
+  const rows = diffLines.map((diffLine) => createRow(diffLine, language));
   let anchorRow = -1;
   let selection: RowRange | undefined;
 
@@ -102,13 +106,26 @@ function toCommentedLine(diffLines: DiffLine[], range: RowRange): CommentedLine 
   return { kind: "removed", startNumber: firstLine.oldLineNumber!, endNumber: lastLine.oldLineNumber! };
 }
 
-function createRow(diffLine: DiffLine): HTMLElement {
+function createRow(diffLine: DiffLine, language: string | undefined): HTMLElement {
   const oldLineNumber = createSpan("line-number", diffLine.oldLineNumber?.toString() ?? "");
   const newLineNumber = createSpan("line-number", diffLine.newLineNumber?.toString() ?? "");
-  const text = createSpan("line-text", diffLine.text);
+  const text = createLineText(diffLine, language);
 
   const row = document.createElement("div");
   row.className = `diff-line diff-${diffLine.kind}`;
   row.append(oldLineNumber, newLineNumber, text);
   return row;
+}
+
+function createLineText(diffLine: DiffLine, language: string | undefined): HTMLElement {
+  const isCodeLine = diffLine.oldLineNumber !== undefined || diffLine.newLineNumber !== undefined;
+  if (language === undefined || !isCodeLine) {
+    return createSpan("line-text", diffLine.text);
+  }
+
+  const marker = diffLine.text.slice(0, DIFF_MARKER_LENGTH);
+  const code = diffLine.text.slice(DIFF_MARKER_LENGTH);
+  const text = createSpan("line-text", marker);
+  text.append(createHighlightedSpan(code, language));
+  return text;
 }

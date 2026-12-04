@@ -5,7 +5,8 @@
   "main": "dist/main/main.js",
   "scripts": {
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
-    "build": "tsc && tsc -p src/renderer",
+    "build": "tsc && tsc -p src/renderer && npm run copy-highlight",
+    "copy-highlight": "mkdir -p dist/renderer/renderer/vendor && cp node_modules/@highlightjs/cdn-assets/es/highlight.min.js node_modules/@highlightjs/cdn-assets/styles/github.min.css node_modules/@highlightjs/cdn-assets/styles/github-dark.min.css dist/renderer/renderer/vendor/",
     "start": "npm run build && electron ."
   },
   "repository": {
@@ -17,6 +18,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@highlightjs/cdn-assets": "^11.12.0",
     "@types/node": "^26.6.11",
     "electron": "^45.6.1",
     "typescript": "^7.0.2"
