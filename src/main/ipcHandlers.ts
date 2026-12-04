@@ -9,6 +9,7 @@ import type { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
 import { GitRepository } from "./gitRepository";
+import type { ProjectWatchers } from "./projectWatchers";
 import type { ProjectWindows } from "./projectWindows";
 import type { RecentEntriesStore } from "./recentEntriesStore";
 import type { SettingsStore } from "./settingsStore";
@@ -18,6 +19,7 @@ export function registerIpcHandlers(
   applicationMenu: ApplicationMenu,
   settingsStore: SettingsStore,
   projectWindows: ProjectWindows,
+  projectWatchers: ProjectWatchers,
 ): void {
   async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
     const entry = await chooseAndRemember(window, recentEntries, kind);
@@ -27,14 +29,21 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
-  async function openGitRepository(projectPath: unknown): Promise<GitRepository> {
+  async function findProjectDirectory(projectPath: unknown): Promise<string> {
     const entries = await recentEntries.list();
     const project = entries.find((entry) => entry.path === projectPath);
     if (!project) {
-      throw new Error(`Rejected git request for a path that is not a recent entry: ${projectPath}`);
+      throw new Error(`Rejected request for a path that is not a recent entry: ${projectPath}`);
     }
-    const directory = project.kind === "folder" ? project.path : path.dirname(project.path);
-    return new GitRepository(directory);
+    return project.kind === "folder" ? project.path : path.dirname(project.path);
+  }
+
+  async function openGitRepository(projectPath: unknown): Promise<GitRepository> {
+    return new GitRepository(await findProjectDirectory(projectPath));
+  }
+
+  async function watchProject(window: BrowserWindow, projectPath: unknown): Promise<void> {
+    projectWatchers.watch(window, await findProjectDirectory(projectPath));
   }
 
   async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
@@ -93,6 +102,7 @@ export function registerIpcHandlers(
   handle("git:list-changed-files", listChangedFiles);
   handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
+  handleFromWindow("project:watch", watchProject);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);

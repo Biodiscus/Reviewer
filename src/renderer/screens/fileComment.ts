@@ -120,6 +120,8 @@ export function createFileComment(
   const createMessage = (reviewMessage: ReviewMessage, messageIndex: number) => {
     const elapsedTime = describeElapsedTime(reviewMessage.createdAt, new Date());
     const pendingBadge = createSpan("pending-badge", "Pending");
+    const outdatedBadge = createSpan("outdated-badge", "Outdated");
+    outdatedBadge.hidden = !review.isOutdated(target);
 
     const messageHeader = document.createElement("div");
     messageHeader.className = "review-comment-header";
@@ -127,6 +129,7 @@ export function createFileComment(
       createSpan("review-comment-author", MESSAGE_AUTHOR),
       createSpan("review-comment-age", elapsedTime),
       pendingBadge,
+      outdatedBadge,
       createMessageMenu(messageIndex),
     );
 
@@ -172,6 +175,10 @@ export function createFileComment(
     showThread();
     onCommentChanged();
   });
+
+  if (review.getMessages(target).length > 0) {
+    showThread();
+  }
 
   return { commentButton, commentPanel, openEditor, removeThread };
 }

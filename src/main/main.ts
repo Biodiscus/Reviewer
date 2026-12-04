@@ -3,6 +3,7 @@ import path from "node:path";
 import { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
 import { registerIpcHandlers } from "./ipcHandlers";
+import { ProjectWatchers } from "./projectWatchers";
 import { ProjectWindows } from "./projectWindows";
 import { RecentEntriesStore } from "./recentEntriesStore";
 import { SettingsStore } from "./settingsStore";
@@ -17,7 +18,7 @@ app.whenReady().then(async () => {
   const [latestEntry] = await recentEntries.list();
   projectWindows.create(latestEntry);
   await applicationMenu.refresh();
-  registerIpcHandlers(recentEntries, applicationMenu, settingsStore, projectWindows);
+  registerIpcHandlers(recentEntries, applicationMenu, settingsStore, projectWindows, new ProjectWatchers());
 });
 
 app.on("window-all-closed", () => {

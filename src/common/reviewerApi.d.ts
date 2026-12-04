@@ -62,7 +62,9 @@ export interface ReviewerApi {
   saveSettings(settings: Settings): Promise<void>;
   showMenu(label: string, x: number, y: number): Promise<void>;
   setTitleBarColors(colors: TitleBarColors): Promise<void>;
+  watchProject(projectPath: string): Promise<void>;
   onShowSettings(callback: () => void): void;
+  onProjectChanged(callback: () => void): void;
 }
 
 export type IpcChannel =
@@ -76,4 +78,6 @@ export type IpcChannel =
   | "settings:save"
   | "menu:popup"
   | "window:set-title-bar-colors"
-  | "menu:show-settings";
+  | "project:watch"
+  | "menu:show-settings"
+  | "project:changed";

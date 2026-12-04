@@ -16,8 +16,14 @@ const reviewerApi: ReviewerApi = {
   saveSettings: (settings) => invoke("settings:save", settings),
   showMenu: (label, x, y) => invoke("menu:popup", label, x, y),
   setTitleBarColors: (colors) => invoke("window:set-title-bar-colors", colors),
+  watchProject: (projectPath) => invoke("project:watch", projectPath),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
+  },
+  onProjectChanged: (callback) => {
+    // The project screen registers again each time it is shown, and only the latest one may react
+    ipcRenderer.removeAllListeners("project:changed");
+    ipcRenderer.on("project:changed", () => callback());
   },
 };
 

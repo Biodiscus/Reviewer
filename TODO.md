@@ -1,6 +1,6 @@
 # TODO
 
-- [ ] Reload on changes on disk
+- [X] Reload on changes on disk
 - [ ] Review per line
 
 - [ ] Gravatar!
@@ -43,4 +43,4 @@
 
 - [ ] Show all commits that touched the file
 
-- [ ] Scroll to top button at the complete center
+- [X] Scroll to top button at the complete center

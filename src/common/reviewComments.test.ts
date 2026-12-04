@@ -52,8 +52,8 @@ test("all lists every thread with its target", () => {
   review.addMessage(main, "Why?", createdAt);
 
   assert.deepEqual(review.all, [
-    { target: readme, messages: [{ text: "Fix this typo", createdAt }] },
-    { target: main, messages: [{ text: "Why?", createdAt }] },
+    { target: readme, messages: [{ text: "Fix this typo", createdAt }], isOutdated: false },
+    { target: main, messages: [{ text: "Why?", createdAt }], isOutdated: false },
   ]);
 });
 
@@ -147,4 +147,28 @@ test("a target is described by its path and line", () => {
     describeTarget({ path: "README.md", line: { kind: "added", startNumber: 3, endNumber: 5 } }),
     "README.md:3-5",
   );
+});
+
+test("marking a file outdated marks every thread on that file and no others", () => {
+  const review = new ReviewComments();
+  const mainLine = { path: "src/main.ts", line: { kind: "added" as const, startNumber: 3, endNumber: 3 } };
+  review.addMessage(main, "File comment", createdAt);
+  review.addMessage(mainLine, "Line comment", createdAt);
+  review.addMessage(readme, "Typo", createdAt);
+
+  review.markFileOutdated("src/main.ts");
+
+  assert.equal(review.isOutdated(main), true);
+  assert.equal(review.isOutdated(mainLine), true);
+  assert.equal(review.isOutdated(readme), false);
+});
+
+test("a thread stays outdated when it gets a reply", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+  review.markFileOutdated("README.md");
+
+  review.addMessage(readme, "Still a typo", createdAt);
+
+  assert.equal(review.isOutdated(readme), true);
 });

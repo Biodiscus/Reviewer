@@ -2,7 +2,7 @@ import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Set
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
 import { getChangeKind, type ChangeKind } from "../../common/gitStatus.js";
 import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
-import { findCommentedCode } from "../../common/suggestion.js";
+import { findCommentedCode, findLastCommentedRowIndex } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan } from "../dom.js";
 import { createIcon, createIconButton } from "../icon.js";
@@ -36,6 +36,14 @@ interface FileChange {
 
 type CommentControlsByKey = Map<string, FileCommentControls>;
 
+interface FileSection {
+  fileChange: FileChange;
+  element: HTMLElement;
+  commentControlsByKey: CommentControlsByKey;
+}
+
+type SectionsByPath = Map<string, FileSection>;
+
 export class ProjectScreen implements Screen {
   constructor(
     private readonly reviewerApi: ReviewerApi,
@@ -49,14 +57,16 @@ export class ProjectScreen implements Screen {
     const projectView = document.createElement("main");
     const reviewPane = document.createElement("aside");
     reviewPane.className = "review-pane";
-    const commentControlsByKey: CommentControlsByKey = new Map();
+    const sectionsByPath: SectionsByPath = new Map();
+    const findCommentControls = (target: CommentTarget) =>
+      sectionsByPath.get(target.path)!.commentControlsByKey.get(commentKey(target))!;
     const editComment = (target: CommentTarget) => {
-      const commentControls = commentControlsByKey.get(commentKey(target))!;
+      const commentControls = findCommentControls(target);
       commentControls.commentPanel.closest("article")?.classList.remove("collapsed");
       commentControls.commentPanel.scrollIntoView();
       commentControls.openEditor();
     };
-    const removeComment = (target: CommentTarget) => commentControlsByKey.get(commentKey(target))!.removeThread();
+    const removeComment = (target: CommentTarget) => findCommentControls(target).removeThread();
     const discardReview = () => {
       if (window.confirm("Discard the whole review?")) {
         review.all.forEach((thread) => removeComment(thread.target));
@@ -66,18 +76,18 @@ export class ProjectScreen implements Screen {
       projectView.classList.toggle("review-mode", review.count > 0);
       showReviewComments(reviewPane, review, { editComment, removeComment, discardReview });
     };
-    const sectionElements = fileChanges.map((fileChange) =>
-      createOverviewSection(fileChange, settings, review, commentControlsByKey, showReviewMode),
-    );
-    const sectionsByPath = new Map(
-      fileChanges.map((fileChange, index) => [fileChange.changedFile.path, sectionElements[index]]),
-    );
+    const createSection = (fileChange: FileChange) =>
+      createOverviewSection(fileChange, settings, review, showReviewMode);
+    for (const fileChange of fileChanges) {
+      sectionsByPath.set(fileChange.changedFile.path, createSection(fileChange));
+    }
     const fileTree = await this.reviewerApi.getChangedFileTree(this.project.path);
 
     const body = document.createElement("div");
     body.className = "project-body";
     const explorer = createFileExplorer(fileTree, sectionsByPath);
-    body.append(explorer, createSidebarSplitter(body), createChangesOverview(sectionElements), reviewPane);
+    const changesOverview = createChangesOverview(sectionsByPath);
+    body.append(explorer, createSidebarSplitter(body), changesOverview, reviewPane);
 
     const sidebarToggle = createIconButton("panelLeft", "Show or hide the file list");
     sidebarToggle.addEventListener("click", () => body.classList.toggle("sidebar-collapsed"));
@@ -95,6 +105,38 @@ export class ProjectScreen implements Screen {
         ["previousFile", () => selectAdjacentFile(explorer, -1)],
       ]),
     );
+
+    const refreshFileChanges = async () => {
+      const latestFileChanges = await this.loadFileChanges();
+      const latestFileTree = await this.reviewerApi.getChangedFileTree(this.project.path);
+      const latestPaths = new Set(latestFileChanges.map((fileChange) => fileChange.changedFile.path));
+      review.all
+        .filter((thread) => !latestPaths.has(thread.target.path))
+        .forEach((thread) => review.removeThread(thread.target));
+
+      const previousSections = new Map(sectionsByPath);
+      sectionsByPath.clear();
+      for (const fileChange of latestFileChanges) {
+        const path = fileChange.changedFile.path;
+        const previousSection = previousSections.get(path);
+        if (previousSection && hasSameDiff(previousSection.fileChange, fileChange)) {
+          sectionsByPath.set(path, previousSection);
+          continue;
+        }
+        review.markFileOutdated(path);
+        sectionsByPath.set(path, createSection(fileChange));
+      }
+      showSections(changesOverview, sectionsByPath);
+      showFileTree(explorer, latestFileTree, sectionsByPath);
+      showReviewMode();
+    };
+    let pendingRefresh = Promise.resolve();
+    await this.reviewerApi.watchProject(this.project.path);
+    this.reviewerApi.onProjectChanged(() => {
+      pendingRefresh = pendingRefresh
+        .then(refreshFileChanges)
+        .catch((error) => console.error("Refreshing the changed files failed", error));
+    });
     return projectView;
   }
 
@@ -112,18 +154,29 @@ export class ProjectScreen implements Screen {
   }
 }
 
-function createFileExplorer(fileTree: FileTreeNode[], sectionsByPath: Map<string, HTMLElement>): HTMLElement {
+function hasSameDiff(first: FileChange, second: FileChange): boolean {
+  return JSON.stringify(first.diffLines) === JSON.stringify(second.diffLines);
+}
+
+function createFileExplorer(fileTree: FileTreeNode[], sectionsByPath: SectionsByPath): HTMLElement {
   const explorer = document.createElement("nav");
   explorer.className = "file-explorer";
+  showFileTree(explorer, fileTree, sectionsByPath);
+  return explorer;
+}
+
+function showFileTree(explorer: HTMLElement, fileTree: FileTreeNode[], sectionsByPath: SectionsByPath): void {
+  const selectedPath = explorer.querySelector<HTMLElement>("li.selected")?.title;
 
   function selectFile(fileItem: HTMLElement, changedFile: ChangedFile): void {
     explorer.querySelector("li.selected")?.classList.remove("selected");
     fileItem.classList.add("selected");
-    sectionsByPath.get(changedFile.path)?.scrollIntoView();
+    sectionsByPath.get(changedFile.path)?.element.scrollIntoView();
   }
 
-  explorer.append(createTreeList(fileTree, selectFile));
-  return explorer;
+  explorer.replaceChildren(createTreeList(fileTree, selectFile));
+  const fileItems = [...explorer.querySelectorAll<HTMLElement>("li.file")];
+  fileItems.find((fileItem) => fileItem.title === selectedPath)?.classList.add("selected");
 }
 
 function selectAdjacentFile(explorer: HTMLElement, offset: number): void {
@@ -179,18 +232,23 @@ function createFileItem(file: FileNode, selectFile: SelectFile): HTMLElement {
   return item;
 }
 
-function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
+function createChangesOverview(sectionsByPath: SectionsByPath): HTMLElement {
   const overview = document.createElement("section");
   overview.className = "changes-overview";
-  overview.append(...overviewSections);
-  if (overviewSections.length === 0) {
+  showSections(overview, sectionsByPath);
+  return overview;
+}
+
+function showSections(overview: HTMLElement, sectionsByPath: SectionsByPath): void {
+  const sectionElements = [...sectionsByPath.values()].map((section) => section.element);
+  overview.replaceChildren(...sectionElements);
+  if (sectionElements.length === 0) {
     const noChanges = document.createElement("p");
     noChanges.className = "empty-state";
     noChanges.textContent = "No changes.";
     overview.append(noChanges);
   }
   overview.append(createScrollToTopButton(overview));
-  return overview;
 }
 
 function createScrollToTopButton(scrollContainer: HTMLElement): HTMLButtonElement {
@@ -246,15 +304,15 @@ function createOverviewSection(
   fileChange: FileChange,
   settings: Settings,
   review: ReviewComments,
-  commentControlsByKey: CommentControlsByKey,
   onCommentChanged: () => void,
-): HTMLElement {
+): FileSection {
   const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
   const shownLines = settings.showContextLines
     ? contentLines
     : contentLines.filter((diffLine) => diffLine.kind !== "context");
 
   const path = fileChange.changedFile.path;
+  const commentControlsByKey: CommentControlsByKey = new Map();
   const getCommentControls = (target: CommentTarget) => {
     const key = commentKey(target);
     if (!commentControlsByKey.has(key)) {
@@ -278,7 +336,16 @@ function createOverviewSection(
     fileCommentControls.commentPanel,
     diff,
   );
-  return section;
+  const rows = [...diff.children];
+  for (const { target } of review.all) {
+    if (target.path !== path || !target.line) {
+      continue;
+    }
+    const rowIndex = findLastCommentedRowIndex(shownLines, target.line);
+    const anchor = rowIndex >= 0 ? rows[rowIndex] : fileCommentControls.commentPanel;
+    anchor.after(getCommentControls(target).commentPanel);
+  }
+  return { fileChange, element: section, commentControlsByKey };
 }
 
 function createOverviewHeader(

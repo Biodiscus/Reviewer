@@ -17,6 +17,7 @@ export interface ReviewMessage {
 export interface ReviewThread {
   target: CommentTarget;
   messages: ReviewMessage[];
+  isOutdated: boolean;
 }
 
 export function commentKey(target: CommentTarget): string {
@@ -84,7 +85,19 @@ export class ReviewComments {
     this.threadsByKey.delete(commentKey(target));
   }
 
+  isOutdated(target: CommentTarget): boolean {
+    return this.threadsByKey.get(commentKey(target))?.isOutdated ?? false;
+  }
+
+  markFileOutdated(path: string): void {
+    for (const thread of this.threadsByKey.values()) {
+      if (thread.target.path === path) {
+        thread.isOutdated = true;
+      }
+    }
+  }
+
   private setMessages(target: CommentTarget, messages: ReviewMessage[]): void {
-    this.threadsByKey.set(commentKey(target), { target, messages });
+    this.threadsByKey.set(commentKey(target), { target, messages, isOutdated: this.isOutdated(target) });
   }
 }

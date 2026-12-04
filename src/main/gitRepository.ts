@@ -38,7 +38,8 @@ export class GitRepository {
   }
 
   private async runGit(workingDirectory: string, args: string[]): Promise<string> {
-    const { stdout } = await execFileAsync("git", args, { cwd: workingDirectory });
+    // Without this git rewrites .git/index while reading, which the project watcher would see as a change
+    const { stdout } = await execFileAsync("git", ["--no-optional-locks", ...args], { cwd: workingDirectory });
     return stdout;
   }
 }
