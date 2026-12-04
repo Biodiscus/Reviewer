@@ -44,9 +44,14 @@ export class ProjectScreen implements Screen {
       commentControls.openEditor();
     };
     const removeComment = (target: CommentTarget) => commentControlsByKey.get(commentKey(target))!.removeThread();
+    const discardReview = () => {
+      if (window.confirm("Discard the whole review?")) {
+        review.all.forEach((thread) => removeComment(thread.target));
+      }
+    };
     const showReviewMode = () => {
       projectView.classList.toggle("review-mode", review.count > 0);
-      showReviewComments(reviewPane, review, editComment, removeComment);
+      showReviewComments(reviewPane, review, { editComment, removeComment, discardReview });
     };
     const sectionElements = fileChanges.map((fileChange) =>
       createOverviewSection(fileChange, settings, review, commentControlsByKey, showReviewMode),
@@ -164,27 +169,33 @@ function createChangesOverview(overviewSections: HTMLElement[]): HTMLElement {
   return overview;
 }
 
-function showReviewComments(
-  reviewPane: HTMLElement,
-  review: ReviewComments,
-  editComment: CommentAction,
-  removeComment: CommentAction,
-): void {
+interface ReviewActions {
+  editComment: CommentAction;
+  removeComment: CommentAction;
+  discardReview: () => void;
+}
+
+function showReviewComments(reviewPane: HTMLElement, review: ReviewComments, actions: ReviewActions): void {
   const heading = document.createElement("h2");
   heading.textContent = `${review.count} comment(s)`;
 
+  const discardButton = createIconButton("trash2", "Discard review");
+  discardButton.addEventListener("click", actions.discardReview);
   const submitButton = createIconButton("send", "Submit review");
+
+  const reviewButtons = document.createElement("div");
+  reviewButtons.append(discardButton, submitButton);
 
   const header = document.createElement("div");
   header.className = "review-pane-header";
-  header.append(heading, submitButton);
+  header.append(heading, reviewButtons);
 
   const commentItems = review.all.map((comment) => {
     const path = createSpan("review-pane-path", describeTarget(comment.target));
     const editButton = createIconButton("pencil", "Reply to this thread");
-    editButton.addEventListener("click", () => editComment(comment.target));
+    editButton.addEventListener("click", () => actions.editComment(comment.target));
     const removeButton = createIconButton("trash2", "Remove this thread");
-    removeButton.addEventListener("click", () => removeComment(comment.target));
+    removeButton.addEventListener("click", () => actions.removeComment(comment.target));
 
     const commentHeader = document.createElement("div");
     commentHeader.className = "review-pane-comment-header";

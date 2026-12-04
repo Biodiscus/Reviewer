@@ -9,14 +9,14 @@
 
 - [*] Review mode: show menu section on the right of the screen and it shows all the comments
 
-- [ ] More and better colors
-  - [ ] Create a color schema (material design?)
-  - [ ] Create default buttons (with a background for example)
-  - [ ] Use something like shadcn? Or define or own complete theme that every component and thing should abide by.
+- [X] More and better colors
+  - [X] Create a color schema (material design?)
+  - [X] Create default buttons (with a background for example)
+  - [X] Use something like shadcn? Or define or own complete theme that every component and thing should abide by.
 
 - [X] Code section code highlighting!
 
-- [ ] Review improve layout
+- [X] Review improve layout
   - [x] When doing a suggestion markdown, in the review show the old and the new.
   - [x] When pressing the add suggestions also prefill it with the current selected line
   - [x] When doing it on a section, prefill the whole section
