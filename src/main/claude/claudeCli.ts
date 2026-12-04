@@ -6,7 +6,7 @@ import { parseClaudeAuthStatus } from "../../common/claude/claudeAccount";
 import { parseReviewReplies } from "../../common/claude/claudeReviewReplies";
 import { parseClaudeUsage } from "../../common/claude/claudeUsage";
 import { ClaudeStreamOutput } from "./claudeStreamOutput";
-import type { ClaudeAccount, ClaudeEffort, ClaudeUsageLimit, ReviewReply } from "../../common/reviewerApi";
+import type { ClaudeAccount, ClaudeEffort, ClaudeStep, ClaudeUsageLimit, ReviewReply } from "../../common/reviewerApi";
 
 const execFileAsync = promisify(execFile);
 
@@ -65,7 +65,7 @@ export class ClaudeCli {
     reviewPrompt: string,
     model: string,
     effort: ClaudeEffort,
-    onStep: (step: string) => void,
+    onStep: (step: ClaudeStep) => void,
   ): Promise<ReviewReply[]> {
     // "--continue" resumes the latest session in the project, which is the one that wrote the code under review
     const args = [

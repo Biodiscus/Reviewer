@@ -1,5 +1,6 @@
 import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
 import { h, useRef } from "../vendor/preact.js";
+import { UI_SCALE_STEP_PERCENT } from "../../common/settings/uiScale.js";
 import { listenForShortcuts } from "../shortcuts.js";
 import type { Screen } from "../screenNavigator.js";
 import { IconButton } from "../ui/iconButton.js";
@@ -31,6 +32,14 @@ export class ProjectScreen implements Screen {
       new Map([
         ["nextFile", () => model.selectAdjacentFile(1)],
         ["previousFile", () => model.selectAdjacentFile(-1)],
+        ["undo", () => document.execCommand("undo")],
+        ["redo", () => document.execCommand("redo")],
+        ["sendReview", () => model.submitReview()],
+        ["applySuggestion", () => model.applyFirstSuggestion()],
+        ["rejectSuggestion", () => model.rejectFirstSuggestion()],
+        ["zoomIn", () => model.changeUiScale(UI_SCALE_STEP_PERCENT)],
+        ["zoomOut", () => model.changeUiScale(-UI_SCALE_STEP_PERCENT)],
+        ["resetZoom", () => model.resetUiScale()],
       ]),
     );
     this.reviewerApi.onSettingsChanged(() => {

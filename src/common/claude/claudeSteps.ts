@@ -1,34 +1,68 @@
+import type { ClaudeStep, ClaudeStepKind } from "../reviewerApi";
+
 const STRUCTURED_OUTPUT_TOOL = "StructuredOutput";
 const TOOL_DETAIL_KEYS = ["description", "file_path", "pattern", "command", "path"];
+const MAX_TOOL_RESULT_CHARACTERS = 1000;
+const STEP_MESSAGE_TYPES = ["assistant", "user"];
+
+interface ResultPart {
+  text?: string;
+}
 
 interface MessageBlock {
   type: string;
   text?: string;
+  thinking?: string;
   name?: string;
   input?: Record<string, unknown>;
+  content?: string | ResultPart[];
 }
 
-export function describeClaudeStep(streamLine: string): string | undefined {
+export function describeClaudeSteps(streamLine: string): ClaudeStep[] {
   const message = JSON.parse(streamLine);
-  if (message.type !== "assistant") {
-    return undefined;
+  if (!STEP_MESSAGE_TYPES.includes(message.type)) {
+    return [];
   }
   const blocks: MessageBlock[] = message.message.content;
-  const descriptions = blocks.map(describeBlock).filter((description) => description !== undefined);
-  return descriptions.at(-1);
+  return blocks.map(describeBlock).filter((step) => step !== undefined);
 }
 
-function describeBlock(block: MessageBlock): string | undefined {
-  if (block.type === "text") {
-    return block.text?.trim() || undefined;
+function describeBlock(block: MessageBlock): ClaudeStep | undefined {
+  switch (block.type) {
+    case "text":
+      return createStep("text", block.text);
+    case "thinking":
+      return createStep("thinking", block.thinking);
+    case "tool_use":
+      return block.name === STRUCTURED_OUTPUT_TOOL ? undefined : createStep("tool", describeToolCall(block));
+    case "tool_result":
+      return createStep("toolResult", truncate(readToolResultText(block.content ?? "")));
+    default:
+      return undefined;
   }
-  if (block.type === "tool_use" && block.name !== STRUCTURED_OUTPUT_TOOL) {
-    return `${block.name} ${findToolDetail(block.input ?? {})}`.trim();
-  }
-  return undefined;
+}
+
+function createStep(kind: ClaudeStepKind, text: string | undefined): ClaudeStep | undefined {
+  const trimmedText = text?.trim();
+  return trimmedText ? { kind, text: trimmedText } : undefined;
+}
+
+function describeToolCall(block: MessageBlock): string {
+  return `${block.name} ${findToolDetail(block.input ?? {})}`;
 }
 
 function findToolDetail(input: Record<string, unknown>): string {
   const detailKey = TOOL_DETAIL_KEYS.find((key) => typeof input[key] === "string");
   return detailKey ? (input[detailKey] as string) : "";
+}
+
+function readToolResultText(content: string | ResultPart[]): string {
+  if (typeof content === "string") {
+    return content;
+  }
+  return content.map((part) => part.text ?? "").join("\n");
+}
+
+function truncate(text: string): string {
+  return text.length > MAX_TOOL_RESULT_CHARACTERS ? `${text.slice(0, MAX_TOOL_RESULT_CHARACTERS)}…` : text;
 }

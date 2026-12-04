@@ -8,7 +8,9 @@ export class SettingsStore {
 
   async get(): Promise<Settings> {
     try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(await readFile(this.filePath, "utf8")) };
+      const savedSettings = JSON.parse(await readFile(this.filePath, "utf8"));
+      const keymap = { ...DEFAULT_SETTINGS.keymap, ...savedSettings.keymap };
+      return { ...DEFAULT_SETTINGS, ...savedSettings, keymap };
     } catch (error) {
       const isFirstRun = (error as NodeJS.ErrnoException).code === "ENOENT";
       if (isFirstRun) {

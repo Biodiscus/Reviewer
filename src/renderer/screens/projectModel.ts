@@ -1,4 +1,4 @@
-import type { Attachment, ChangedFile, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
+import type { Attachment, ChangedFile, ClaudeStep, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { listFilePaths } from "../../common/files/fileTree.js";
 import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
 import {
@@ -7,8 +7,9 @@ import {
   type CommentedLine,
   type CommentTarget,
 } from "../../common/review/reviewComments.js";
-import { findCommentedCode } from "../../common/review/suggestion.js";
+import { findCommentedCode, listOpenSuggestions } from "../../common/review/suggestion.js";
 import { buildGravatarUrl } from "../../common/settings/gravatar.js";
+import { clampUiScalePercent, DEFAULT_UI_SCALE_PERCENT } from "../../common/settings/uiScale.js";
 import { FileHistory } from "./fileHistory.js";
 import { ObservableReview } from "../review/observableReview.js";
 import type { SuggestionActions } from "../review/suggestionButtons.js";
@@ -32,7 +33,7 @@ export interface CommentDraft {
   isRejectingSuggestion: boolean;
 }
 
-export type ClaudeStatus = { kind: "waiting"; steps: string[] } | { kind: "failed"; message: string };
+export type ClaudeStatus = { kind: "waiting" } | { kind: "failed"; message: string };
 
 export type RevealRequest = { kind: "file"; path: string } | { kind: "thread"; target: CommentTarget };
 
@@ -59,6 +60,7 @@ export class ProjectModel {
   readonly collapsedPaths = signal<ReadonlySet<string>>(new Set());
   readonly collapsedThreadKeys = signal<ReadonlySet<string>>(new Set());
   readonly claudeStatus = signal<ClaudeStatus | undefined>(undefined);
+  readonly claudeSteps = signal<ClaudeStep[]>([]);
   readonly revealRequest = signal<RevealRequest | undefined>(undefined);
   readonly suggestionActions: SuggestionActions = {
     apply: (target, suggestion) => this.applySuggestion(target, suggestion),
@@ -294,6 +296,33 @@ export class ProjectModel {
     }
   }
 
+  async applyFirstSuggestion(): Promise<void> {
+    const canBeApplied = ({ target }: { target: CommentTarget }) => target.line?.kind === "added";
+    const openSuggestion = listOpenSuggestions(this.review.comments.all).find(canBeApplied);
+    if (openSuggestion) {
+      await this.applySuggestion(openSuggestion.target, openSuggestion.suggestion);
+    }
+  }
+
+  rejectFirstSuggestion(): void {
+    const [openSuggestion] = listOpenSuggestions(this.review.comments.all);
+    if (openSuggestion) {
+      this.rejectSuggestion(openSuggestion.target);
+    }
+  }
+
+  changeUiScale(stepPercent: number): Promise<void> {
+    return this.saveUiScale(this.settings.value.uiScalePercent + stepPercent);
+  }
+
+  resetUiScale(): Promise<void> {
+    return this.saveUiScale(DEFAULT_UI_SCALE_PERCENT);
+  }
+
+  private saveUiScale(percent: number): Promise<void> {
+    return this.reviewerApi.saveSettings({ ...this.settings.value, uiScalePercent: clampUiScalePercent(percent) });
+  }
+
   async submitReview(): Promise<void> {
     if (this.claudeStatus.value?.kind === "waiting") {
       return;
@@ -304,7 +333,8 @@ export class ProjectModel {
     if (askedThreads.length === 0) {
       return;
     }
-    this.claudeStatus.value = { kind: "waiting", steps: [] };
+    this.claudeStatus.value = { kind: "waiting" };
+    this.claudeSteps.value = [];
     try {
       const replies = await this.reviewerApi.submitReview(this.projectPath, buildReviewPrompt(askedThreads));
       const repliedTargets = this.review.change((review) => review.addClaudeReplies(askedThreads, replies, new Date()));
@@ -315,11 +345,8 @@ export class ProjectModel {
     }
   }
 
-  addClaudeStep(step: string): void {
-    const status = this.claudeStatus.value;
-    if (status?.kind === "waiting") {
-      this.claudeStatus.value = { kind: "waiting", steps: [...status.steps, step] };
-    }
+  addClaudeStep(step: ClaudeStep): void {
+    this.claudeSteps.value = [...this.claudeSteps.value, step];
   }
 
   requestRefresh(): void {

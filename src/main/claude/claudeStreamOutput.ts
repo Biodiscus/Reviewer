@@ -1,11 +1,12 @@
-import { describeClaudeStep } from "../../common/claude/claudeSteps";
+import { describeClaudeSteps } from "../../common/claude/claudeSteps";
+import type { ClaudeStep } from "../../common/reviewerApi";
 
 const RESULT_MESSAGE_TYPE = "result";
 
 export class ClaudeStreamOutput {
   private latestResultLine: string | undefined;
 
-  constructor(private readonly onStep: (step: string) => void) {}
+  constructor(private readonly onStep: (step: ClaudeStep) => void) {}
 
   get resultLine(): string {
     if (this.latestResultLine === undefined) {
@@ -19,9 +20,6 @@ export class ClaudeStreamOutput {
       this.latestResultLine = line;
       return;
     }
-    const step = describeClaudeStep(line);
-    if (step !== undefined) {
-      this.onStep(step);
-    }
+    describeClaudeSteps(line).forEach(this.onStep);
   }
 }

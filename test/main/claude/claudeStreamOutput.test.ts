@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { ClaudeStep } from "../../../src/common/reviewerApi";
 import { ClaudeStreamOutput } from "../../../src/main/claude/claudeStreamOutput";
 
 const toolLine = JSON.stringify({
@@ -9,16 +10,16 @@ const toolLine = JSON.stringify({
 const resultLine = JSON.stringify({ type: "result", structured_output: { replies: [] } });
 
 test("a step line is reported as a step", () => {
-  const steps: string[] = [];
+  const steps: ClaudeStep[] = [];
   const output = new ClaudeStreamOutput((step) => steps.push(step));
 
   output.addLine(toolLine);
 
-  assert.deepEqual(steps, ["Read src/main.ts"]);
+  assert.deepEqual(steps, [{ kind: "tool", text: "Read src/main.ts" }]);
 });
 
 test("the result line is kept and not reported as a step", () => {
-  const steps: string[] = [];
+  const steps: ClaudeStep[] = [];
   const output = new ClaudeStreamOutput((step) => steps.push(step));
 
   output.addLine(resultLine);

@@ -39,7 +39,15 @@ export type KeymapAction =
   | "showSettings"
   | "nextFile"
   | "previousFile"
-  | "closeSettings";
+  | "closeSettings"
+  | "undo"
+  | "redo"
+  | "sendReview"
+  | "applySuggestion"
+  | "rejectSuggestion"
+  | "zoomIn"
+  | "zoomOut"
+  | "resetZoom";
 
 export type Keymap = Record<KeymapAction, string>;
 
@@ -89,6 +97,13 @@ export interface ReviewReply {
   text: string;
 }
 
+export type ClaudeStepKind = "text" | "thinking" | "tool" | "toolResult";
+
+export interface ClaudeStep {
+  kind: ClaudeStepKind;
+  text: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
@@ -115,7 +130,7 @@ export interface ReviewerApi {
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
   onSettingsChanged(callback: () => void): void;
-  onClaudeStep(callback: (step: string) => void): void;
+  onClaudeStep(callback: (step: ClaudeStep) => void): void;
 }
 
 export type IpcChannel =

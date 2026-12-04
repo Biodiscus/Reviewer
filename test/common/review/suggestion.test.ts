@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DiffLine } from "../../../src/common/reviewerApi";
-import type { ReviewMessage } from "../../../src/common/review/reviewComments";
+import type { CommentTarget, ReviewMessage } from "../../../src/common/review/reviewComments";
 import {
   applySuggestionToText,
   diffSuggestion,
   findCommentedCode,
   findLastCommentedRowIndex,
   findOpenSuggestion,
+  listOpenSuggestions,
   findSuggestion,
   validateSuggestionRequest,
   type SuggestionRequest,
@@ -169,4 +170,18 @@ test("an accepted or rejected suggestion is no longer open", () => {
 
   assert.equal(findOpenSuggestion([accepted]), undefined);
   assert.equal(findOpenSuggestion([rejected]), undefined);
+});
+
+test("lists only the threads that have an open suggestion", () => {
+  const withSuggestion = messageWithText("```suggestion\nnew\n```");
+  const withoutSuggestion = messageWithText("no change needed");
+  const firstTarget: CommentTarget = { path: "a.ts" };
+  const secondTarget: CommentTarget = { path: "b.ts" };
+
+  const openSuggestions = listOpenSuggestions([
+    { target: firstTarget, messages: [withoutSuggestion], isOutdated: false },
+    { target: secondTarget, messages: [withSuggestion], isOutdated: false },
+  ]);
+
+  assert.deepEqual(openSuggestions, [{ target: secondTarget, suggestion: "new" }]);
 });

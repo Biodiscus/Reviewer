@@ -1,11 +1,11 @@
 import { CLAUDE_EFFORTS, CLAUDE_MODEL_OPTIONS, DEFAULT_CLAUDE_MODEL } from "../claude/claudeModels";
 import { GENERIC_MONOSPACE } from "./fontFamily";
 import { DEFAULT_KEYMAP, validateKeymap } from "./keymap";
+import { DEFAULT_UI_SCALE_PERCENT, UI_SCALE_PERCENT_RANGE } from "./uiScale";
 import type { Accent, ClaudeEffort, Settings, Theme } from "../reviewerApi";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 const ACCENTS: Accent[] = ["green", "blue", "purple", "orange"];
-const UI_SCALE_PERCENT_RANGE = { min: 50, max: 200 };
 const DIFF_FONT_SIZE_RANGE = { min: 8, max: 32 };
 const TAB_SIZE_RANGE = { min: 1, max: 16 };
 const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
@@ -14,7 +14,7 @@ const EMAIL_PATTERN = /^\S+@\S+$/;
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "green",
-  uiScalePercent: 100,
+  uiScalePercent: DEFAULT_UI_SCALE_PERCENT,
   diffFontSize: 13,
   tabSize: 4,
   diffFontFamily: GENERIC_MONOSPACE,

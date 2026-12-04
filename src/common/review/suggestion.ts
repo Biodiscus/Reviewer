@@ -1,4 +1,4 @@
-import { getThreadStatus, type CommentedLine, type ReviewMessage } from "./reviewComments.js";
+import { getThreadStatus, type CommentedLine, type CommentTarget, type ReviewMessage, type ReviewThread } from "./reviewComments.js";
 import type { DiffLine } from "../reviewerApi";
 
 const DIFF_MARKER_LENGTH = 1;
@@ -6,6 +6,11 @@ const DIFF_MARKER_LENGTH = 1;
 export interface SuggestionLine {
   kind: "removed" | "added";
   text: string;
+}
+
+export interface OpenSuggestion {
+  target: CommentTarget;
+  suggestion: string;
 }
 
 export function findCommentedCode(diffLines: DiffLine[], commentedLine: CommentedLine): string[] {
@@ -58,6 +63,13 @@ export function findSuggestion(messages: ReviewMessage[]): string | undefined {
 export function findOpenSuggestion(messages: ReviewMessage[]): string | undefined {
   const isWaitingForDecision = getThreadStatus(messages) === "answered";
   return isWaitingForDecision ? findSuggestion([messages.at(-1)!]) : undefined;
+}
+
+export function listOpenSuggestions(threads: ReviewThread[]): OpenSuggestion[] {
+  return threads.flatMap(({ target, messages }) => {
+    const suggestion = findOpenSuggestion(messages);
+    return suggestion === undefined ? [] : [{ target, suggestion }];
+  });
 }
 
 export function validateSuggestionRequest(candidate: unknown): SuggestionRequest {

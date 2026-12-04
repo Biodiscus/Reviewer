@@ -5,14 +5,16 @@ import {
   type ReviewThread,
 } from "../../common/review/reviewComments.js";
 import { findOpenSuggestion } from "../../common/review/suggestion.js";
-import { h, Fragment, useRef } from "../vendor/preact.js";
+import { h, Fragment, useRef, type RefObject } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
 import { IconButton } from "../ui/iconButton.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
+import type { ClaudeStep } from "../../common/reviewerApi";
 import type { ClaudeStatus, ProjectModel } from "./projectModel.js";
 
 export function ReviewPane({ model }: { model: ProjectModel }) {
   const threads = model.review.comments.all;
+  const stepsDialogRef = useRef<HTMLDialogElement>(null);
   return (
     <aside class="review-pane">
       <div class="review-pane-header">
@@ -28,8 +30,13 @@ export function ReviewPane({ model }: { model: ProjectModel }) {
         ))}
       </ul>
       <section class="claude-status">
-        <ClaudeStatusMessage status={model.claudeStatus.value} />
+        <ClaudeStatusMessage
+          status={model.claudeStatus.value}
+          steps={model.claudeSteps.value}
+          onShowSteps={() => stepsDialogRef.current?.showModal()}
+        />
       </section>
+      <ClaudeStepsDialog dialogRef={stepsDialogRef} steps={model.claudeSteps.value} />
     </aside>
   );
 }
@@ -72,9 +79,17 @@ function createThreadMenuItems(model: ProjectModel, thread: ReviewThread): Conte
   ];
 }
 
-function ClaudeStatusMessage({ status }: { status: ClaudeStatus | undefined }) {
+function ClaudeStatusMessage({
+  status,
+  steps,
+  onShowSteps,
+}: {
+  status: ClaudeStatus | undefined;
+  steps: ClaudeStep[];
+  onShowSteps: () => void;
+}) {
   if (status?.kind === "waiting") {
-    return <ClaudeProgress steps={status.steps} />;
+    return <ClaudeProgress steps={steps} onShowSteps={onShowSteps} />;
   }
   if (status?.kind === "failed") {
     return <p class="claude-status-error">{status.message}</p>;
@@ -82,25 +97,31 @@ function ClaudeStatusMessage({ status }: { status: ClaudeStatus | undefined }) {
   return null;
 }
 
-function ClaudeProgress({ steps }: { steps: string[] }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const lastStep = steps.at(-1) ?? "Claude is reading your review…";
+function ClaudeProgress({ steps, onShowSteps }: { steps: ClaudeStep[]; onShowSteps: () => void }) {
+  const lastReadableStep = steps.filter((step) => step.kind === "text" || step.kind === "tool").at(-1);
   return (
     <>
       <span class="spinner" role="presentation" />
-      <span class="claude-last-step">{lastStep}</span>
-      <IconButton name="maximize2" label="Show all steps" onClick={() => dialogRef.current?.showModal()} />
-      <dialog ref={dialogRef} class="claude-steps">
-        <header>
-          <h1>Claude is working</h1>
-          <IconButton name="x" label="Close" onClick={() => dialogRef.current?.close()} />
-        </header>
-        <ol>
-          {[...steps].reverse().map((step, index) => (
-            <li key={steps.length - index}>{step}</li>
-          ))}
-        </ol>
-      </dialog>
+      <span class="claude-last-step">{lastReadableStep?.text ?? "Claude is reading your review…"}</span>
+      <IconButton name="maximize2" label="Show all steps" onClick={onShowSteps} />
     </>
+  );
+}
+
+function ClaudeStepsDialog({ dialogRef, steps }: { dialogRef: RefObject<HTMLDialogElement | null>; steps: ClaudeStep[] }) {
+  return (
+    <dialog ref={dialogRef} class="claude-steps">
+      <header>
+        <h1>Claude's steps</h1>
+        <IconButton name="x" label="Close" onClick={() => dialogRef.current?.close()} />
+      </header>
+      <ol>
+        {[...steps].reverse().map((step, index) => (
+          <li key={steps.length - index} class={`claude-step-${step.kind}`}>
+            {step.text}
+          </li>
+        ))}
+      </ol>
+    </dialog>
   );
 }

@@ -6,6 +6,7 @@ import { buildFileTree, sortInTreeOrder } from "../../common/files/fileTree";
 import type {
   Attachment,
   ChangedFile,
+  ClaudeStep,
   DiffLine,
   FileCommit,
   FileTreeNode,
@@ -146,7 +147,7 @@ export function registerIpcHandlers(
     }
     const { claudeModel, claudeEffort } = await settingsStore.get();
     const projectDirectory = await findProjectDirectory(projectPath);
-    const sendStep = (step: string) => window.webContents.send("claude:step" satisfies IpcChannel, step);
+    const sendStep = (step: ClaudeStep) => window.webContents.send("claude:step" satisfies IpcChannel, step);
     return claudeCli.replyToReview(projectDirectory, prompt, claudeModel, claudeEffort, sendStep);
   }
 

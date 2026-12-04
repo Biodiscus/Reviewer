@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_KEYMAP, type KeyInput, toAccelerator, validateKeymap } from "../../../src/common/settings/keymap";
+import { DEFAULT_KEYMAP, describeAccelerator, type KeyInput, toAccelerator, validateKeymap } from "../../../src/common/settings/keymap";
 
 const keyInput = (overrides: Partial<KeyInput>): KeyInput => ({
   key: "",
@@ -64,3 +64,11 @@ for (const [description, override] of invalidKeymaps) {
     assert.throws(() => validateKeymap({ ...DEFAULT_KEYMAP, ...override }));
   });
 }
+
+test("the shared modifier is shown as Control away from macOS", () => {
+  assert.equal(describeAccelerator("CommandOrControl+Shift+O", false), "Control+Shift+O");
+});
+
+test("the shared modifier is shown as Command on macOS", () => {
+  assert.equal(describeAccelerator("CommandOrControl+Shift+O", true), "Command+Shift+O");
+});

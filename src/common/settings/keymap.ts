@@ -16,6 +16,14 @@ export const DEFAULT_KEYMAP: Keymap = {
   nextFile: "Alt+Down",
   previousFile: "Alt+Up",
   closeSettings: "Esc",
+  undo: "CommandOrControl+Z",
+  redo: "CommandOrControl+Shift+Z",
+  sendReview: "CommandOrControl+Return",
+  applySuggestion: "CommandOrControl+Shift+A",
+  rejectSuggestion: "CommandOrControl+Shift+X",
+  zoomIn: "CommandOrControl+=",
+  zoomOut: "CommandOrControl+-",
+  resetZoom: "CommandOrControl+0",
 };
 
 export const KEYMAP_ACTIONS = Object.keys(DEFAULT_KEYMAP) as KeymapAction[];
@@ -64,6 +72,10 @@ export function toAccelerator(input: KeyInput): string | undefined {
     modifiers.push("Shift");
   }
   return [...modifiers, keyName].join("+");
+}
+
+export function describeAccelerator(accelerator: string, isMac: boolean): string {
+  return accelerator.replace("CommandOrControl", isMac ? "Command" : "Control");
 }
 
 export function validateKeymap(value: unknown): Keymap {

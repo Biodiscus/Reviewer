@@ -1,6 +1,12 @@
-import { DEFAULT_KEYMAP, KEYMAP_ACTIONS, toAccelerator } from "../../common/settings/keymap.js";
+import { DEFAULT_KEYMAP, describeAccelerator, KEYMAP_ACTIONS, toAccelerator } from "../../common/settings/keymap.js";
 import type { Keymap, KeymapAction } from "../../common/reviewerApi";
 import { createIconButton } from "../ui/icon.js";
+
+const IS_MAC = navigator.userAgent.includes("Macintosh");
+
+function describeForThisSystem(accelerator: string): string {
+  return describeAccelerator(accelerator, IS_MAC);
+}
 
 const ACTION_LABELS: Record<KeymapAction, string> = {
   openFile: "Open file",
@@ -9,6 +15,14 @@ const ACTION_LABELS: Record<KeymapAction, string> = {
   nextFile: "Next changed file",
   previousFile: "Previous changed file",
   closeSettings: "Close settings",
+  undo: "Undo",
+  redo: "Redo",
+  sendReview: "Send review to Claude",
+  applySuggestion: "Apply the suggestion",
+  rejectSuggestion: "Reject the suggestion",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  resetZoom: "Reset zoom",
 };
 
 export function createKeymapEditor(initialKeymap: Keymap, onChange: (keymap: Keymap) => Promise<void>): HTMLElement {
@@ -19,19 +33,19 @@ export function createKeymapEditor(initialKeymap: Keymap, onChange: (keymap: Key
   async function bind(action: KeymapAction, accelerator: string, input: HTMLInputElement): Promise<void> {
     const conflictingAction = KEYMAP_ACTIONS.find((other) => other !== action && keymap[other] === accelerator);
     if (conflictingAction) {
-      errorMessage.textContent = `${accelerator} is already used by "${ACTION_LABELS[conflictingAction]}"`;
+      errorMessage.textContent = `${describeForThisSystem(accelerator)} is already used by "${ACTION_LABELS[conflictingAction]}"`;
       return;
     }
     errorMessage.textContent = "";
     keymap[action] = accelerator;
-    input.value = accelerator;
+    input.value = describeForThisSystem(accelerator);
     await onChange({ ...keymap });
   }
 
   function createRow(action: KeymapAction): HTMLElement {
     const input = document.createElement("input");
     input.readOnly = true;
-    input.value = keymap[action];
+    input.value = describeForThisSystem(keymap[action]);
     input.addEventListener("keydown", async (event) => {
       const accelerator = toAccelerator(event);
       if (!accelerator) {

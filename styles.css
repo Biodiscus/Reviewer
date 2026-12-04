@@ -1490,6 +1490,15 @@ button.reject-suggestion-button:hover:not(:disabled) {
   color: var(--color-text-muted);
 }
 
+.claude-step-thinking {
+  font-style: italic;
+}
+
+.claude-step-toolResult {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-line-strong);
+}
+
 .spinner {
   flex: none;
   width: var(--size-icon);

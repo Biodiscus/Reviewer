@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { IpcChannel, ReviewerApi } from "../common/reviewerApi";
+import type { ClaudeStep, IpcChannel, ReviewerApi } from "../common/reviewerApi";
 
 function invoke<Result>(channel: IpcChannel, ...args: unknown[]): Promise<Result> {
   return ipcRenderer.invoke(channel, ...args);
@@ -44,7 +44,7 @@ const reviewerApi: ReviewerApi = {
   },
   onClaudeStep: (callback) => {
     ipcRenderer.removeAllListeners("claude:step");
-    ipcRenderer.on("claude:step", (_event, step: string) => callback(step));
+    ipcRenderer.on("claude:step", (_event, step: ClaudeStep) => callback(step));
   },
 };
 
