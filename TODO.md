@@ -13,7 +13,7 @@
 
 - [X] When a section is selected, make the comment icon top left of the section
 
-- [ ] When there is a review on a whole section, I want it to keep appearing (so the section keeps the different color)
+- [X] When there is a review on a whole section, I want it to keep appearing (so the section keeps the different color)
 
 - [ ] When claude is replying to reviews/threads, show the last step (so we can read with it), maybe pressing expand opens a popup that has a live view of what is being done?
 

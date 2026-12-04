@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DiffLine } from "../../../src/common/reviewerApi";
-import { createRange, isSingleKind, toCommentedLine } from "../../../src/common/review/diffSelection";
+import { createRange, isSingleKind, splitIntoRuns, toCommentedLine } from "../../../src/common/review/diffSelection";
 
 const diffLines: DiffLine[] = [
   { kind: "context", text: " keep", oldLineNumber: 1, newLineNumber: 1 },
@@ -21,6 +21,18 @@ test("a range of rows with one kind is a single kind", () => {
 
 test("a range across removed and added rows is not a single kind", () => {
   assert.equal(isSingleKind(diffLines, { firstRow: 2, lastRow: 3 }), false);
+});
+
+test("rows are split into runs of the same kind", () => {
+  assert.deepEqual(splitIntoRuns(diffLines), [
+    { firstRow: 0, lastRow: 0 },
+    { firstRow: 1, lastRow: 2 },
+    { firstRow: 3, lastRow: 4 },
+  ]);
+});
+
+test("no rows give no runs", () => {
+  assert.deepEqual(splitIntoRuns([]), []);
 });
 
 test("selected removed rows are commented by their old line numbers", () => {

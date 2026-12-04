@@ -1,7 +1,7 @@
 import type { DiffLine, Settings } from "../../common/reviewerApi";
 import { countLineNumberDigits } from "../../common/git/lineNumberDigits.js";
 import type { CommentTarget } from "../../common/review/reviewComments.js";
-import { createRange, isSingleKind, toCommentedLine, type RowRange } from "../../common/review/diffSelection.js";
+import { createRange, isSingleKind, splitIntoRuns, toCommentedLine, type RowRange } from "../../common/review/diffSelection.js";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
 import { h, Fragment, useEffect, useState } from "../vendor/preact.js";
 import { HighlightedCode } from "../review/highlightedCode.js";
@@ -53,19 +53,28 @@ export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = fa
   const hasRemovedLines = diffLines.some((diffLine) => diffLine.kind === "removed");
   return (
     <div class={joinClasses("diff", !hasRemovedLines && "without-old-numbers")} style={createDiffStyle(model.settings.value, countLineNumberDigits(diffLines))}>
-      {diffLines.map((diffLine, rowIndex) => (
-        <DiffRows
-          model={model}
-          diffLine={diffLine}
-          language={language}
-          isCommentable={!isReadOnly && isCodeLine(diffLine)}
-          hasOldNumber={hasRemovedLines}
-          isSelected={isRowSelected(selection.range, rowIndex)}
-          isSelectionStart={selection.range?.firstRow === rowIndex}
-          targets={targetsByRow.get(rowIndex) ?? []}
-          onSelectRow={(isExtending) => selectRow(rowIndex, isExtending)}
-          onCommentOnRow={() => commentOnRow(rowIndex)}
-        />
+      {splitIntoRuns(diffLines).map((run) => (
+        <div class="diff-run">
+          {diffLines.slice(run.firstRow, run.lastRow + 1).map((diffLine, offset) => {
+            const rowIndex = run.firstRow + offset;
+            return (
+              <DiffRows
+                model={model}
+                diffLine={diffLine}
+                language={language}
+                isCommentable={!isReadOnly && isCodeLine(diffLine)}
+                hasOldNumber={hasRemovedLines}
+                isSelected={isRowSelected(selection.range, rowIndex)}
+                isSelectionStart={selection.range?.firstRow === rowIndex}
+                isRunStart={isRunComment(rowIndex === run.firstRow, diffLine, isReadOnly)}
+                targets={targetsByRow.get(rowIndex) ?? []}
+                onSelectRow={(isExtending) => selectRow(rowIndex, isExtending)}
+                onCommentOnRow={() => commentOnRow(rowIndex)}
+                onCommentOnRun={() => model.openEditor({ path, line: toCommentedLine(diffLines, run) })}
+              />
+            );
+          })}
+        </div>
       ))}
     </div>
   );
@@ -79,12 +88,14 @@ interface DiffRowsProps {
   hasOldNumber: boolean;
   isSelected: boolean;
   isSelectionStart: boolean;
+  isRunStart: boolean;
   targets: CommentTarget[];
   onSelectRow: (isExtending: boolean) => void;
   onCommentOnRow: () => void;
+  onCommentOnRun: () => void;
 }
 
-function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSelected, isSelectionStart, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
+function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSelected, isSelectionStart, isRunStart, targets, onSelectRow, onCommentOnRow, onCommentOnRun }: DiffRowsProps) {
   const isUnchanged = diffLine.kind === "context";
   const selectOnClick = (event: MouseEvent) => onSelectRow(event.shiftKey);
   return (
@@ -108,6 +119,14 @@ function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSe
               event.stopPropagation();
               onCommentOnRow();
             }}
+          />
+        )}
+        {isRunStart && !isSelectionStart && (
+          <IconButton
+            name="messageSquare"
+            label="Comment on this section"
+            class="run-comment-button"
+            onClick={onCommentOnRun}
           />
         )}
         {isSelectionStart && (
@@ -152,6 +171,11 @@ function createDiffStyle(settings: Settings, lineNumberDigits: number) {
 
 function isRowSelected(range: RowRange | undefined, rowIndex: number): boolean {
   return range !== undefined && rowIndex >= range.firstRow && rowIndex <= range.lastRow;
+}
+
+function isRunComment(isFirstRowOfRun: boolean, diffLine: DiffLine, isReadOnly: boolean): boolean {
+  const isChanged = diffLine.kind === "added" || diffLine.kind === "removed";
+  return isFirstRowOfRun && isChanged && !isReadOnly;
 }
 
 function isCodeLine(diffLine: DiffLine): boolean {

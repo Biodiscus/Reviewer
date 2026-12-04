@@ -13,6 +13,20 @@ export function createRange(firstClickedRow: number, secondClickedRow: number): 
   };
 }
 
+export function splitIntoRuns(diffLines: DiffLine[]): RowRange[] {
+  const runs: RowRange[] = [];
+  diffLines.forEach((diffLine, rowIndex) => {
+    const lastRun = runs[runs.length - 1];
+    const continuesRun = lastRun && diffLines[lastRun.firstRow].kind === diffLine.kind;
+    if (continuesRun) {
+      lastRun.lastRow = rowIndex;
+    } else {
+      runs.push({ firstRow: rowIndex, lastRow: rowIndex });
+    }
+  });
+  return runs;
+}
+
 export function isSingleKind(diffLines: DiffLine[], range: RowRange): boolean {
   const rangeLines = diffLines.slice(range.firstRow, range.lastRow + 1);
   return rangeLines.every((diffLine) => diffLine.kind === rangeLines[0].kind);

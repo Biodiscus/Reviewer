@@ -689,8 +689,13 @@ details:not([open]) > summary > .disclosure-icon {
   cursor: pointer;
 }
 
+.diff-run {
+  display: contents;
+}
+
 .line-comment-button,
-.selection-comment-button {
+.selection-comment-button,
+.run-comment-button {
   position: absolute;
   right: var(--space-2);
   top: 50%;
@@ -713,6 +718,7 @@ details:not([open]) > summary > .disclosure-icon {
   display: inline-flex;
 }
 
+.diff-run:hover .run-comment-button,
 .diff:has(.diff-line.selected:hover) .selection-comment-button {
   display: inline-flex;
 }
