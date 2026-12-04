@@ -19,6 +19,12 @@ export class GitRepository {
     return parseGitStatus(output);
   }
 
+  async listChangedFile(absolutePath: string): Promise<ChangedFile[]> {
+    const relativePath = path.relative(await this.findRoot(), absolutePath);
+    const changedFiles = await this.listChangedFiles();
+    return changedFiles.filter((changedFile) => changedFile.path === relativePath);
+  }
+
   async resolveFilePath(changedFile: ChangedFile): Promise<string> {
     return path.join(await this.findRoot(), changedFile.path);
   }

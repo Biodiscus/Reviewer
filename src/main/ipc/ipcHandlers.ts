@@ -41,12 +41,17 @@ export function registerIpcHandlers(
     await applicationMenu.refresh();
   }
 
-  async function findProjectDirectory(projectPath: unknown): Promise<string> {
+  async function findProject(projectPath: unknown): Promise<RecentEntry> {
     const entries = await recentEntries.list();
     const project = entries.find((entry) => entry.path === projectPath);
     if (!project) {
       throw new Error(`Rejected request for a path that is not a recent entry: ${projectPath}`);
     }
+    return project;
+  }
+
+  async function findProjectDirectory(projectPath: unknown): Promise<string> {
+    const project = await findProject(projectPath);
     return project.kind === "folder" ? project.path : path.dirname(project.path);
   }
 
@@ -59,8 +64,9 @@ export function registerIpcHandlers(
   }
 
   async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
+    const project = await findProject(projectPath);
     const repository = await openGitRepository(projectPath);
-    return repository.listChangedFiles();
+    return project.kind === "file" ? repository.listChangedFile(project.path) : repository.listChangedFiles();
   }
 
   async function getChangedFileTree(projectPath: unknown): Promise<FileTreeNode[]> {

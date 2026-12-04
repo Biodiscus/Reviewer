@@ -48,10 +48,14 @@ export class ApplicationMenu {
         {
           label: "Open Recent",
           enabled: recentEntries.length > 0,
-          submenu: recentEntries.map((entry) => ({
-            label: entry.path,
-            click: (_item, window) => this.rememberAndShow(requireBrowserWindow(window), entry),
-          })),
+          submenu: [
+            ...recentEntries.map((entry) => ({
+              label: entry.path,
+              click: (_item: unknown, window: BaseWindow | undefined) => this.rememberAndShow(requireBrowserWindow(window), entry),
+            })),
+            { type: "separator" },
+            { label: "Reset Recent", click: () => this.resetRecentEntries() },
+          ],
         },
         { type: "separator" },
         { label: "Settings…", accelerator: keymap.showSettings, click: (_item, window) => this.showSettings(requireBrowserWindow(window)) },
@@ -70,6 +74,11 @@ export class ApplicationMenu {
     if (entry) {
       await this.showAndRefresh(window, entry);
     }
+  }
+
+  private async resetRecentEntries(): Promise<void> {
+    await this.recentEntries.clear();
+    await this.refresh();
   }
 
   private async rememberAndShow(window: BrowserWindow, entry: RecentEntry): Promise<void> {

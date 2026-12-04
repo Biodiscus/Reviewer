@@ -23,12 +23,16 @@ export class WelcomeScreen implements Screen {
             label="Open folder"
             class="primary"
             onClick={() => openAndRefresh(() => this.reviewerApi.openFolder())}
-          />
+          >
+            Open folder
+          </IconButton>
           <IconButton
             name="file"
             label="Open file"
             onClick={() => openAndRefresh(() => this.reviewerApi.openFile())}
-          />
+          >
+            Open file
+          </IconButton>
         </div>
         <h2>Recent</h2>
         <RecentList recentEntries={recentEntries} />
