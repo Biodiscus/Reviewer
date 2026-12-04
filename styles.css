@@ -136,7 +136,8 @@ button:hover {
 }
 
 .file-explorer,
-.changes-overview {
+.changes-overview,
+.review-pane {
   overflow: auto;
   font-family: monospace;
 }
@@ -337,27 +338,112 @@ button:hover {
   font: inherit;
 }
 
+.comment-form-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.comment-form-actions button {
+  padding: 2px 6px;
+}
+
+.comment-form-actions button .icon {
+  margin-right: 0;
+}
+
 .review-comment {
-  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding: 8px 16px;
   background: var(--color-hunk);
   border-bottom: 1px solid var(--color-border);
+}
+
+.review-comment[hidden] {
+  display: none;
+}
+
+.review-comment p {
+  flex: 1;
+  margin: 0;
   white-space: pre-wrap;
 }
 
-.review-comment:empty {
-  display: none;
+.review-comment button {
+  padding: 2px 6px;
 }
 
-.review-bar {
+.review-comment button .icon {
+  margin-right: 0;
+}
+
+.review-pane {
   display: none;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+}
+
+.review-mode .project-body {
+  grid-template-columns: 300px 1fr 300px;
+}
+
+.review-mode .review-pane {
+  display: block;
+}
+
+.review-pane h2 {
+  margin: 0;
+  padding: 8px 16px;
+}
+
+.review-pane ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.review-pane li {
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.review-pane-comment-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.review-pane-comment-header button {
+  padding: 2px 6px;
+}
+
+.review-pane-comment-header button .icon {
+  margin-right: 0;
+}
+
+.review-pane-path {
+  flex: 1;
+  color: var(--color-muted);
+  word-break: break-all;
+}
+
+.review-pane-text {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.review-pane-header {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
-  background: var(--color-selected);
-  border-bottom: 1px solid var(--color-border);
+  padding-right: 16px;
 }
 
-.review-mode .review-bar {
-  display: flex;
+.review-pane-header button {
+  padding: 2px 6px;
+}
+
+.review-pane-header button .icon {
+  margin-right: 0;
 }
