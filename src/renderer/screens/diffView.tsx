@@ -61,7 +61,7 @@ export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = fa
           isCommentable={!isReadOnly && isCodeLine(diffLine)}
           hasOldNumber={hasRemovedLines}
           isSelected={isRowSelected(selection.range, rowIndex)}
-          isSelectionEnd={selection.range?.lastRow === rowIndex}
+          isSelectionStart={selection.range?.firstRow === rowIndex}
           targets={targetsByRow.get(rowIndex) ?? []}
           onSelectRow={(isExtending) => selectRow(rowIndex, isExtending)}
           onCommentOnRow={() => commentOnRow(rowIndex)}
@@ -78,13 +78,13 @@ interface DiffRowsProps {
   isCommentable: boolean;
   hasOldNumber: boolean;
   isSelected: boolean;
-  isSelectionEnd: boolean;
+  isSelectionStart: boolean;
   targets: CommentTarget[];
   onSelectRow: (isExtending: boolean) => void;
   onCommentOnRow: () => void;
 }
 
-function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSelected, isSelectionEnd, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
+function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSelected, isSelectionStart, targets, onSelectRow, onCommentOnRow }: DiffRowsProps) {
   const isUnchanged = diffLine.kind === "context";
   const selectOnClick = (event: MouseEvent) => onSelectRow(event.shiftKey);
   return (
@@ -110,7 +110,7 @@ function DiffRows({ model, diffLine, language, isCommentable, hasOldNumber, isSe
             }}
           />
         )}
-        {isSelectionEnd && (
+        {isSelectionStart && (
           <IconButton
             name="messageSquare"
             label="Comment on the selected lines"

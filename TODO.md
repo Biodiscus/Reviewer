@@ -11,7 +11,7 @@
 
 - [ ] When scrolling, make sure the file it's on get highlighted
 
-- [ ] When a section is selected, make the comment icon top left of the section
+- [X] When a section is selected, make the comment icon top left of the section
 
 - [ ] When there is a review on a whole section, I want it to keep appearing (so the section keeps the different color)
 
