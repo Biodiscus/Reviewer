@@ -14,6 +14,15 @@ body {
   gap: 12px;
 }
 
+.project {
+  padding: 24px;
+}
+
+.project ul {
+  font-family: monospace;
+  white-space: pre;
+}
+
 .welcome ul {
   list-style: none;
   padding: 0;

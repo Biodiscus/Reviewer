@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from "electron";
 import path from "node:path";
+import { ApplicationMenu } from "./applicationMenu";
 import { registerIpcHandlers } from "./ipcHandlers";
 import { RecentEntriesStore } from "./recentEntriesStore";
 
@@ -19,7 +20,11 @@ function createWindow(): BrowserWindow {
 
 app.whenReady().then(() => {
   const recentEntriesFile = path.join(app.getPath("userData"), "recent-entries.json");
-  registerIpcHandlers(createWindow(), new RecentEntriesStore(recentEntriesFile));
+  const recentEntries = new RecentEntriesStore(recentEntriesFile);
+  const window = createWindow();
+  const applicationMenu = new ApplicationMenu(window, recentEntries);
+  window.webContents.on("did-finish-load", () => applicationMenu.refresh());
+  registerIpcHandlers(window, recentEntries, applicationMenu);
 });
 
 app.on("window-all-closed", () => {

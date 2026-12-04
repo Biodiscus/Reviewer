@@ -3,10 +3,20 @@ export interface RecentEntry {
   kind: "folder" | "file";
 }
 
+export interface ChangedFile {
+  path: string;
+  status: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
   openFile(): Promise<void>;
+  listChangedFiles(projectPath: string): Promise<ChangedFile[]>;
 }
 
-export type IpcChannel = "recent-entries:list" | "dialog:open-folder" | "dialog:open-file";
+export type IpcChannel =
+  | "recent-entries:list"
+  | "dialog:open-folder"
+  | "dialog:open-file"
+  | "git:list-changed-files";

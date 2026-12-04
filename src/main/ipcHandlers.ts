@@ -1,27 +1,42 @@
-import { BrowserWindow, dialog, ipcMain } from "electron";
-import type { IpcChannel, RecentEntry } from "../common/reviewerApi";
+import { BrowserWindow, ipcMain } from "electron";
+import path from "node:path";
+import type { ChangedFile, IpcChannel, RecentEntry } from "../common/reviewerApi";
+import type { ApplicationMenu } from "./applicationMenu";
+import { chooseAndRemember } from "./chooseEntry";
+import { GitRepository } from "./gitRepository";
 import type { RecentEntriesStore } from "./recentEntriesStore";
 
-export function registerIpcHandlers(window: BrowserWindow, recentEntries: RecentEntriesStore): void {
-  async function chooseAndRemember(kind: RecentEntry["kind"]): Promise<void> {
-    const dialogProperty = kind === "folder" ? "openDirectory" : "openFile";
-    const choice = await dialog.showOpenDialog(window, { properties: [dialogProperty] });
-    if (choice.canceled) {
-      return;
-    }
-    await recentEntries.remember({ path: choice.filePaths[0], kind });
+export function registerIpcHandlers(
+  window: BrowserWindow,
+  recentEntries: RecentEntriesStore,
+  applicationMenu: ApplicationMenu,
+): void {
+  async function chooseRememberAndRefreshMenu(kind: RecentEntry["kind"]): Promise<void> {
+    await chooseAndRemember(window, recentEntries, kind);
+    await applicationMenu.refresh();
   }
 
-  function handle(channel: IpcChannel, handler: () => Promise<unknown>): void {
-    ipcMain.handle(channel, (event) => {
+  async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
+    const entries = await recentEntries.list();
+    const project = entries.find((entry) => entry.path === projectPath);
+    if (!project) {
+      throw new Error(`Rejected git request for a path that is not a recent entry: ${projectPath}`);
+    }
+    const directory = project.kind === "folder" ? project.path : path.dirname(project.path);
+    return new GitRepository(directory).listChangedFiles();
+  }
+
+  function handle(channel: IpcChannel, handler: (...args: unknown[]) => Promise<unknown>): void {
+    ipcMain.handle(channel, (event, ...args) => {
       if (event.sender !== window.webContents) {
         throw new Error(`Rejected IPC call "${channel}" from an unknown sender`);
       }
-      return handler();
+      return handler(...args);
     });
   }
 
   handle("recent-entries:list", () => recentEntries.list());
-  handle("dialog:open-folder", () => chooseAndRemember("folder"));
-  handle("dialog:open-file", () => chooseAndRemember("file"));
+  handle("dialog:open-folder", () => chooseRememberAndRefreshMenu("folder"));
+  handle("dialog:open-file", () => chooseRememberAndRefreshMenu("file"));
+  handle("git:list-changed-files", listChangedFiles);
 }

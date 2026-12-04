@@ -6,7 +6,7 @@ const screenNavigator = new ScreenNavigator(document.body);
 const [latestEntry] = await window.reviewerApi.listRecentEntries();
 
 if (latestEntry) {
-  await screenNavigator.show(new ProjectScreen(latestEntry));
+  await screenNavigator.show(new ProjectScreen(window.reviewerApi, latestEntry));
 } else {
   await screenNavigator.show(new WelcomeScreen(window.reviewerApi, screenNavigator));
 }
