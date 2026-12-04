@@ -17,6 +17,10 @@ const reviewerApi: ReviewerApi = {
   showMenu: (label, x, y) => invoke("menu:popup", label, x, y),
   setTitleBarColors: (colors) => invoke("window:set-title-bar-colors", colors),
   watchProject: (projectPath) => invoke("project:watch", projectPath),
+  getClaudeAccount: () => invoke("claude:get-account"),
+  loginToClaude: () => invoke("claude:login"),
+  logoutOfClaude: () => invoke("claude:logout"),
+  getClaudeUsageLimits: () => invoke("claude:get-usage-limits"),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },

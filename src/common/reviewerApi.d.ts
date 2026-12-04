@@ -54,6 +54,17 @@ export interface TitleBarColors {
   symbolColor: string;
 }
 
+export interface ClaudeAccount {
+  isLoggedIn: boolean;
+  email?: string;
+}
+
+export interface ClaudeUsageLimit {
+  name: string;
+  percentageUsed: number;
+  resetsAt?: string;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
@@ -66,6 +77,10 @@ export interface ReviewerApi {
   showMenu(label: string, x: number, y: number): Promise<void>;
   setTitleBarColors(colors: TitleBarColors): Promise<void>;
   watchProject(projectPath: string): Promise<void>;
+  getClaudeAccount(): Promise<ClaudeAccount>;
+  loginToClaude(): Promise<ClaudeAccount>;
+  logoutOfClaude(): Promise<ClaudeAccount>;
+  getClaudeUsageLimits(): Promise<ClaudeUsageLimit[]>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
 }
@@ -82,5 +97,9 @@ export type IpcChannel =
   | "menu:popup"
   | "window:set-title-bar-colors"
   | "project:watch"
+  | "claude:get-account"
+  | "claude:login"
+  | "claude:logout"
+  | "claude:get-usage-limits"
   | "menu:show-settings"
   | "project:changed";

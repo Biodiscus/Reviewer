@@ -49,3 +49,5 @@
   - [ ] When hovering over a line, make sure it shows the color in the background (now only visible when hovering)
   
 - [ ] Reset recent projects
+
+- [ ] When scrolling, make sure the file it's on get highlighted

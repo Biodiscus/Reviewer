@@ -272,7 +272,14 @@ A 180px list of text buttons on the left of the settings screen, one per categor
 text at rest, `--color-hover` on hover, `--color-selection` with the 2px accent bar for the open category. The open
 category's settings fill the space on the right under an `h2` with its name.
 
+### Usage limit rows
+
+One row per Claude limit in Settings: the name on the left and "N% used · resets …" in muted text on the right, over a
+bar. The bar is a `--space-2` high pill on `--color-line`, filled with `--color-accent-text` up to the used share.
+
 ### Badges
+
+Settings shows account status with the generic `.badge` (neutral) and `.badge-success` classes.
 
 Outline pill: 1px border and text in the tone colour (muted by default), 12px text, 8px side padding, no fill.
 Tones: neutral (muted), warning (pending), info (suggestion), success (resolved, viewed), danger (error).

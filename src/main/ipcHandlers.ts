@@ -8,6 +8,7 @@ import { validateTitleBarColors } from "../common/titleBarColors";
 import type { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
+import type { ClaudeCli } from "./claudeCli";
 import { GitRepository } from "./gitRepository";
 import type { ProjectWatchers } from "./projectWatchers";
 import type { ProjectWindows } from "./projectWindows";
@@ -20,6 +21,7 @@ export function registerIpcHandlers(
   settingsStore: SettingsStore,
   projectWindows: ProjectWindows,
   projectWatchers: ProjectWatchers,
+  claudeCli: ClaudeCli,
 ): void {
   async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
     const entry = await chooseAndRemember(window, recentEntries, kind);
@@ -103,6 +105,10 @@ export function registerIpcHandlers(
   handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
   handleFromWindow("project:watch", watchProject);
+  handle("claude:get-account", () => claudeCli.getAccount());
+  handle("claude:login", () => claudeCli.login());
+  handle("claude:logout", () => claudeCli.logout());
+  handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);

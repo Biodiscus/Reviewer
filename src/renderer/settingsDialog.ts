@@ -1,6 +1,7 @@
 import { isMonospacedFont } from "../common/fontFamily.js";
 import type { Accent, ReviewerApi, Theme } from "../common/reviewerApi";
 import { applyAccent } from "./accent.js";
+import { createClaudeAccountSection } from "./claudeAccountSection.js";
 import { measureTextWidth } from "./fontMeasurer.js";
 import { createIconButton } from "./icon.js";
 import { listInstalledFontFamilies, showFontOptions } from "./fontSelect.js";
@@ -82,6 +83,7 @@ export class SettingsDialog {
           createField("Show unchanged context lines", showContextLinesInput),
         ],
       },
+      { label: "Claude", content: [createClaudeAccountSection(reviewerApi)] },
       { label: "Keymap", content: [keymapEditor] },
     ];
 
