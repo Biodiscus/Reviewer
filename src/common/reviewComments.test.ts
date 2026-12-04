@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   buildReviewPrompt,
   describeTarget,
+  getThreadStatus,
   isAnsweredByClaude,
   ReviewComments,
   type CommentTarget,
@@ -227,7 +228,7 @@ test("a message added after Claude's reply is pending again", () => {
   review.addMessage(readme, "Still wrong", createdAt);
 
   assert.equal(review.getMessages(readme)[2].isPending, true);
-  assert.equal(isAnsweredByClaude(review.all[0]), false);
+  assert.equal(isAnsweredByClaude(review.getMessages(readme)), false);
 });
 
 test("a thread is answered when Claude wrote last and nothing is pending", () => {
@@ -235,7 +236,7 @@ test("a thread is answered when Claude wrote last and nothing is pending", () =>
   review.addMessage(readme, "Typo", createdAt);
   review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
 
-  assert.equal(isAnsweredByClaude(review.all[0]), true);
+  assert.equal(isAnsweredByClaude(review.getMessages(readme)), true);
 });
 
 test("editing a message that Claude saw makes it pending again", () => {
@@ -246,7 +247,7 @@ test("editing a message that Claude saw makes it pending again", () => {
   review.editMessage(readme, 0, "Another typo");
 
   assert.equal(review.getMessages(readme)[0].isPending, true);
-  assert.equal(isAnsweredByClaude(review.all[0]), false);
+  assert.equal(isAnsweredByClaude(review.getMessages(readme)), false);
 });
 
 test("a message edited while Claude was answering stays pending", () => {
@@ -315,4 +316,69 @@ test("a reply to an unknown thread number is rejected", () => {
   review.addMessage(readme, "Typo", createdAt);
 
   assert.throws(() => review.addClaudeReplies(review.all, [{ threadNumber: 5, text: "?" }], createdAt), /thread 5/);
+});
+
+function reviewAnsweredByClaude(target: CommentTarget): ReviewComments {
+  const review = new ReviewComments();
+  review.addMessage(target, "Please improve this", createdAt);
+  review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "```suggestion\nbetter\n```" }], createdAt);
+  return review;
+}
+
+test("a thread Claude answered waits for a decision", () => {
+  const review = reviewAnsweredByClaude(readme);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), "answered");
+});
+
+test("an accepted suggestion shows the thread as accepted", () => {
+  const review = reviewAnsweredByClaude(readme);
+
+  review.acceptLatestSuggestion(readme);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), "accepted");
+});
+
+test("a rejected suggestion keeps the thread rejected while the reason is pending", () => {
+  const review = reviewAnsweredByClaude(readme);
+
+  review.rejectLatestSuggestion(readme);
+  review.addMessage(readme, "Rejected your suggestion: too clever", createdAt);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), "rejected");
+});
+
+test("a new answer from Claude replaces the rejected status", () => {
+  const review = reviewAnsweredByClaude(readme);
+  review.rejectLatestSuggestion(readme);
+  review.addMessage(readme, "Rejected your suggestion: too clever", createdAt);
+
+  review.addClaudeReplies(review.pending, [{ threadNumber: 1, text: "Simpler?" }], createdAt);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), "answered");
+});
+
+test("a thread without an answer from Claude has no status", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "Typo", createdAt);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), undefined);
+});
+
+test("accepting a suggestion clears the outdated mark of its thread", () => {
+  const review = reviewAnsweredByClaude(readme);
+  review.markFileOutdated("README.md");
+
+  review.acceptLatestSuggestion(readme);
+
+  assert.equal(review.isOutdated(readme), false);
+});
+
+test("a file change after accepting does not make the accepted thread outdated", () => {
+  const review = reviewAnsweredByClaude(readme);
+  review.acceptLatestSuggestion(readme);
+
+  review.markFileOutdated("README.md");
+
+  assert.equal(review.isOutdated(readme), false);
 });

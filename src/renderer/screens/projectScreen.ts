@@ -5,14 +5,21 @@ import {
   buildReviewPrompt,
   commentKey,
   describeTarget,
-  isAnsweredByClaude,
+  getThreadStatus,
   ReviewComments,
   type CommentTarget,
+  type ReviewThread,
 } from "../../common/reviewComments.js";
-import { findCommentedCode, findLastCommentedRowIndex } from "../../common/suggestion.js";
+import { findCommentedCode, findLastCommentedRowIndex, findOpenSuggestion } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan, createSpinner } from "../dom.js";
 import { createIcon, createIconButton } from "../icon.js";
+import { showContextMenu, type ContextMenuItem } from "../contextMenu.js";
+import {
+  createSuggestionButtons,
+  createSuggestionStatusBadge,
+  type SuggestionActions,
+} from "../suggestionButtons.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
@@ -77,6 +84,23 @@ export class ProjectScreen implements Screen {
       findCommentControls(target).openEditor();
     };
     const removeComment = (target: CommentTarget) => findCommentControls(target).removeThread();
+    const rejectSuggestion = (target: CommentTarget) => {
+      showComment(target);
+      findCommentControls(target).startRejection();
+    };
+    const applySuggestion = async (target: CommentTarget, suggestion: string) => {
+      const line = target.line!;
+      const { diffLines } = sectionsByPath.get(target.path)!.fileChange;
+      const request = { line, expectedCode: findCommentedCode(diffLines, line), suggestion };
+      try {
+        await this.reviewerApi.applySuggestion(this.project.path, target.path, request);
+        review.acceptLatestSuggestion(target);
+        findCommentControls(target).showThread();
+        showReviewMode();
+      } catch (error) {
+        window.alert((error as Error).message);
+      }
+    };
     const discardReview = () => {
       if (window.confirm("Discard the whole review?")) {
         review.all.forEach((thread) => removeComment(thread.target));
@@ -119,12 +143,14 @@ export class ProjectScreen implements Screen {
         showComment,
         editComment,
         removeComment,
+        suggestionActions,
         discardReview,
         submitReview,
       });
     };
+    const suggestionActions = { apply: applySuggestion, reject: rejectSuggestion };
     const createSection = (fileChange: FileChange) =>
-      createOverviewSection(fileChange, settings, review, showReviewMode);
+      createOverviewSection(fileChange, settings, review, showReviewMode, suggestionActions);
     for (const fileChange of fileChanges) {
       sectionsByPath.set(fileChange.changedFile.path, createSection(fileChange));
     }
@@ -311,6 +337,7 @@ interface ReviewActions {
   showComment: CommentAction;
   editComment: CommentAction;
   removeComment: CommentAction;
+  suggestionActions: SuggestionActions;
   discardReview: () => void;
   submitReview: () => void;
 }
@@ -342,19 +369,24 @@ function showReviewComments(
     const replyCountButton = createIconButton("messageSquare", `Replies: ${replyCount}. Go to this thread`);
     replyCountButton.append(String(replyCount));
     replyCountButton.addEventListener("click", () => actions.showComment(comment.target));
-    const editButton = createIconButton("pencil", "Reply to this thread");
-    editButton.addEventListener("click", () => actions.editComment(comment.target));
-    const removeButton = createIconButton("trash2", "Remove this thread");
-    removeButton.addEventListener("click", () => actions.removeComment(comment.target));
+    const status = getThreadStatus(comment.messages);
+    const isWaitingForDecision = status === "answered";
+    const suggestion = findOpenSuggestion(comment.messages);
+    const suggestionButtons =
+      suggestion === undefined ? [] : createSuggestionButtons(comment.target, suggestion, actions.suggestionActions);
+    const rowActions = isWaitingForDecision ? suggestionButtons : [createMenuButton(comment, actions)];
 
     const commentHeader = document.createElement("div");
     commentHeader.className = "review-pane-comment-header";
-    commentHeader.append(path, replyCountButton, editButton, removeButton);
+    commentHeader.append(path, replyCountButton, ...rowActions);
 
     const item = document.createElement("li");
     item.append(commentHeader);
-    if (isAnsweredByClaude(comment)) {
-      item.append(createSpan("badge badge-info", "Claude replied"));
+    if (!isWaitingForDecision) {
+      item.addEventListener("contextmenu", (event) => showContextMenu(createThreadMenuItems(comment, actions), event));
+    }
+    if (status) {
+      item.append(createSuggestionStatusBadge(status));
     }
     return item;
   });
@@ -364,11 +396,27 @@ function showReviewComments(
   reviewPane.replaceChildren(header, list, claudeStatus);
 }
 
+function createMenuButton(thread: ReviewThread, actions: ReviewActions): HTMLButtonElement {
+  const menuButton = createIconButton("ellipsis", "More actions");
+  menuButton.addEventListener("click", (event) => showContextMenu(createThreadMenuItems(thread, actions), event));
+  return menuButton;
+}
+
+function createThreadMenuItems(thread: ReviewThread, actions: ReviewActions): ContextMenuItem[] {
+  const { target } = thread;
+  return [
+    { label: "Go to comment", run: () => actions.showComment(target) },
+    { label: "Edit", run: () => actions.editComment(target) },
+    { label: "Delete", run: () => actions.removeComment(target) },
+  ];
+}
+
 function createOverviewSection(
   fileChange: FileChange,
   settings: Settings,
   review: ReviewComments,
   onCommentChanged: () => void,
+  suggestionActions: SuggestionActions,
 ): FileSection {
   const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
   const shownLines = settings.showContextLines
@@ -381,7 +429,7 @@ function createOverviewSection(
     const key = commentKey(target);
     if (!commentControlsByKey.has(key)) {
       const commentedCode = target.line ? findCommentedCode(fileChange.diffLines, target.line) : [];
-      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode));
+      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged, commentedCode, suggestionActions));
     }
     return commentControlsByKey.get(key)!;
   };

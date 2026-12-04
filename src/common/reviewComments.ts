@@ -13,11 +13,16 @@ export interface CommentTarget {
 
 export type MessageAuthor = "user" | "claude";
 
+export type SuggestionStatus = "accepted" | "rejected";
+
+export type ThreadStatus = SuggestionStatus | "answered";
+
 export interface ReviewMessage {
   author: MessageAuthor;
   text: string;
   createdAt: Date;
   isPending: boolean;
+  suggestionStatus?: SuggestionStatus;
 }
 
 export interface ReviewThread {
@@ -46,7 +51,8 @@ export function describeTarget(target: CommentTarget): string {
 
 const REVIEW_INTRODUCTION =
   "I reviewed your changes. Write a reply to every thread below and report it with the thread number. " +
-  "Do not edit any files, only answer and propose changes.";
+  "put the complete replacement lines in a ```suggestion code block in your reply. Keep the code complete, " +
+  "but make everything else brief and terse: no filler, no preamble.";
 
 const AUTHOR_LABELS: Record<MessageAuthor, string> = { user: "Reviewer", claude: "Claude" };
 
@@ -61,9 +67,22 @@ export function buildReviewPrompt(threads: ReviewThread[]): string {
   return [REVIEW_INTRODUCTION, ...sections].join("\n\n");
 }
 
-export function isAnsweredByClaude(thread: ReviewThread): boolean {
-  const hasPendingMessage = thread.messages.some((message) => message.isPending);
-  return !hasPendingMessage && thread.messages.at(-1)?.author === "claude";
+function findLastClaudeMessage(messages: ReviewMessage[]): ReviewMessage | undefined {
+  const authors = messages.map((message) => message.author);
+  return messages[authors.lastIndexOf("claude")];
+}
+
+export function isAnsweredByClaude(messages: ReviewMessage[]): boolean {
+  const hasPendingMessage = messages.some((message) => message.isPending);
+  return !hasPendingMessage && messages.at(-1)?.author === "claude";
+}
+
+export function getThreadStatus(messages: ReviewMessage[]): ThreadStatus | undefined {
+  const suggestionStatus = findLastClaudeMessage(messages)?.suggestionStatus;
+  if (suggestionStatus) {
+    return suggestionStatus;
+  }
+  return isAnsweredByClaude(messages) ? "answered" : undefined;
 }
 
 function findThreadByNumber(threads: ReviewThread[], threadNumber: number): ReviewThread {
@@ -137,7 +156,7 @@ export class ReviewComments {
       return;
     }
     const messages = this.getMessages(target).map((message, index) =>
-      index === messageIndex ? { ...message, text: trimmedText, isPending: message.author === "user" } : message,
+      index === messageIndex ? { ...message, text: trimmedText, isPending: true } : message,
     );
     this.setMessages(target, messages);
   }
@@ -161,10 +180,30 @@ export class ReviewComments {
 
   markFileOutdated(path: string): void {
     for (const thread of this.threadsByKey.values()) {
-      if (thread.target.path === path) {
+      const isAccepted = findLastClaudeMessage(thread.messages)?.suggestionStatus === "accepted";
+      if (thread.target.path === path && !isAccepted) {
         thread.isOutdated = true;
       }
     }
+  }
+
+  // Applying the suggestion changes the file itself, so it must not make its own thread outdated
+  acceptLatestSuggestion(target: CommentTarget): void {
+    this.resolveLatestSuggestion(target, "accepted");
+    this.threadsByKey.get(commentKey(target))!.isOutdated = false;
+  }
+
+  rejectLatestSuggestion(target: CommentTarget): void {
+    this.resolveLatestSuggestion(target, "rejected");
+  }
+
+  private resolveLatestSuggestion(target: CommentTarget, suggestionStatus: SuggestionStatus): void {
+    const messages = this.getMessages(target);
+    const latestClaudeMessage = findLastClaudeMessage(messages);
+    this.setMessages(
+      target,
+      messages.map((message) => (message === latestClaudeMessage ? { ...message, suggestionStatus } : message)),
+    );
   }
 
   private appendMessage(target: CommentTarget, author: MessageAuthor, text: string, createdAt: Date): void {

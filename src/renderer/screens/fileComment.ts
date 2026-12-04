@@ -1,6 +1,7 @@
 import { describeElapsedTime } from "../../common/elapsedTime.js";
 import {
   describeTarget,
+  getThreadStatus,
   type CommentTarget,
   type MessageAuthor,
   type ReviewComments,
@@ -10,7 +11,15 @@ import { createSpan } from "../dom.js";
 import { createIcon, createIconButton } from "../icon.js";
 import { createMarkdownEditor } from "../markdownEditor.js";
 import { createMarkdownView, renderMarkdown } from "../markdownView.js";
+import { findOpenSuggestion } from "../../common/suggestion.js";
+import {
+  createSuggestionButtons,
+  createSuggestionStatusBadge,
+  type SuggestionActions,
+} from "../suggestionButtons.js";
 import { findLanguage } from "../syntaxHighlight.js";
+
+const REJECTED_SUGGESTION_START = "Rejected your suggestion: ";
 
 const AUTHOR_NAMES: Record<MessageAuthor, string> = { user: "You", claude: "Claude" };
 
@@ -18,6 +27,7 @@ export interface FileCommentControls {
   commentButton: HTMLButtonElement;
   commentPanel: HTMLElement;
   openEditor: () => void;
+  startRejection: () => void;
   removeThread: () => void;
   showThread: () => void;
 }
@@ -27,6 +37,7 @@ export function createFileComment(
   review: ReviewComments,
   onCommentChanged: () => void,
   commentedCode: string[],
+  suggestionActions: SuggestionActions,
 ): FileCommentControls {
   const commentedLanguage = findLanguage(target.path);
   const replyButton = createIconButton("cornerUpLeft", "Write a reply");
@@ -56,9 +67,14 @@ export function createFileComment(
   collapseButton.className = "collapse-button";
   collapseButton.addEventListener("click", () => commentPanel.classList.toggle("collapsed"));
 
+  const removeOutdatedButton = createIconButton("trash2", "Remove this outdated thread");
+  removeOutdatedButton.className = "remove-outdated-button";
+
+  const threadStatus = document.createElement("span");
+
   const panelHeader = document.createElement("div");
   panelHeader.className = "comment-panel-header";
-  panelHeader.append(collapseButton, `Review on ${describeTarget(target)}`);
+  panelHeader.append(collapseButton, `Review on ${describeTarget(target)}`, threadStatus, removeOutdatedButton);
 
   const commentPanel = document.createElement("div");
   commentPanel.className = "comment-panel";
@@ -74,6 +90,13 @@ export function createFileComment(
   };
 
   let editedMessageIndex: number | undefined;
+  let isRejectingSuggestion = false;
+
+  const startRejection = () => {
+    isRejectingSuggestion = true;
+    textarea.value = REJECTED_SUGGESTION_START;
+    openEditor();
+  };
 
   const editMessage = (messageIndex: number) => {
     editedMessageIndex = messageIndex;
@@ -119,6 +142,22 @@ export function createFileComment(
     return menu;
   };
 
+  const createStatusBadges = (reviewMessage: ReviewMessage) =>
+    reviewMessage.suggestionStatus ? [createSuggestionStatusBadge(reviewMessage.suggestionStatus)] : [];
+
+  const createMessageActions = (reviewMessage: ReviewMessage, messageIndex: number) => {
+    if (reviewMessage.author === "user") {
+      return [createMessageMenu(messageIndex)];
+    }
+    const messages = review.getMessages(target);
+    const suggestion = findOpenSuggestion(messages);
+    const isLatestMessage = messageIndex === messages.length - 1;
+    if (suggestion === undefined || !isLatestMessage) {
+      return [];
+    }
+    return createSuggestionButtons(target, suggestion, suggestionActions);
+  };
+
   const createMessage = (reviewMessage: ReviewMessage, messageIndex: number) => {
     const elapsedTime = describeElapsedTime(reviewMessage.createdAt, new Date());
     const pendingBadge = createSpan("pending-badge", "Pending");
@@ -133,7 +172,8 @@ export function createFileComment(
       createSpan("review-comment-age", elapsedTime),
       pendingBadge,
       outdatedBadge,
-      createMessageMenu(messageIndex),
+      ...createStatusBadges(reviewMessage),
+      ...createMessageActions(reviewMessage, messageIndex),
     );
 
     const messageView = createMarkdownView();
@@ -150,9 +190,13 @@ export function createFileComment(
     thread.replaceChildren(...messages.map(createMessage), replyRow);
     thread.hidden = messages.length === 0;
     commentPanel.hidden = thread.hidden;
+    removeOutdatedButton.hidden = !review.isOutdated(target);
+    const status = getThreadStatus(messages);
+    threadStatus.replaceChildren(...(status ? [createSuggestionStatusBadge(status)] : []));
     replyButton.hidden = false;
     textarea.value = "";
     editedMessageIndex = undefined;
+    isRejectingSuggestion = false;
     form.hidden = true;
     showWriteTab();
   };
@@ -163,6 +207,8 @@ export function createFileComment(
     onCommentChanged();
   };
 
+  removeOutdatedButton.addEventListener("click", removeThread);
+
   const commentButton = createIconButton("messageSquare", `Review on ${describeTarget(target)}`);
   commentButton.addEventListener("click", () => (form.hidden ? openEditor() : showThread()));
 
@@ -171,7 +217,12 @@ export function createFileComment(
 
   saveButton.addEventListener("click", () => {
     if (editedMessageIndex === undefined) {
+      const messageCount = review.getMessages(target).length;
       review.addMessage(target, textarea.value, new Date());
+      const hasAddedReason = review.getMessages(target).length > messageCount;
+      if (isRejectingSuggestion && hasAddedReason) {
+        review.rejectLatestSuggestion(target);
+      }
     } else {
       review.editMessage(target, editedMessageIndex, textarea.value);
     }
@@ -183,5 +234,5 @@ export function createFileComment(
     showThread();
   }
 
-  return { commentButton, commentPanel, openEditor, removeThread, showThread };
+  return { commentButton, commentPanel, openEditor, startRejection, removeThread, showThread };
 }

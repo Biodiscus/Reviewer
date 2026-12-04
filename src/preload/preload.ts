@@ -22,6 +22,8 @@ const reviewerApi: ReviewerApi = {
   logoutOfClaude: () => invoke("claude:logout"),
   getClaudeUsageLimits: () => invoke("claude:get-usage-limits"),
   submitReview: (projectPath, prompt) => invoke("claude:submit-review", projectPath, prompt),
+  applySuggestion: (projectPath, filePath, request) =>
+    invoke("review:apply-suggestion", projectPath, filePath, request),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },

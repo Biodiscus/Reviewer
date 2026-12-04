@@ -1,4 +1,5 @@
 import { BrowserWindow, ipcMain } from "electron";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDiff } from "../common/diffLines";
 import { buildFileTree } from "../common/fileTree";
@@ -11,6 +12,7 @@ import type {
   ReviewReply,
 } from "../common/reviewerApi";
 import { validateSettings } from "../common/settings";
+import { applySuggestionToText, validateSuggestionRequest } from "../common/suggestion";
 import { validateTitleBarColors } from "../common/titleBarColors";
 import type { ApplicationMenu } from "./applicationMenu";
 import { applyTheme } from "./applyTheme";
@@ -74,6 +76,19 @@ export function registerIpcHandlers(
     return parseDiff(await repository.getFileDiff(changedFile));
   }
 
+  async function applySuggestion(projectPath: unknown, filePath: unknown, request: unknown): Promise<void> {
+    const validRequest = validateSuggestionRequest(request);
+    const repository = await openGitRepository(projectPath);
+    const changedFiles = await repository.listChangedFiles();
+    const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
+    if (!changedFile) {
+      throw new Error(`Rejected suggestion for a file that is not changed: ${filePath}`);
+    }
+    const absolutePath = await repository.resolveFilePath(changedFile);
+    const fileText = await readFile(absolutePath, "utf8");
+    await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
+  }
+
   async function saveSettings(settings: unknown): Promise<void> {
     const validSettings = validateSettings(settings);
     await settingsStore.save(validSettings);
@@ -124,6 +139,7 @@ export function registerIpcHandlers(
   handle("claude:logout", () => claudeCli.logout());
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
   handle("claude:submit-review", submitReview);
+  handle("review:apply-suggestion", applySuggestion);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);

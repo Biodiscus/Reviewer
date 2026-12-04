@@ -59,3 +59,30 @@
 - [ ] When claude is replying to reviews/threads, show the last step (so we can read with it), maybe pressing expand opens a popup that has a live view of what is being done?
 
 - [ ] Load screen? what can we improve to speed it up?
+
+- [ ] If you hover over the section (of + or -), you can straight up do the same as selecting a section with line numbers
+
+- [ ] Make the panels toggable (like vscode)
+- [ ] Copy paste functionality
+  - [ ] Maybe link other files for context?
+- [ ] Upload files for context
+
+
+- [ ] Settings
+  - [ ] Changing something does nothing?
+  - [ ] Make a general font-size
+  - [ ] Claude model selector?
+
+
+- [ ] Keymap
+  - [ ] Ctrl+Z = Redo
+  - [ ] Ctrl+Shift+Z = Undo
+  - [ ] Send review to claude
+  - [ ] Apply the suggestion
+  - [ ] Reject the suggestion
+  - [ ] Go to next file
+
+
+- [ ] Readme
+  - [ ] Install instructions
+  - [ ] Screenshots!

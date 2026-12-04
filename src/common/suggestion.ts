@@ -1,4 +1,4 @@
-import type { CommentedLine } from "./reviewComments";
+import { getThreadStatus, type CommentedLine, type ReviewMessage } from "./reviewComments.js";
 import type { DiffLine } from "./reviewerApi";
 
 const DIFF_MARKER_LENGTH = 1;
@@ -31,4 +31,56 @@ export function diffSuggestion(commentedCode: string[], suggestedCode: string): 
     ...commentedCode.map((text): SuggestionLine => ({ kind: "removed", text })),
     ...suggestedLines.map((text): SuggestionLine => ({ kind: "added", text })),
   ];
+}
+
+export interface SuggestionRequest {
+  line: CommentedLine;
+  expectedCode: string[];
+  suggestion: string;
+}
+
+const SUGGESTION_BLOCK = /^```suggestion[^\n]*\n([\s\S]*?)^```[ \t]*$/m;
+
+export function findSuggestion(messages: ReviewMessage[]): string | undefined {
+  for (const message of [...messages].reverse()) {
+    const block = SUGGESTION_BLOCK.exec(message.text);
+    if (block) {
+      return block[1].replace(/\n$/, "");
+    }
+  }
+  return undefined;
+}
+
+export function findOpenSuggestion(messages: ReviewMessage[]): string | undefined {
+  const isWaitingForDecision = getThreadStatus(messages) === "answered";
+  return isWaitingForDecision ? findSuggestion([messages.at(-1)!]) : undefined;
+}
+
+export function validateSuggestionRequest(candidate: unknown): SuggestionRequest {
+  const { line, expectedCode, suggestion } = candidate as Partial<SuggestionRequest>;
+  const isValidLine =
+    line?.kind === "added" &&
+    Number.isInteger(line.startNumber) &&
+    Number.isInteger(line.endNumber) &&
+    line.startNumber >= 1 &&
+    line.startNumber <= line.endNumber;
+  const isValidCode = Array.isArray(expectedCode) && expectedCode.every((text) => typeof text === "string");
+  if (!isValidLine || !isValidCode || typeof suggestion !== "string") {
+    throw new Error("Rejected a suggestion that is not valid");
+  }
+  return { line, expectedCode, suggestion };
+}
+
+export function applySuggestionToText(fileText: string, request: SuggestionRequest): string {
+  const newline = fileText.includes("\r\n") ? "\r\n" : "\n";
+  const fileLines = fileText.split(newline);
+  const { startNumber, endNumber } = request.line;
+  const replacedLines = fileLines.slice(startNumber - 1, endNumber);
+  const expectedLines = request.expectedCode.map((text) => text.replace(/\r$/, ""));
+  if (replacedLines.join("\n") !== expectedLines.join("\n")) {
+    throw new Error("The file changed after this comment was written, so the suggestion was not applied");
+  }
+  const suggestedLines = request.suggestion === "" ? [] : request.suggestion.split("\n");
+  fileLines.splice(startNumber - 1, replacedLines.length, ...suggestedLines);
+  return fileLines.join(newline);
 }

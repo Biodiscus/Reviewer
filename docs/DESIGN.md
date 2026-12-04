@@ -229,6 +229,11 @@ uses `--color-text-muted`.
 shortcuts are right-aligned in muted caption text. Hover uses `--color-hover`. Separators are 1px `--color-line`.
 They fade in over `--duration-base` with a `--distance-slide` slide.
 
+Suggestion buttons in the review pane and in Claude's message headers are ghost icon buttons: Apply (check,
+`--color-accent-text`) and Reject (x, `--color-danger`).
+
+The row menu (`.context-menu`) looks like the message menu, with text items.
+
 ### Lists and trees (file rows)
 
 26px rows, 12px side padding, 16px indentation per level, muted text at rest.
@@ -279,8 +284,9 @@ bar. The bar is a `--space-2` high pill on `--color-line`, filled with `--color-
 
 ### Badges
 
-Settings shows account status with the generic `.badge` (neutral) and `.badge-success` classes. The review pane marks
-threads Claude answered last with `.badge-info` ("Claude replied").
+Settings shows account status with the generic `.badge` (neutral) and `.badge-success` classes. Review threads show
+what happened to Claude's suggestion: `.badge-info` "Claude replied", `.badge-success` "Accepted" and `.badge-danger`
+"Rejected". The badge is on the pane row, in the thread header (also when collapsed) and on Claude's message.
 
 Outline pill: 1px border and text in the tone colour (muted by default), 12px text, 8px side padding, no fill.
 Tones: neutral (muted), warning (pending), info (suggestion), success (resolved, viewed), danger (error).

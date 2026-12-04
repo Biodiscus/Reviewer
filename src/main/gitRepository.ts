@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import path from "node:path";
 import { promisify } from "node:util";
 import { parseGitStatus } from "../common/gitStatus";
 import type { ChangedFile } from "../common/reviewerApi";
@@ -16,12 +17,20 @@ export class GitRepository {
     return parseGitStatus(output);
   }
 
+  async resolveFilePath(changedFile: ChangedFile): Promise<string> {
+    return path.join(await this.findRoot(), changedFile.path);
+  }
+
   async getFileDiff(changedFile: ChangedFile): Promise<string> {
-    const root = (await this.runGit(this.directory, ["rev-parse", "--show-toplevel"])).trim();
+    const root = await this.findRoot();
     if (changedFile.status === UNTRACKED_STATUS) {
       return this.runGitDiffNoIndex(root, changedFile.path);
     }
     return this.runGit(root, ["diff", "HEAD", "--", changedFile.path]);
+  }
+
+  private async findRoot(): Promise<string> {
+    return (await this.runGit(this.directory, ["rev-parse", "--show-toplevel"])).trim();
   }
 
   private async runGitDiffNoIndex(root: string, untrackedPath: string): Promise<string> {

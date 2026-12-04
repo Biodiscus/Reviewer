@@ -1,3 +1,5 @@
+import type { SuggestionRequest } from "./suggestion";
+
 export interface RecentEntry {
   path: string;
   kind: "folder" | "file";
@@ -87,6 +89,7 @@ export interface ReviewerApi {
   logoutOfClaude(): Promise<ClaudeAccount>;
   getClaudeUsageLimits(): Promise<ClaudeUsageLimit[]>;
   submitReview(projectPath: string, prompt: string): Promise<ReviewReply[]>;
+  applySuggestion(projectPath: string, filePath: string, request: SuggestionRequest): Promise<void>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
 }
@@ -108,5 +111,6 @@ export type IpcChannel =
   | "claude:logout"
   | "claude:get-usage-limits"
   | "claude:submit-review"
+  | "review:apply-suggestion"
   | "menu:show-settings"
   | "project:changed";

@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DiffLine } from "./reviewerApi";
-import { diffSuggestion, findCommentedCode, findLastCommentedRowIndex } from "./suggestion";
+import type { ReviewMessage } from "./reviewComments";
+import {
+  applySuggestionToText,
+  diffSuggestion,
+  findCommentedCode,
+  findLastCommentedRowIndex,
+  findOpenSuggestion,
+  findSuggestion,
+  validateSuggestionRequest,
+  type SuggestionRequest,
+} from "./suggestion";
 
 const diffLines: DiffLine[] = [
   { kind: "context", text: " keep", oldLineNumber: 1, newLineNumber: 1 },
@@ -54,4 +64,91 @@ test("a commented line that is no longer in the diff has no row", () => {
   const rowIndex = findLastCommentedRowIndex(diffLines, { kind: "added", startNumber: 9, endNumber: 9 });
 
   assert.equal(rowIndex, -1);
+});
+
+function messageWithText(text: string): ReviewMessage {
+  return { author: "claude", text, createdAt: new Date(), isPending: false };
+}
+
+function requestFor(startNumber: number, endNumber: number, expectedCode: string[], suggestion: string) {
+  const line = { kind: "added" as const, startNumber, endNumber };
+  return { line, expectedCode, suggestion };
+}
+
+test("finds the suggested code in a message", () => {
+  const messages = [messageWithText("Use this:\n```suggestion\nconst a = 1;\nconst b = 2;\n```\nOk?")];
+
+  assert.equal(findSuggestion(messages), "const a = 1;\nconst b = 2;");
+});
+
+test("an empty suggestion block suggests removing the lines", () => {
+  assert.equal(findSuggestion([messageWithText("```suggestion\n```")]), "");
+});
+
+test("the latest message with a suggestion wins", () => {
+  const messages = [
+    messageWithText("```suggestion\nold\n```"),
+    messageWithText("```suggestion\nnew\n```"),
+    messageWithText("Thanks"),
+  ];
+
+  assert.equal(findSuggestion(messages), "new");
+});
+
+test("a message without a suggestion block has no suggestion", () => {
+  assert.equal(findSuggestion([messageWithText("```ts\nconst a = 1;\n```")]), undefined);
+});
+
+test("a suggestion replaces the commented lines in the file", () => {
+  const fileText = "one\ntwo\nthree\nfour\n";
+
+  const result = applySuggestionToText(fileText, requestFor(2, 3, ["two", "three"], "2\n3\n3.5"));
+
+  assert.equal(result, "one\n2\n3\n3.5\nfour\n");
+});
+
+test("an empty suggestion removes the commented lines", () => {
+  const result = applySuggestionToText("one\ntwo\nthree", requestFor(2, 2, ["two"], ""));
+
+  assert.equal(result, "one\nthree");
+});
+
+test("Windows line endings are kept", () => {
+  const result = applySuggestionToText("one\r\ntwo\r\nthree", requestFor(2, 2, ["two\r"], "2"));
+
+  assert.equal(result, "one\r\n2\r\nthree");
+});
+
+test("a suggestion is rejected when the file no longer has the commented code", () => {
+  assert.throws(() => applySuggestionToText("one\nchanged", requestFor(2, 2, ["two"], "2")), /file changed/);
+});
+
+test("a valid suggestion request is accepted", () => {
+  const request: SuggestionRequest = requestFor(1, 2, ["a", "b"], "c");
+
+  assert.deepEqual(validateSuggestionRequest(request), request);
+});
+
+test("a suggestion request for removed lines is rejected", () => {
+  const request = { ...requestFor(1, 1, ["a"], "b"), line: { kind: "removed", startNumber: 1, endNumber: 1 } };
+
+  assert.throws(() => validateSuggestionRequest(request), /not valid/);
+});
+
+test("a suggestion request with a reversed line range is rejected", () => {
+  assert.throws(() => validateSuggestionRequest(requestFor(3, 2, ["a"], "b")), /not valid/);
+});
+
+test("a suggestion in Claude's latest answer is open", () => {
+  const answer = messageWithText("```suggestion\nnew\n```");
+
+  assert.equal(findOpenSuggestion([answer]), "new");
+});
+
+test("an accepted or rejected suggestion is no longer open", () => {
+  const accepted = { ...messageWithText("```suggestion\nnew\n```"), suggestionStatus: "accepted" as const };
+  const rejected = { ...accepted, suggestionStatus: "rejected" as const };
+
+  assert.equal(findOpenSuggestion([accepted]), undefined);
+  assert.equal(findOpenSuggestion([rejected]), undefined);
 });
