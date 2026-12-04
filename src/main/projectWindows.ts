@@ -4,6 +4,7 @@ import type { RecentEntry } from "../common/reviewerApi";
 import type { SettingsStore } from "./settingsStore";
 
 const TOPBAR_HEIGHT = 40;
+const TOPBAR_BORDER_WIDTH = 1;
 const INDEX_FILE = path.join(__dirname, "..", "..", "index.html");
 
 function getTitleBarOverlay(): Electron.TitleBarOverlayOptions {
@@ -11,7 +12,7 @@ function getTitleBarOverlay(): Electron.TitleBarOverlayOptions {
   return {
     color: isDark ? "#252526" : "#f6f8fa",
     symbolColor: isDark ? "#d4d4d4" : "#1f2328",
-    height: TOPBAR_HEIGHT,
+    height: TOPBAR_HEIGHT - TOPBAR_BORDER_WIDTH,
   };
 }
 
