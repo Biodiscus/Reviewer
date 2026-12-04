@@ -23,7 +23,6 @@
 
 - [ ] If you hover over the section (of + or -), you can straight up do the same as selecting a section with line numbers
 
-- [ ] Make the panels toggable (like vscode)
 - [ ] Copy paste functionality
   - [ ] Maybe link other files for context?
 - [ ] Upload files for context

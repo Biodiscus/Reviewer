@@ -535,7 +535,7 @@ details:not([open]) > summary > .disclosure-icon {
 .changes-overview h2 {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -583,15 +583,24 @@ details:not([open]) > summary > .disclosure-icon {
   align-items: center;
   gap: var(--space-2);
   height: var(--size-control);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border-radius: var(--radius);
   font-family: var(--font-ui);
   cursor: pointer;
 }
 
+.viewed-label input {
+  margin: 0;
+}
+
 .viewed-label:hover {
   background: var(--color-hover);
   color: var(--color-text);
+}
+
+.added-count,
+.removed-count {
+  padding: 0 var(--space-1);
 }
 
 .added-count {
