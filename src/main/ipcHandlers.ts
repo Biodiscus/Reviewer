@@ -66,24 +66,31 @@ export function registerIpcHandlers(
     return buildFileTree(await listChangedFiles(projectPath));
   }
 
-  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
-    const repository = await openGitRepository(projectPath);
+  async function findChangedFile(repository: GitRepository, filePath: unknown): Promise<ChangedFile> {
     const changedFiles = await repository.listChangedFiles();
     const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
     if (!changedFile) {
-      throw new Error(`Rejected diff request for a file that is not changed: ${filePath}`);
+      throw new Error(`Rejected request for a file that is not changed: ${filePath}`);
     }
+    return changedFile;
+  }
+
+  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
     return parseDiff(await repository.getFileDiff(changedFile));
+  }
+
+  async function getFullFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
+    const repository = await openGitRepository(projectPath);
+    const changedFile = await findChangedFile(repository, filePath);
+    return parseDiff(await repository.getFullFileDiff(changedFile));
   }
 
   async function applySuggestion(projectPath: unknown, filePath: unknown, request: unknown): Promise<void> {
     const validRequest = validateSuggestionRequest(request);
     const repository = await openGitRepository(projectPath);
-    const changedFiles = await repository.listChangedFiles();
-    const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
-    if (!changedFile) {
-      throw new Error(`Rejected suggestion for a file that is not changed: ${filePath}`);
-    }
+    const changedFile = await findChangedFile(repository, filePath);
     const absolutePath = await repository.resolveFilePath(changedFile);
     const fileText = await readFile(absolutePath, "utf8");
     await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
@@ -138,6 +145,7 @@ export function registerIpcHandlers(
   handle("git:list-changed-files", listChangedFiles);
   handle("git:get-changed-file-tree", getChangedFileTree);
   handle("git:get-file-diff", getFileDiff);
+  handle("git:get-full-file-diff", getFullFileDiff);
   handleFromWindow("project:watch", watchProject);
   handle("claude:get-account", () => claudeCli.getAccount());
   handle("claude:login", () => claudeCli.login());

@@ -5,6 +5,7 @@
 
 - [x] Gravatar!
 
+
 - [x] File Pane:
   - [x] M is shown when there are edits, ?? when it's an addition, make it better
 
@@ -61,3 +62,8 @@
 - [ ] Readme
   - [ ] Install instructions
   - [ ] Screenshots!
+
+
+- [ ] Refactor the code
+  - [ ] Move tests to it's own test folder instead of with the code
+  - [ ] Move everything in better packages

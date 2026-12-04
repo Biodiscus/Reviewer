@@ -85,6 +85,7 @@ export interface ReviewerApi {
   listChangedFiles(projectPath: string): Promise<ChangedFile[]>;
   getChangedFileTree(projectPath: string): Promise<FileTreeNode[]>;
   getFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
+  getFullFileDiff(projectPath: string, filePath: string): Promise<DiffLine[]>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
   showMenu(label: string, x: number, y: number): Promise<void>;
@@ -108,6 +109,7 @@ export type IpcChannel =
   | "git:list-changed-files"
   | "git:get-changed-file-tree"
   | "git:get-file-diff"
+  | "git:get-full-file-diff"
   | "settings:get"
   | "settings:save"
   | "menu:popup"

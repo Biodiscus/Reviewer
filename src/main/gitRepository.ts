@@ -8,6 +8,7 @@ const execFileAsync = promisify(execFile);
 
 const UNTRACKED_STATUS = "??";
 const DIFFERENCES_FOUND_EXIT_CODE = 1;
+const FULL_FILE_CONTEXT_ARGUMENT = "--unified=1000000";
 
 export class GitRepository {
   constructor(private readonly directory: string) {}
@@ -22,20 +23,28 @@ export class GitRepository {
   }
 
   async getFileDiff(changedFile: ChangedFile): Promise<string> {
+    return this.diffFile(changedFile, []);
+  }
+
+  async getFullFileDiff(changedFile: ChangedFile): Promise<string> {
+    return this.diffFile(changedFile, [FULL_FILE_CONTEXT_ARGUMENT]);
+  }
+
+  private async diffFile(changedFile: ChangedFile, diffArguments: string[]): Promise<string> {
     const root = await this.findRoot();
     if (changedFile.status === UNTRACKED_STATUS) {
-      return this.runGitDiffNoIndex(root, changedFile.path);
+      return this.runGitDiffNoIndex(root, changedFile.path, diffArguments);
     }
-    return this.runGit(root, ["diff", "HEAD", "--", changedFile.path]);
+    return this.runGit(root, ["diff", ...diffArguments, "HEAD", "--", changedFile.path]);
   }
 
   private async findRoot(): Promise<string> {
     return (await this.runGit(this.directory, ["rev-parse", "--show-toplevel"])).trim();
   }
 
-  private async runGitDiffNoIndex(root: string, untrackedPath: string): Promise<string> {
+  private async runGitDiffNoIndex(root: string, untrackedPath: string, diffArguments: string[]): Promise<string> {
     try {
-      return await this.runGit(root, ["diff", "--no-index", "--", "/dev/null", untrackedPath]);
+      return await this.runGit(root, ["diff", ...diffArguments, "--no-index", "--", "/dev/null", untrackedPath]);
     } catch (error) {
       // "git diff --no-index" exits with 1 when it finds differences, which is the normal result here
       const exitCode = (error as { code?: number }).code;

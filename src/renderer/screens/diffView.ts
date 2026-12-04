@@ -86,6 +86,14 @@ export function createDiffView(
   return diff;
 }
 
+export function createReadOnlyDiffView(diffLines: DiffLine[], path: string): HTMLElement {
+  const language = findLanguage(path);
+  const diff = document.createElement("div");
+  diff.className = "diff";
+  diff.append(...diffLines.map((diffLine) => createRow(diffLine, language)));
+  return diff;
+}
+
 function createRange(firstClickedRow: number, secondClickedRow: number): RowRange {
   return {
     firstRow: Math.min(firstClickedRow, secondClickedRow),

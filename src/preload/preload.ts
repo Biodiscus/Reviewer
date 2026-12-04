@@ -12,6 +12,7 @@ const reviewerApi: ReviewerApi = {
   listChangedFiles: (projectPath) => invoke("git:list-changed-files", projectPath),
   getChangedFileTree: (projectPath) => invoke("git:get-changed-file-tree", projectPath),
   getFileDiff: (projectPath, filePath) => invoke("git:get-file-diff", projectPath, filePath),
+  getFullFileDiff: (projectPath, filePath) => invoke("git:get-full-file-diff", projectPath, filePath),
   getSettings: () => invoke("settings:get"),
   saveSettings: (settings) => invoke("settings:save", settings),
   showMenu: (label, x, y) => invoke("menu:popup", label, x, y),

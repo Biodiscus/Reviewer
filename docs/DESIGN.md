@@ -267,6 +267,11 @@ label. On hover the letter turns to primary text, because success on the hover f
 Text tabs, 4px by 12px padding, muted at rest; the current tab uses primary text with a 2px
 `--color-accent-text` underline. Hover uses primary text.
 
+The tab pane (`.tab-pane`) fills the middle of the project screen. Its tabs use the text tab look in a bar with a 1px
+`--color-line` bottom border. Overview, the diffs of all changed files, is the first tab and cannot be closed.
+Clicking the file path in a file header (underlined on hover) opens that file as a
+closable tab, labelled with the file name, with a small close icon button after the label. The tab shows the whole file as a read-only diff.
+
 ### Settings dialog
 
 The settings open in a dialog (the Dialogs look, but wider and with a fixed size, so switching category never resizes

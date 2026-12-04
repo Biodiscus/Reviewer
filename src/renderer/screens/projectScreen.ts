@@ -14,6 +14,7 @@ import {
 import { findCommentedCode, findLastCommentedRowIndex, findOpenSuggestion } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan, createSpinner } from "../dom.js";
+import { createTabPane } from "../tabPane.js";
 import { createIcon, createIconButton } from "../icon.js";
 import { showContextMenu, type ContextMenuItem } from "../contextMenu.js";
 import {
@@ -21,7 +22,7 @@ import {
   createSuggestionStatusBadge,
   type SuggestionActions,
 } from "../suggestionButtons.js";
-import { createDiffView } from "./diffView.js";
+import { createDiffView, createReadOnlyDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
 import { createReviewPaneSplitter, createSidebarSplitter } from "../splitter.js";
@@ -41,6 +42,8 @@ const CHANGE_DISPLAYS: Record<ChangeKind, ChangeDisplay> = {
   conflict: { letter: "U", label: "Conflict" },
   changed: { letter: "T", label: "Changed" },
 };
+
+const OVERVIEW_TAB_ID = "";
 
 type CommentAction = (target: CommentTarget) => void;
 
@@ -151,8 +154,18 @@ export class ProjectScreen implements Screen {
       });
     };
     const suggestionActions = { apply: applySuggestion, reject: rejectSuggestion };
+    const tabPane = createTabPane();
+    const openFileTab = async (path: string) => {
+      try {
+        const diffLines = await this.reviewerApi.getFullFileDiff(this.project.path, path);
+        const fileView = createFileView(diffLines, path, settings);
+        tabPane.openTab({ id: path, label: getFileName(path), title: path, content: fileView, isClosable: true });
+      } catch (error) {
+        window.alert((error as Error).message);
+      }
+    };
     const createSection = (fileChange: FileChange) =>
-      createOverviewSection(fileChange, settings, userAvatarUrl, review, showReviewMode, suggestionActions);
+      createOverviewSection(fileChange, settings, userAvatarUrl, review, showReviewMode, suggestionActions, openFileTab);
     for (const fileChange of fileChanges) {
       sectionsByPath.set(fileChange.changedFile.path, createSection(fileChange));
     }
@@ -164,7 +177,14 @@ export class ProjectScreen implements Screen {
     const changesOverview = createChangesOverview(sectionsByPath);
     const reviewPaneSplitter = createReviewPaneSplitter(body);
     reviewPaneSplitter.classList.add("review-pane-splitter");
-    body.append(explorer, createSidebarSplitter(body), changesOverview, reviewPaneSplitter, reviewPane);
+    tabPane.openTab({
+      id: OVERVIEW_TAB_ID,
+      label: "Overview",
+      title: "Overview",
+      content: changesOverview,
+      isClosable: false,
+    });
+    body.append(explorer, createSidebarSplitter(body), tabPane.element, reviewPaneSplitter, reviewPane);
 
     const sidebarToggle = createIconButton("panelLeft", "Show or hide the file list");
     sidebarToggle.addEventListener("click", () => body.classList.toggle("sidebar-collapsed"));
@@ -436,6 +456,7 @@ function createOverviewSection(
   review: ReviewComments,
   onCommentChanged: () => void,
   suggestionActions: SuggestionActions,
+  openFileTab: (path: string) => void,
 ): FileSection {
   const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
   const shownLines = settings.showContextLines
@@ -454,16 +475,13 @@ function createOverviewSection(
   };
 
   const diff = createDiffView(shownLines, path, getCommentControls);
-  diff.style.fontSize = `${settings.diffFontSize}px`;
-  diff.style.tabSize = String(settings.tabSize);
-  diff.style.fontFamily = `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`;
-  diff.style.fontVariantLigatures = settings.showFontLigatures ? "normal" : "none";
+  applyDiffFont(diff, settings);
 
   const fileCommentControls = getCommentControls({ path });
 
   const section = document.createElement("article");
   section.append(
-    createOverviewHeader(fileChange, fileCommentControls.commentButton, section),
+    createOverviewHeader(fileChange, fileCommentControls.commentButton, section, () => openFileTab(path)),
     fileCommentControls.commentPanel,
     diff,
   );
@@ -483,6 +501,7 @@ function createOverviewHeader(
   fileChange: FileChange,
   commentButton: HTMLButtonElement,
   section: HTMLElement,
+  openFileTab: () => void,
 ): HTMLElement {
   const addedCount = countLines(fileChange.diffLines, "added");
   const removedCount = countLines(fileChange.diffLines, "removed");
@@ -508,9 +527,34 @@ function createOverviewHeader(
   viewedLabel.className = "viewed-label";
   viewedLabel.append(viewedCheckbox, "Viewed");
 
+  const filePath = createSpan("file-path", fileChange.changedFile.path);
+  filePath.addEventListener("click", openFileTab);
+
   const heading = document.createElement("h2");
-  heading.append(collapseButton, fileChange.changedFile.path, added, removed, viewedLabel, commentButton);
+  heading.append(collapseButton, filePath, added, removed, viewedLabel, commentButton);
   return heading;
+}
+
+function createFileView(diffLines: DiffLine[], path: string, settings: Settings): HTMLElement {
+  const codeLines = diffLines.filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
+  const diff = createReadOnlyDiffView(codeLines, path);
+  applyDiffFont(diff, settings);
+
+  const fileView = document.createElement("section");
+  fileView.className = "file-view";
+  fileView.append(diff);
+  return fileView;
+}
+
+function applyDiffFont(diff: HTMLElement, settings: Settings): void {
+  diff.style.fontSize = `${settings.diffFontSize}px`;
+  diff.style.tabSize = String(settings.tabSize);
+  diff.style.fontFamily = `${toCssFontFamily(settings.diffFontFamily)}, ${GENERIC_MONOSPACE}`;
+  diff.style.fontVariantLigatures = settings.showFontLigatures ? "normal" : "none";
+}
+
+function getFileName(path: string): string {
+  return path.split("/").at(-1)!;
 }
 
 function countLines(diffLines: DiffLine[], kind: DiffLine["kind"]): number {

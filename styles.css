@@ -391,6 +391,7 @@ input[type="checkbox"] {
 
 .file-explorer,
 .changes-overview,
+.file-view,
 .review-pane {
   overflow: auto;
 }
@@ -497,6 +498,7 @@ details:not([open]) > summary > .disclosure-icon {
 }
 
 .changes-overview {
+  isolation: isolate;
   padding: 0 var(--space-4) var(--space-4);
 }
 
@@ -535,6 +537,14 @@ details:not([open]) > summary > .disclosure-icon {
 
 .changes-overview article.collapsed h2 {
   border-bottom: none;
+}
+
+.file-path {
+  cursor: pointer;
+}
+
+.file-path:hover {
+  text-decoration: underline;
 }
 
 .collapse-button {
@@ -998,6 +1008,38 @@ button.reject-suggestion-button:hover:not(:disabled) {
   background: var(--color-surface);
 }
 
+.tab-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tab-pane > :not(.tab-pane-header) {
+  flex: 1;
+  min-height: 0;
+}
+
+.tab-pane-tab {
+  display: flex;
+  align-items: center;
+}
+
+.tab-pane-tab > button:not([role="tab"]) {
+  width: var(--size-control-small);
+  height: var(--size-control-small);
+}
+
+.tab-pane-header {
+  position: relative;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
 .markdown-editor-header {
   display: flex;
   flex-wrap: wrap;
@@ -1007,7 +1049,8 @@ button.reject-suggestion-button:hover:not(:disabled) {
   border-bottom: 1px solid var(--color-line);
 }
 
-.markdown-editor-header [role="tab"] {
+.markdown-editor-header [role="tab"],
+.tab-pane-header [role="tab"] {
   flex: none;
   margin-bottom: -1px;
   padding: var(--space-1) var(--space-3);
@@ -1018,12 +1061,14 @@ button.reject-suggestion-button:hover:not(:disabled) {
   color: var(--color-text-muted);
 }
 
-.markdown-editor-header [role="tab"]:hover:not(:disabled) {
+.markdown-editor-header [role="tab"]:hover:not(:disabled),
+.tab-pane-header [role="tab"]:hover:not(:disabled) {
   color: var(--color-text);
   background: none;
 }
 
-.markdown-editor-header [role="tab"][aria-selected="true"] {
+.markdown-editor-header [role="tab"][aria-selected="true"],
+.tab-pane-header [role="tab"][aria-selected="true"] {
   border-bottom-color: var(--color-accent-text);
   color: var(--color-text);
 }
