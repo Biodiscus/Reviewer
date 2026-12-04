@@ -4,9 +4,9 @@
   "description": "",
   "main": "dist/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc",
-    "start": "tsc && electron ."
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "build": "tsc && tsc -p src/renderer",
+    "start": "npm run build && electron ."
   },
   "repository": {
     "type": "git",

@@ -1,0 +1,25 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+}
+
+.welcome {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.welcome ul {
+  list-style: none;
+  padding: 0;
+}
+
+.welcome li {
+  padding: 8px 0;
+  border-bottom: 1px solid #ddd;
+}
