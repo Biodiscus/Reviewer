@@ -29,7 +29,7 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
   const { targetsByRow, unplacedTargets } = placeTargetsByRow(shownLines, model.findLineTargets(path));
   const fileTarget = { path };
   return (
-    <article class={joinClasses(model.collapsedPaths.value.has(path) && "collapsed")} ref={sectionRef}>
+    <article class={joinClasses(model.collapsedPaths.value.has(path) && "collapsed")} data-path={path} ref={sectionRef}>
       <h2>
         <IconButton
           name="chevronDown"

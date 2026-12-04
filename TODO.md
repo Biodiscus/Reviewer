@@ -9,7 +9,7 @@
   
 - [ ] Reset recent projects
 
-- [ ] When scrolling, make sure the file it's on get highlighted
+- [x] When scrolling, make sure the file it's on get highlighted
 
 - [X] When a section is selected, make the comment icon top left of the section
 
