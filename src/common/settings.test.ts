@@ -32,6 +32,8 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
   ["a recent list size of zero", { recentListSize: 0 }],
   ["a recent list size above the maximum", { recentListSize: 51 }],
+  ["an unknown Claude model", { claudeModel: "claude-unknown" }],
+  ["an unknown Claude effort", { claudeEffort: "extreme" as unknown as Settings["claudeEffort"] }],
 ];
 
 for (const [description, override] of invalidSettings) {

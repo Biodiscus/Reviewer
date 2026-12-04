@@ -2,6 +2,7 @@ import { isMonospacedFont } from "../common/fontFamily.js";
 import type { Accent, ReviewerApi, Theme } from "../common/reviewerApi";
 import { applyAccent } from "./accent.js";
 import { createClaudeAccountSection } from "./claudeAccountSection.js";
+import { createClaudeModelSection } from "./claudeModelSection.js";
 import { measureTextWidth } from "./fontMeasurer.js";
 import { createIconButton } from "./icon.js";
 import { listInstalledFontFamilies, showFontOptions } from "./fontSelect.js";
@@ -62,6 +63,12 @@ export class SettingsDialog {
       await saveSettings();
     });
 
+    let claudeChoice = { model: settings.claudeModel, effort: settings.claudeEffort };
+    const claudeModelSection = createClaudeModelSection(claudeChoice, async (changedChoice) => {
+      claudeChoice = changedChoice;
+      await saveSettings();
+    });
+
     const categories: SettingsCategory[] = [
       {
         label: "General",
@@ -83,7 +90,7 @@ export class SettingsDialog {
           createField("Show unchanged context lines", showContextLinesInput),
         ],
       },
-      { label: "Claude", content: [createClaudeAccountSection(reviewerApi)] },
+      { label: "Claude", content: [createClaudeAccountSection(reviewerApi), claudeModelSection] },
       { label: "Keymap", content: [keymapEditor] },
     ];
 
@@ -108,6 +115,8 @@ export class SettingsDialog {
         showContextLines: showContextLinesInput.checked,
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
+        claudeModel: claudeChoice.model,
+        claudeEffort: claudeChoice.effort,
         keymap,
       });
     }

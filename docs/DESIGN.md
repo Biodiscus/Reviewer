@@ -277,6 +277,13 @@ A 180px list of text buttons on the left of the settings screen, one per categor
 text at rest, `--color-hover` on hover, `--color-selection` with the 2px accent bar for the open category. The open
 category's settings fill the space on the right under an `h2` with its name.
 
+### Claude model and effort
+
+The Claude settings list the models as full-width rows, a radio group: the name with a muted description under it. The
+chosen row uses the selected file row look (`--color-selection`, 2px accent bar) and a check icon on the right; hover
+uses `--color-hover`. Under the list, one row holds "Effort (High)" and a five-step slider with tick marks
+(low, medium, high, extra high, max), tinted with `--color-accent-fill`. Both are saved on every change.
+
 ### Usage limit rows
 
 One row per Claude limit in Settings: the name on the left and "N% used · resets …" in muted text on the right, over a

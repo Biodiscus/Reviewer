@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { buildClaudeModelArguments } from "../common/claudeModels";
 import { parseClaudeAuthStatus } from "../common/claudeAccount";
 import { parseReviewReplies } from "../common/claudeReviewReplies";
 import { parseClaudeUsage } from "../common/claudeUsage";
-import type { ClaudeAccount, ClaudeUsageLimit, ReviewReply } from "../common/reviewerApi";
+import type { ClaudeAccount, ClaudeEffort, ClaudeUsageLimit, ReviewReply } from "../common/reviewerApi";
 
 const execFileAsync = promisify(execFile);
 
@@ -54,11 +55,17 @@ export class ClaudeCli {
     return parseClaudeUsage(output);
   }
 
-  async replyToReview(projectDirectory: string, reviewPrompt: string): Promise<ReviewReply[]> {
+  async replyToReview(
+    projectDirectory: string,
+    reviewPrompt: string,
+    model: string,
+    effort: ClaudeEffort,
+  ): Promise<ReviewReply[]> {
     // "--continue" resumes the latest session in the project, which is the one that wrote the code under review
     const args = [
       ...["-p", "--continue", "--permission-mode", "plan"],
       ...["--output-format", "json", "--json-schema", REVIEW_REPLIES_SCHEMA],
+      ...buildClaudeModelArguments(model, effort),
     ];
     const options = { cwd: projectDirectory, timeout: REVIEW_TIMEOUT_MILLISECONDS };
     return parseReviewReplies(await this.runWithInput(args, reviewPrompt, options));

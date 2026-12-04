@@ -37,6 +37,8 @@ export type KeymapAction =
 
 export type Keymap = Record<KeymapAction, string>;
 
+export type ClaudeEffort = "low" | "medium" | "high" | "xhigh" | "max";
+
 export interface Settings {
   theme: Theme;
   accent: Accent;
@@ -48,6 +50,8 @@ export interface Settings {
   showContextLines: boolean;
   openProjectsInNewWindow: boolean;
   recentListSize: number;
+  claudeModel: string;
+  claudeEffort: ClaudeEffort;
   keymap: Keymap;
 }
 

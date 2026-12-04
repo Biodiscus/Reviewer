@@ -100,7 +100,8 @@ export function registerIpcHandlers(
     if (typeof prompt !== "string" || prompt.trim() === "") {
       throw new Error("Rejected review submission without a prompt");
     }
-    return claudeCli.replyToReview(await findProjectDirectory(projectPath), prompt);
+    const { claudeModel, claudeEffort } = await settingsStore.get();
+    return claudeCli.replyToReview(await findProjectDirectory(projectPath), prompt, claudeModel, claudeEffort);
   }
 
   async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {

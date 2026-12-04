@@ -1,6 +1,7 @@
+import { CLAUDE_EFFORTS, CLAUDE_MODEL_OPTIONS, DEFAULT_CLAUDE_MODEL } from "./claudeModels";
 import { GENERIC_MONOSPACE } from "./fontFamily";
 import { DEFAULT_KEYMAP, validateKeymap } from "./keymap";
-import type { Accent, Settings, Theme } from "./reviewerApi";
+import type { Accent, ClaudeEffort, Settings, Theme } from "./reviewerApi";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 const ACCENTS: Accent[] = ["green", "blue", "purple", "orange"];
@@ -19,6 +20,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showContextLines: true,
   openProjectsInNewWindow: false,
   recentListSize: 10,
+  claudeModel: DEFAULT_CLAUDE_MODEL,
+  claudeEffort: "high",
   keymap: DEFAULT_KEYMAP,
 };
 
@@ -45,6 +48,12 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.diffFontFamily !== "string" || candidate.diffFontFamily.trim() === "") {
     throw new Error(`Invalid diffFontFamily: ${candidate.diffFontFamily}`);
   }
+  if (!CLAUDE_MODEL_OPTIONS.some((model) => model.id === candidate.claudeModel)) {
+    throw new Error(`Invalid claudeModel: ${candidate.claudeModel}`);
+  }
+  if (!CLAUDE_EFFORTS.includes(candidate.claudeEffort as ClaudeEffort)) {
+    throw new Error(`Invalid claudeEffort: ${candidate.claudeEffort}`);
+  }
   return {
     theme: candidate.theme as Theme,
     accent: candidate.accent as Accent,
@@ -56,6 +65,8 @@ export function validateSettings(value: unknown): Settings {
     showContextLines: candidate.showContextLines,
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
+    claudeModel: candidate.claudeModel as string,
+    claudeEffort: candidate.claudeEffort as ClaudeEffort,
     keymap: validateKeymap(candidate.keymap),
   };
 }

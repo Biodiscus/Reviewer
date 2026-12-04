@@ -5,28 +5,6 @@
 
 - [ ] Gravatar!
 
-- [ ] Claude support
-
-- [*] Review mode: show menu section on the right of the screen and it shows all the comments
-
-- [X] More and better colors
-  - [X] Create a color schema (material design?)
-  - [X] Create default buttons (with a background for example)
-  - [X] Use something like shadcn? Or define or own complete theme that every component and thing should abide by.
-
-- [X] Code section code highlighting!
-
-- [X] Review improve layout
-  - [x] When doing a suggestion markdown, in the review show the old and the new.
-  - [x] When pressing the add suggestions also prefill it with the current selected line
-  - [x] When doing it on a section, prefill the whole section
-  - [x] Code highlighting in the markdown render
-  - [x] When showing the review comments in the code section, render the markdown
-  - [x] Don't show a preview of the text in the review section, just that there is a review (on the line etc) 
-
-- [*] Don't make everything bold text
-
-
 - [x] File Pane:
   - [x] M is shown when there are edits, ?? when it's an addition, make it better
 
