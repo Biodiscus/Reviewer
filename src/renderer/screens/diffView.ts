@@ -1,0 +1,114 @@
+import type { DiffLine } from "../../common/reviewerApi";
+import type { CommentedLine, CommentTarget } from "../../common/reviewComments.js";
+import { createSpan } from "../dom.js";
+import { COMMENT_ICON_PATH, createIconButton } from "../icon.js";
+import type { FileCommentControls } from "./fileComment.js";
+
+interface RowRange {
+  firstRow: number;
+  lastRow: number;
+}
+
+type GetCommentControls = (target: CommentTarget) => FileCommentControls;
+
+export function createDiffView(
+  diffLines: DiffLine[],
+  path: string,
+  getCommentControls: GetCommentControls,
+): HTMLElement {
+  const rows = diffLines.map(createRow);
+  let anchorRow = -1;
+  let selection: RowRange | undefined;
+
+  const selectionCommentButton = createIconButton(COMMENT_ICON_PATH, "Comment on the selected lines");
+  selectionCommentButton.className = "selection-comment-button";
+  selectionCommentButton.addEventListener("click", () => commentOnRow(selection!.lastRow));
+
+  const showSelection = () => {
+    rows.forEach((row, index) => {
+      const isSelected = selection !== undefined && index >= selection.firstRow && index <= selection.lastRow;
+      row.classList.toggle("selected", isSelected);
+    });
+    if (selection) {
+      rows[selection.lastRow].append(selectionCommentButton);
+    } else {
+      selectionCommentButton.remove();
+    }
+  };
+
+  const selectRow = (clickedRow: number, isExtending: boolean) => {
+    const range = isExtending && anchorRow >= 0 ? createRange(anchorRow, clickedRow) : undefined;
+    if (range && isSingleKind(diffLines, range)) {
+      selection = range;
+    } else {
+      anchorRow = clickedRow;
+      selection = { firstRow: clickedRow, lastRow: clickedRow };
+    }
+    showSelection();
+  };
+
+  const commentOnRow = (clickedRow: number) => {
+    const isInsideSelection = selection && clickedRow >= selection.firstRow && clickedRow <= selection.lastRow;
+    const range = isInsideSelection ? selection! : { firstRow: clickedRow, lastRow: clickedRow };
+    const commentControls = getCommentControls({ path, line: toCommentedLine(diffLines, range) });
+    if (!commentControls.commentPanel.isConnected) {
+      rows[range.lastRow].after(commentControls.commentPanel);
+    }
+    commentControls.openEditor();
+    selection = undefined;
+    showSelection();
+  };
+
+  diffLines.forEach((diffLine, index) => {
+    if (diffLine.kind !== "added" && diffLine.kind !== "removed") {
+      return;
+    }
+    const commentButton = createIconButton(COMMENT_ICON_PATH, "Comment on this line");
+    commentButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      commentOnRow(index);
+    });
+    const lineNumbers = rows[index].querySelectorAll(".line-number");
+    lineNumbers[1].append(commentButton);
+    lineNumbers.forEach((lineNumber) =>
+      lineNumber.addEventListener("click", (event) => selectRow(index, (event as MouseEvent).shiftKey)),
+    );
+  });
+
+  const diff = document.createElement("div");
+  diff.className = "diff";
+  diff.append(...rows);
+  return diff;
+}
+
+function createRange(firstClickedRow: number, secondClickedRow: number): RowRange {
+  return {
+    firstRow: Math.min(firstClickedRow, secondClickedRow),
+    lastRow: Math.max(firstClickedRow, secondClickedRow),
+  };
+}
+
+function isSingleKind(diffLines: DiffLine[], range: RowRange): boolean {
+  const rangeLines = diffLines.slice(range.firstRow, range.lastRow + 1);
+  return rangeLines.every((diffLine) => diffLine.kind === rangeLines[0].kind);
+}
+
+function toCommentedLine(diffLines: DiffLine[], range: RowRange): CommentedLine {
+  const firstLine = diffLines[range.firstRow];
+  const lastLine = diffLines[range.lastRow];
+  if (firstLine.kind === "added") {
+    return { kind: "added", startNumber: firstLine.newLineNumber!, endNumber: lastLine.newLineNumber! };
+  }
+  return { kind: "removed", startNumber: firstLine.oldLineNumber!, endNumber: lastLine.oldLineNumber! };
+}
+
+function createRow(diffLine: DiffLine): HTMLElement {
+  const oldLineNumber = createSpan("line-number", diffLine.oldLineNumber?.toString() ?? "");
+  const newLineNumber = createSpan("line-number", diffLine.newLineNumber?.toString() ?? "");
+  const text = createSpan("line-text", diffLine.text);
+
+  const row = document.createElement("div");
+  row.className = `diff-line diff-${diffLine.kind}`;
+  row.append(oldLineNumber, newLineNumber, text);
+  return row;
+}

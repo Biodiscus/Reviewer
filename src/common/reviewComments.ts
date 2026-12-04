@@ -1,33 +1,62 @@
-export interface ReviewComment {
+export interface CommentedLine {
+  kind: "added" | "removed";
+  startNumber: number;
+  endNumber: number;
+}
+
+export interface CommentTarget {
   path: string;
+  line?: CommentedLine;
+}
+
+export interface ReviewComment {
+  target: CommentTarget;
   text: string;
 }
 
+export function commentKey(target: CommentTarget): string {
+  if (!target.line) {
+    return target.path;
+  }
+  const { kind, startNumber, endNumber } = target.line;
+  return `${target.path}:${kind}:${startNumber}-${endNumber}`;
+}
+
+export function describeTarget(target: CommentTarget): string {
+  if (!target.line) {
+    return target.path;
+  }
+  const { kind, startNumber, endNumber } = target.line;
+  const lineRange = startNumber === endNumber ? `${startNumber}` : `${startNumber}-${endNumber}`;
+  const removedSuffix = kind === "removed" ? " (removed)" : "";
+  return `${target.path}:${lineRange}${removedSuffix}`;
+}
+
 export class ReviewComments {
-  private readonly commentsByPath = new Map<string, string>();
+  private readonly commentsByKey = new Map<string, ReviewComment>();
 
   get count(): number {
-    return this.commentsByPath.size;
+    return this.commentsByKey.size;
   }
 
   get all(): ReviewComment[] {
-    return [...this.commentsByPath].map(([path, text]) => ({ path, text }));
+    return [...this.commentsByKey.values()];
   }
 
-  getComment(path: string): string {
-    return this.commentsByPath.get(path) ?? "";
+  getComment(target: CommentTarget): string {
+    return this.commentsByKey.get(commentKey(target))?.text ?? "";
   }
 
-  setComment(path: string, text: string): void {
+  setComment(target: CommentTarget, text: string): void {
     const trimmedText = text.trim();
     if (trimmedText === "") {
-      this.removeComment(path);
+      this.removeComment(target);
       return;
     }
-    this.commentsByPath.set(path, trimmedText);
+    this.commentsByKey.set(commentKey(target), { target, text: trimmedText });
   }
 
-  removeComment(path: string): void {
-    this.commentsByPath.delete(path);
+  removeComment(target: CommentTarget): void {
+    this.commentsByKey.delete(commentKey(target));
   }
 }

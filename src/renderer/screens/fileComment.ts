@@ -1,8 +1,6 @@
-import { ReviewComments } from "../../common/reviewComments.js";
-import { createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { describeTarget, type CommentTarget, type ReviewComments } from "../../common/reviewComments.js";
+import { COMMENT_ICON_PATH, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
 
-const COMMENT_ICON_PATH =
-  "M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z";
 const SAVE_ICON_PATH =
   "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
 const CANCEL_ICON_PATH =
@@ -17,7 +15,7 @@ export interface FileCommentControls {
 }
 
 export function createFileComment(
-  path: string,
+  target: CommentTarget,
   review: ReviewComments,
   onCommentChanged: () => void,
 ): FileCommentControls {
@@ -53,19 +51,19 @@ export function createFileComment(
   };
 
   const showSavedComment = () => {
-    textarea.value = review.getComment(path);
-    commentText.textContent = review.getComment(path);
-    shownComment.hidden = review.getComment(path) === "";
+    textarea.value = review.getComment(target);
+    commentText.textContent = review.getComment(target);
+    shownComment.hidden = review.getComment(target) === "";
     form.hidden = true;
   };
 
   const removeComment = () => {
-    review.removeComment(path);
+    review.removeComment(target);
     showSavedComment();
     onCommentChanged();
   };
 
-  const commentButton = createIconButton(COMMENT_ICON_PATH, "Comment on this file");
+  const commentButton = createIconButton(COMMENT_ICON_PATH, `Comment on ${describeTarget(target)}`);
   commentButton.addEventListener("click", () => {
     form.hidden = !form.hidden;
     textarea.focus();
@@ -75,7 +73,7 @@ export function createFileComment(
   removeButton.addEventListener("click", removeComment);
 
   saveButton.addEventListener("click", () => {
-    review.setComment(path, textarea.value);
+    review.setComment(target, textarea.value);
     showSavedComment();
     onCommentChanged();
   });

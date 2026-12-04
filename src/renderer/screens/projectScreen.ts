@@ -1,7 +1,9 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
-import { ReviewComments } from "../../common/reviewComments.js";
+import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
 import type { Screen } from "../screenNavigator.js";
+import { createSpan } from "../dom.js";
 import { createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
 
@@ -18,17 +20,14 @@ const EDIT_ICON_PATH =
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
 type FileNode = Extract<FileTreeNode, { kind: "file" }>;
 type SelectFile = (fileItem: HTMLElement, changedFile: ChangedFile) => void;
-type CommentAction = (path: string) => void;
+type CommentAction = (target: CommentTarget) => void;
 
 interface FileChange {
   changedFile: ChangedFile;
   diffLines: DiffLine[];
 }
 
-interface OverviewSection {
-  element: HTMLElement;
-  commentControls: FileCommentControls;
-}
+type CommentControlsByKey = Map<string, FileCommentControls>;
 
 export class ProjectScreen implements Screen {
   constructor(
@@ -43,21 +42,22 @@ export class ProjectScreen implements Screen {
     const projectView = document.createElement("main");
     const reviewPane = document.createElement("aside");
     reviewPane.className = "review-pane";
-    const editComment = (path: string) => {
-      const overviewSection = sectionsByPath.get(path)!;
-      overviewSection.element.scrollIntoView();
-      overviewSection.commentControls.openEditor();
+    const commentControlsByKey: CommentControlsByKey = new Map();
+    const editComment = (target: CommentTarget) => {
+      const commentControls = commentControlsByKey.get(commentKey(target))!;
+      commentControls.commentPanel.scrollIntoView();
+      commentControls.openEditor();
     };
-    const removeComment = (path: string) => sectionsByPath.get(path)!.commentControls.removeComment();
+    const removeComment = (target: CommentTarget) => commentControlsByKey.get(commentKey(target))!.removeComment();
     const showReviewMode = () => {
       projectView.classList.toggle("review-mode", review.count > 0);
       showReviewComments(reviewPane, review, editComment, removeComment);
     };
-    const overviewSections = fileChanges.map((fileChange) =>
-      createOverviewSection(fileChange, settings, review, showReviewMode),
+    const sectionElements = fileChanges.map((fileChange) =>
+      createOverviewSection(fileChange, settings, review, commentControlsByKey, showReviewMode),
     );
     const sectionsByPath = new Map(
-      fileChanges.map((fileChange, index) => [fileChange.changedFile.path, overviewSections[index]]),
+      fileChanges.map((fileChange, index) => [fileChange.changedFile.path, sectionElements[index]]),
     );
     const fileTree = await this.reviewerApi.getChangedFileTree(this.project.path);
 
@@ -67,7 +67,6 @@ export class ProjectScreen implements Screen {
     const body = document.createElement("div");
     body.className = "project-body";
     const explorer = createFileExplorer(fileTree, sectionsByPath);
-    const sectionElements = overviewSections.map((overviewSection) => overviewSection.element);
     body.append(explorer, createChangesOverview(sectionElements), reviewPane);
 
     projectView.className = "project";
@@ -94,14 +93,14 @@ export class ProjectScreen implements Screen {
   }
 }
 
-function createFileExplorer(fileTree: FileTreeNode[], sectionsByPath: Map<string, OverviewSection>): HTMLElement {
+function createFileExplorer(fileTree: FileTreeNode[], sectionsByPath: Map<string, HTMLElement>): HTMLElement {
   const explorer = document.createElement("nav");
   explorer.className = "file-explorer";
 
   function selectFile(fileItem: HTMLElement, changedFile: ChangedFile): void {
     explorer.querySelector("li.selected")?.classList.remove("selected");
     fileItem.classList.add("selected");
-    sectionsByPath.get(changedFile.path)?.element.scrollIntoView();
+    sectionsByPath.get(changedFile.path)?.scrollIntoView();
   }
 
   explorer.append(createTreeList(fileTree, selectFile));
@@ -177,11 +176,11 @@ function showReviewComments(
   header.append(heading, submitButton);
 
   const commentItems = review.all.map((comment) => {
-    const path = createSpan("review-pane-path", comment.path);
+    const path = createSpan("review-pane-path", describeTarget(comment.target));
     const editButton = createIconButton(EDIT_ICON_PATH, "Edit this comment");
-    editButton.addEventListener("click", () => editComment(comment.path));
+    editButton.addEventListener("click", () => editComment(comment.target));
     const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this comment");
-    removeButton.addEventListener("click", () => removeComment(comment.path));
+    removeButton.addEventListener("click", () => removeComment(comment.target));
 
     const commentHeader = document.createElement("div");
     commentHeader.className = "review-pane-comment-header";
@@ -202,23 +201,35 @@ function createOverviewSection(
   fileChange: FileChange,
   settings: Settings,
   review: ReviewComments,
+  commentControlsByKey: CommentControlsByKey,
   onCommentChanged: () => void,
-): OverviewSection {
+): HTMLElement {
   const contentLines = fileChange.diffLines.filter((diffLine) => diffLine.kind !== "header");
   const shownLines = settings.showContextLines
     ? contentLines
     : contentLines.filter((diffLine) => diffLine.kind !== "context");
 
-  const diff = document.createElement("div");
-  diff.className = "diff";
+  const path = fileChange.changedFile.path;
+  const getCommentControls = (target: CommentTarget) => {
+    const key = commentKey(target);
+    if (!commentControlsByKey.has(key)) {
+      commentControlsByKey.set(key, createFileComment(target, review, onCommentChanged));
+    }
+    return commentControlsByKey.get(key)!;
+  };
+
+  const diff = createDiffView(shownLines, path, getCommentControls);
   diff.style.fontSize = `${settings.diffFontSize}px`;
-  diff.append(...shownLines.map(createDiffLine));
 
-  const commentControls = createFileComment(fileChange.changedFile.path, review, onCommentChanged);
+  const fileCommentControls = getCommentControls({ path });
 
-  const element = document.createElement("article");
-  element.append(createOverviewHeader(fileChange, commentControls.commentButton), commentControls.commentPanel, diff);
-  return { element, commentControls };
+  const section = document.createElement("article");
+  section.append(
+    createOverviewHeader(fileChange, fileCommentControls.commentButton),
+    fileCommentControls.commentPanel,
+    diff,
+  );
+  return section;
 }
 
 function createOverviewHeader(fileChange: FileChange, commentButton: HTMLButtonElement): HTMLElement {
@@ -240,22 +251,4 @@ function createOverviewHeader(fileChange: FileChange, commentButton: HTMLButtonE
 
 function countLines(diffLines: DiffLine[], kind: DiffLine["kind"]): number {
   return diffLines.filter((diffLine) => diffLine.kind === kind).length;
-}
-
-function createDiffLine(diffLine: DiffLine): HTMLElement {
-  const oldLineNumber = createSpan("line-number", diffLine.oldLineNumber?.toString() ?? "");
-  const newLineNumber = createSpan("line-number", diffLine.newLineNumber?.toString() ?? "");
-  const text = createSpan("line-text", diffLine.text);
-
-  const line = document.createElement("div");
-  line.className = `diff-line diff-${diffLine.kind}`;
-  line.append(oldLineNumber, newLineNumber, text);
-  return line;
-}
-
-function createSpan(className: string, text: string): HTMLElement {
-  const span = document.createElement("span");
-  span.className = className;
-  span.textContent = text;
-  return span;
 }

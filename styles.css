@@ -246,6 +246,7 @@ button:hover {
 .diff-line {
   display: grid;
   grid-template-columns: 56px 56px 1fr;
+  position: relative;
 }
 
 .line-number {
@@ -253,6 +254,33 @@ button:hover {
   text-align: right;
   color: var(--color-muted);
   user-select: none;
+}
+
+.line-number {
+  position: relative;
+}
+
+.line-number button {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  padding: 1px 3px;
+  line-height: 0;
+  background: none;
+}
+
+.line-number button:hover {
+  background: none;
+}
+
+.line-number button .icon {
+  margin-right: 0;
+}
+
+.diff-line:hover .line-number button {
+  display: block;
 }
 
 .line-text {
@@ -267,6 +295,34 @@ button:hover {
 
 .diff-header {
   color: var(--color-muted);
+}
+
+.diff-added .line-number,
+.diff-removed .line-number {
+  cursor: pointer;
+}
+
+.selection-comment-button {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  padding: 1px 3px;
+  line-height: 0;
+  background: none;
+}
+
+.selection-comment-button .icon {
+  margin-right: 0;
+}
+
+.diff:has(.diff-line.selected:hover) .selection-comment-button {
+  display: block;
+}
+
+.diff-line.selected {
+  background: var(--color-hover);
 }
 
 .diff-hunk {
