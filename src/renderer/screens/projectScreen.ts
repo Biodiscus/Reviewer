@@ -1,5 +1,6 @@
 import type { ChangedFile, DiffLine, FileTreeNode, RecentEntry, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/fontFamily.js";
+import { getChangeKind, type ChangeKind } from "../../common/gitStatus.js";
 import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "../../common/reviewComments.js";
 import { findCommentedCode } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
@@ -14,6 +15,18 @@ import { loadLanguageForPath } from "../syntaxHighlight.js";
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
 type FileNode = Extract<FileTreeNode, { kind: "file" }>;
 type SelectFile = (fileItem: HTMLElement, changedFile: ChangedFile) => void;
+type ChangeDisplay = { letter: string; label: string };
+
+const CHANGE_DISPLAYS: Record<ChangeKind, ChangeDisplay> = {
+  added: { letter: "A", label: "Added" },
+  modified: { letter: "M", label: "Modified" },
+  deleted: { letter: "D", label: "Deleted" },
+  renamed: { letter: "R", label: "Renamed" },
+  copied: { letter: "C", label: "Copied" },
+  conflict: { letter: "U", label: "Conflict" },
+  changed: { letter: "T", label: "Changed" },
+};
+
 type CommentAction = (target: CommentTarget) => void;
 
 interface FileChange {
@@ -144,8 +157,18 @@ function createFolderItem(folder: FolderNode, selectFile: SelectFile): HTMLEleme
   return item;
 }
 
+function createChangeStatus(gitStatus: string): HTMLElement {
+  const changeKind = getChangeKind(gitStatus);
+  const display = CHANGE_DISPLAYS[changeKind];
+  const status = createSpan("file-status", display.letter);
+  status.dataset.change = changeKind;
+  status.title = display.label;
+  status.setAttribute("aria-label", display.label);
+  return status;
+}
+
 function createFileItem(file: FileNode, selectFile: SelectFile): HTMLElement {
-  const status = createSpan("file-status", file.changedFile.status.trim());
+  const status = createChangeStatus(file.changedFile.status);
   const name = createSpan("file-name", file.name);
 
   const item = document.createElement("li");

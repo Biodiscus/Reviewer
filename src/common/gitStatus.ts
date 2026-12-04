@@ -18,3 +18,20 @@ export function parseGitStatus(porcelainOutput: string): ChangedFile[] {
   }
   return changedFiles;
 }
+
+export type ChangeKind = "added" | "modified" | "deleted" | "renamed" | "copied" | "conflict" | "changed";
+
+const STATUS_CODE_KINDS: [code: string, kind: ChangeKind][] = [
+  ["?", "added"],
+  ["U", "conflict"],
+  ["A", "added"],
+  ["D", "deleted"],
+  ["R", "renamed"],
+  ["C", "copied"],
+  ["M", "modified"],
+];
+
+export function getChangeKind(status: string): ChangeKind {
+  const match = STATUS_CODE_KINDS.find(([code]) => status.includes(code));
+  return match ? match[1] : "changed";
+}

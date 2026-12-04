@@ -421,6 +421,29 @@ details:not([open]) > summary > .disclosure-icon {
   font-size: var(--font-size-small);
 }
 
+.file-status[data-change="added"] {
+  color: var(--color-success);
+}
+
+.file-status[data-change="modified"] {
+  color: var(--color-warning);
+}
+
+.file-status[data-change="deleted"],
+.file-status[data-change="conflict"] {
+  color: var(--color-danger);
+}
+
+.file-status[data-change="renamed"],
+.file-status[data-change="copied"] {
+  color: var(--color-info);
+}
+
+/* Success on the hover fill is 3.9:1 in light and info is 4.1:1 in dark, so hovered rows use plain text. */
+.file-explorer li.file:hover .file-status {
+  color: var(--color-text);
+}
+
 .changes-overview {
   padding: 0 var(--space-4) var(--space-4);
 }

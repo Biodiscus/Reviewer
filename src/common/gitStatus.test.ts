@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseGitStatus } from "./gitStatus";
+import { getChangeKind, parseGitStatus } from "./gitStatus";
 
 test("a clean repository has no changed files", () => {
   const result = parseGitStatus("");
@@ -28,4 +28,17 @@ test("a rename is listed once under its new path", () => {
     { status: "R ", path: "new.ts" },
     { status: " M", path: "other.ts" },
   ]);
+});
+
+test("status codes map to a kind of change", () => {
+  assert.equal(getChangeKind(" M"), "modified");
+  assert.equal(getChangeKind("??"), "added");
+  assert.equal(getChangeKind("A "), "added");
+  assert.equal(getChangeKind(" D"), "deleted");
+  assert.equal(getChangeKind("R "), "renamed");
+  assert.equal(getChangeKind("UU"), "conflict");
+});
+
+test("an unknown status code is a generic change", () => {
+  assert.equal(getChangeKind("T "), "changed");
 });

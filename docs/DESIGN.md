@@ -96,6 +96,7 @@ add hex values in TypeScript. Types use `--color-syntax-type` directly through a
 | Danger on bg / surface | 5.9 / 5.3 | 6.6 / 6.1 |
 | Warning on bg / surface | 5.9 / 5.3 | 8.6 / 7.9 |
 | Info on bg / surface | 5.9 / 5.3 | 5.4 / 4.9 |
+| Success / warning / danger / info on selection | 4.6 / 5.3 / 5.2 / 5.3 | 6.5 / 7.2 / 5.5 / 4.5 |
 | Text on alert tints | 12.8 to 13.3 | 8.1 to 8.7 |
 
 Any new pair must be checked before use. Disabled controls are exempt, but are never the only way to read something.
@@ -223,6 +224,20 @@ They fade in over `--duration-base` with a `--distance-slide` slide.
 | Focus | Inset focus outline |
 | Viewed | Eye icon in `--color-success` |
 | Has pending comments | Warning badge with the count |
+
+A file row ends with one letter for the kind of change, in a tone colour. The full word is its tooltip and accessible
+label. On hover the letter turns to primary text, because success on the hover fill is only 3.9:1 in light and info is
+4.1:1 in dark.
+
+| Letter | Change | Colour |
+| --- | --- | --- |
+| A | Added (also untracked) | `--color-success` |
+| M | Modified | `--color-warning` |
+| D | Deleted | `--color-danger` |
+| U | Conflict | `--color-danger` |
+| R | Renamed | `--color-info` |
+| C | Copied | `--color-info` |
+| T | Any other change | Muted text |
 
 ### Tabs and segmented choices
 
