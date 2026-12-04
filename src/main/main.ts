@@ -6,6 +6,7 @@ import { ClaudeCli } from "./claude/claudeCli";
 import { registerIpcHandlers } from "./ipc/ipcHandlers";
 import { ProjectWatchers } from "./git/projectWatchers";
 import { ProjectWindows } from "./windows/projectWindows";
+import { AttachmentStore } from "./storage/attachmentStore";
 import { RecentEntriesStore } from "./storage/recentEntriesStore";
 import { SettingsStore } from "./storage/settingsStore";
 
@@ -24,13 +25,15 @@ app.whenReady().then(async () => {
   const [latestEntry] = await recentEntries.list();
   projectWindows.create(latestEntry);
   await applicationMenu.refresh();
+  const attachmentStore = new AttachmentStore(path.join(app.getPath("temp"), "reviewer-attachments"));
   registerIpcHandlers(
     recentEntries,
     applicationMenu,
     settingsStore,
     projectWindows,
     new ProjectWatchers(),
-    new ClaudeCli(findBundledClaudeExecutable()),
+    new ClaudeCli(findBundledClaudeExecutable(), attachmentStore.directory),
+    attachmentStore,
   );
 });
 

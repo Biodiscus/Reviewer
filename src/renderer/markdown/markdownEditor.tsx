@@ -1,18 +1,34 @@
-import { applyFormat, type MarkdownFormat } from "../../common/markdown/markdownFormat.js";
+import {
+  addSuggestion,
+  pasteAsContext,
+  pasteImageLink,
+  type TextSelection,
+} from "../../common/markdown/markdownFormat.js";
+import type { Attachment } from "../../common/reviewerApi.js";
 import { h, useEffect, useRef, useState, type Signal } from "../vendor/preact.js";
+import { AttachmentList } from "../review/attachmentList.js";
 import { IconButton } from "../ui/iconButton.js";
-import { MARKDOWN_TOOLBAR_BUTTONS } from "./markdownToolbar.js";
 import { MarkdownView } from "./markdownView.js";
 
 const EMPTY_PREVIEW_TEXT = "Nothing to preview";
 
 interface MarkdownEditorProps {
   text: Signal<string>;
+  attachments: Signal<Attachment[]>;
   commentedCode: string[];
   commentedLanguage: string | undefined;
+  savePastedImage: (image: File) => Promise<string>;
+  chooseAttachments: () => Promise<Attachment[]>;
 }
 
-export function MarkdownEditor({ text, commentedCode, commentedLanguage }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  text,
+  attachments,
+  commentedCode,
+  commentedLanguage,
+  savePastedImage,
+  chooseAttachments,
+}: MarkdownEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
 
@@ -22,14 +38,58 @@ export function MarkdownEditor({ text, commentedCode, commentedLanguage }: Markd
     }
   }, [text, isPreviewing]);
 
-  const formatSelection = (format: MarkdownFormat) => {
-    const textarea = textareaRef.current!;
-    const { value, selectionStart, selectionEnd } = textarea;
-    const formatted = applyFormat({ text: value, selectionStart, selectionEnd }, format, commentedCode);
-    text.value = formatted.text;
-    textarea.value = formatted.text;
-    textarea.setSelectionRange(formatted.selectionStart, formatted.selectionEnd);
+  const showSelection = (textarea: HTMLTextAreaElement, result: TextSelection) => {
+    text.value = result.text;
+    textarea.value = result.text;
+    textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
     textarea.focus();
+  };
+
+  const addSuggestionBlock = () => {
+    const textarea = textareaRef.current!;
+    showSelection(textarea, addSuggestion(readSelection(textarea), commentedCode));
+  };
+
+  const attachFiles = async () => {
+    const chosenAttachments = await chooseAttachments();
+    attachments.value = [...attachments.value, ...chosenAttachments];
+  };
+
+  const readSelection = (textarea: HTMLTextAreaElement): TextSelection => {
+    const { value, selectionStart, selectionEnd } = textarea;
+    return { text: value, selectionStart, selectionEnd };
+  };
+
+  const pasteImage = async (textarea: HTMLTextAreaElement, image: File) => {
+    try {
+      const imagePath = await savePastedImage(image);
+      showSelection(textarea, pasteImageLink(readSelection(textarea), imagePath));
+    } catch (error) {
+      window.alert((error as Error).message);
+    }
+  };
+
+  const findPastedImage = (clipboardData: DataTransfer): File | null => {
+    const imageItem = [...clipboardData.items].find((item) => item.kind === "file" && item.type.startsWith("image/"));
+    return imageItem?.getAsFile() ?? null;
+  };
+
+  const pasteClipboard = (event: ClipboardEvent) => {
+    const textarea = event.currentTarget as HTMLTextAreaElement;
+    const clipboardData = event.clipboardData!;
+    const pastedImage = findPastedImage(clipboardData);
+    const pastedText = clipboardData.getData("text/plain");
+    if (pastedImage) {
+      event.preventDefault();
+      void pasteImage(textarea, pastedImage);
+    } else if (pastedText !== "") {
+      event.preventDefault();
+      showSelection(textarea, pasteAsContext(readSelection(textarea), pastedText));
+    }
+  };
+
+  const removeAttachment = (removed: Attachment) => {
+    attachments.value = attachments.value.filter((attachment) => attachment !== removed);
   };
 
   const previewText = text.value.trim() === "" ? EMPTY_PREVIEW_TEXT : text.value;
@@ -43,9 +103,8 @@ export function MarkdownEditor({ text, commentedCode, commentedLanguage }: Markd
           Review
         </button>
         <div class="markdown-toolbar" hidden={isPreviewing}>
-          {MARKDOWN_TOOLBAR_BUTTONS.map(({ format, label, iconName }) => (
-            <IconButton name={iconName} label={label} onClick={() => formatSelection(format)} />
-          ))}
+          <IconButton name="diff" label="Add a suggestion" onClick={addSuggestionBlock} />
+          <IconButton name="paperclip" label="Attach files" onClick={attachFiles} />
         </div>
       </div>
       <div class="markdown-editor-body">
@@ -54,6 +113,7 @@ export function MarkdownEditor({ text, commentedCode, commentedLanguage }: Markd
           value={text.value}
           hidden={isPreviewing}
           onInput={(event) => (text.value = event.currentTarget.value)}
+          onPaste={pasteClipboard}
         />
         <MarkdownView
           class="markdown-preview"
@@ -63,6 +123,7 @@ export function MarkdownEditor({ text, commentedCode, commentedLanguage }: Markd
           hidden={!isPreviewing}
         />
       </div>
+      <AttachmentList attachments={attachments.value} onRemove={removeAttachment} />
     </div>
   );
 }

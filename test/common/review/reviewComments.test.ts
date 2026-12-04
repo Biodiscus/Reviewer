@@ -59,8 +59,8 @@ test("all lists every thread with its target", () => {
   review.addMessage(main, "Why?", createdAt);
 
   assert.deepEqual(review.all, [
-    { target: readme, messages: [{ author: "user", text: "Fix this typo", createdAt, isPending: true }], isOutdated: false },
-    { target: main, messages: [{ author: "user", text: "Why?", createdAt, isPending: true }], isOutdated: false },
+    { target: readme, messages: [{ author: "user", text: "Fix this typo", attachments: [], createdAt, isPending: true }], isOutdated: false },
+    { target: main, messages: [{ author: "user", text: "Why?", attachments: [], createdAt, isPending: true }], isOutdated: false },
   ]);
 });
 
@@ -69,11 +69,11 @@ test("an edited message keeps its place and its creation time", () => {
   review.addMessage(readme, "First", createdAt);
   review.addMessage(readme, "Second", createdAt);
 
-  review.editMessage(readme, 0, "  Better  ");
+  review.editMessage(readme, 0, "  Better  ", []);
 
   assert.deepEqual(review.getMessages(readme), [
-    { author: "user", text: "Better", createdAt, isPending: true },
-    { author: "user", text: "Second", createdAt, isPending: true },
+    { author: "user", text: "Better", attachments: [], createdAt, isPending: true },
+    { author: "user", text: "Second", attachments: [], createdAt, isPending: true },
   ]);
 });
 
@@ -81,7 +81,7 @@ test("editing a message to blank keeps the old text", () => {
   const review = new ReviewComments();
   review.addMessage(readme, "First", createdAt);
 
-  review.editMessage(readme, 0, "   ");
+  review.editMessage(readme, 0, "   ", []);
 
   assert.deepEqual(messageTexts(review, readme), ["First"]);
 });
@@ -244,7 +244,7 @@ test("editing a message that Claude saw makes it pending again", () => {
   review.addMessage(readme, "Typo", createdAt);
   review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
 
-  review.editMessage(readme, 0, "Another typo");
+  review.editMessage(readme, 0, "Another typo", []);
 
   assert.equal(review.getMessages(readme)[0].isPending, true);
   assert.equal(isAnsweredByClaude(review.getMessages(readme)), false);
@@ -254,7 +254,7 @@ test("a message edited while Claude was answering stays pending", () => {
   const review = new ReviewComments();
   review.addMessage(readme, "Typo", createdAt);
   const askedThreads = review.all;
-  review.editMessage(readme, 0, "Another typo");
+  review.editMessage(readme, 0, "Another typo", []);
 
   review.addClaudeReplies(askedThreads, [{ threadNumber: 1, text: "Fixed" }], createdAt);
 
@@ -266,7 +266,7 @@ test("Claude's replies after an edited message are discarded before sending agai
   review.addMessage(readme, "Typo", createdAt);
   review.addClaudeReplies(review.all, [{ threadNumber: 1, text: "Fixed" }], createdAt);
   review.addMessage(readme, "Thanks", createdAt);
-  review.editMessage(readme, 0, "Another typo");
+  review.editMessage(readme, 0, "Another typo", []);
 
   const changedTargets = review.discardRepliesToPendingMessages();
 
@@ -381,4 +381,22 @@ test("a file change after accepting does not make the accepted thread outdated",
   review.markFileOutdated("README.md");
 
   assert.equal(review.isOutdated(readme), false);
+});
+
+test("the review prompt lists the files attached to a comment", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "See the log", createdAt, [{ name: "build.log", path: "/tmp/a/build.log" }]);
+
+  const prompt = buildReviewPrompt(review.all);
+
+  assert.match(prompt, /Reviewer: See the log\nAttached file build\.log: \/tmp\/a\/build\.log/);
+});
+
+test("editing a message replaces its attachments", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "See the log", createdAt, [{ name: "build.log", path: "/tmp/a/build.log" }]);
+
+  review.editMessage(readme, 0, "See the log", []);
+
+  assert.deepEqual(review.getMessages(readme)[0].attachments, []);
 });

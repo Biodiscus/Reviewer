@@ -79,6 +79,11 @@ export interface ClaudeUsageLimit {
   resetsAt?: string;
 }
 
+export interface Attachment {
+  name: string;
+  path: string;
+}
+
 export interface ReviewReply {
   threadNumber: number;
   text: string;
@@ -105,6 +110,8 @@ export interface ReviewerApi {
   getClaudeUsageLimits(): Promise<ClaudeUsageLimit[]>;
   submitReview(projectPath: string, prompt: string): Promise<ReviewReply[]>;
   applySuggestion(projectPath: string, filePath: string, request: SuggestionRequest): Promise<void>;
+  savePastedImage(bytes: Uint8Array, mimeType: string): Promise<string>;
+  chooseAttachments(): Promise<Attachment[]>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
   onSettingsChanged(callback: () => void): void;
@@ -131,6 +138,8 @@ export type IpcChannel =
   | "claude:get-usage-limits"
   | "claude:submit-review"
   | "review:apply-suggestion"
+  | "review:save-pasted-image"
+  | "review:choose-attachments"
   | "menu:show-settings"
   | "project:changed"
   | "settings:changed";

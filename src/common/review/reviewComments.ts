@@ -1,4 +1,4 @@
-import type { ReviewReply } from "../reviewerApi";
+import type { Attachment, ReviewReply } from "../reviewerApi";
 
 // A context line is an unchanged line. Like an added line, it is numbered by its place in the new file.
 export interface CommentedLine {
@@ -21,6 +21,7 @@ export type ThreadStatus = SuggestionStatus | "answered";
 export interface ReviewMessage {
   author: MessageAuthor;
   text: string;
+  attachments: Attachment[];
   createdAt: Date;
   isPending: boolean;
   suggestionStatus?: SuggestionStatus;
@@ -53,15 +54,20 @@ export function describeTarget(target: CommentTarget): string {
 const REVIEW_INTRODUCTION =
   "I reviewed your changes. Write a reply to every thread below and report it with the thread number. " +
   "put the complete replacement lines in a ```suggestion code block in your reply. Keep the code complete, " +
-  "but make everything else brief and terse: no filler, no preamble.";
+  "but make everything else brief and terse: no filler, no preamble. " +
+  "A comment can have attached files or images, given by file path: read them to see them.";
 
 const AUTHOR_LABELS: Record<MessageAuthor, string> = { user: "Reviewer", claude: "Claude" };
+
+function describeAttachments({ attachments }: ReviewMessage): string {
+  return attachments.map(({ name, path }) => `\nAttached file ${name}: ${path}`).join("");
+}
 
 export function buildReviewPrompt(threads: ReviewThread[]): string {
   const sections = threads.map((thread, index) => {
     const outdatedNote = thread.isOutdated ? "\n(The code changed after this comment was written.)" : "";
     const messageTexts = thread.messages
-      .map((message) => `${AUTHOR_LABELS[message.author]}: ${message.text}`)
+      .map((message) => `${AUTHOR_LABELS[message.author]}: ${message.text}${describeAttachments(message)}`)
       .join("\n\n");
     return `## Thread ${index + 1}: ${describeTarget(thread.target)}${outdatedNote}\n\n${messageTexts}`;
   });
@@ -113,8 +119,8 @@ export class ReviewComments {
     return this.threadsByKey.get(commentKey(target))?.messages ?? [];
   }
 
-  addMessage(target: CommentTarget, text: string, createdAt: Date): void {
-    this.appendMessage(target, "user", text, createdAt);
+  addMessage(target: CommentTarget, text: string, createdAt: Date, attachments: Attachment[] = []): void {
+    this.appendMessage(target, "user", text, createdAt, attachments);
   }
 
   // Returns the threads that got a reply. A thread removed while Claude was answering is skipped.
@@ -125,7 +131,7 @@ export class ReviewComments {
     }));
     const openReplies = threadReplies.filter(({ thread }) => this.threadsByKey.has(commentKey(thread.target)));
     openReplies.forEach(({ thread, text }) => {
-      this.appendMessage(thread.target, "claude", text, createdAt);
+      this.appendMessage(thread.target, "claude", text, createdAt, []);
       this.markMessagesSent(thread.target, thread.messages);
     });
     return openReplies.map(({ thread }) => thread.target);
@@ -151,13 +157,13 @@ export class ReviewComments {
     return changedTargets;
   }
 
-  editMessage(target: CommentTarget, messageIndex: number, text: string): void {
+  editMessage(target: CommentTarget, messageIndex: number, text: string, attachments: Attachment[]): void {
     const trimmedText = text.trim();
     if (trimmedText === "") {
       return;
     }
     const messages = this.getMessages(target).map((message, index) =>
-      index === messageIndex ? { ...message, text: trimmedText, isPending: true } : message,
+      index === messageIndex ? { ...message, text: trimmedText, attachments, isPending: true } : message,
     );
     this.setMessages(target, messages);
   }
@@ -207,13 +213,19 @@ export class ReviewComments {
     );
   }
 
-  private appendMessage(target: CommentTarget, author: MessageAuthor, text: string, createdAt: Date): void {
+  private appendMessage(
+    target: CommentTarget,
+    author: MessageAuthor,
+    text: string,
+    createdAt: Date,
+    attachments: Attachment[],
+  ): void {
     const trimmedText = text.trim();
     if (trimmedText === "") {
       return;
     }
     const isPending = author === "user";
-    this.setMessages(target, [...this.getMessages(target), { author, text: trimmedText, createdAt, isPending }]);
+    this.setMessages(target, [...this.getMessages(target), { author, text: trimmedText, attachments, createdAt, isPending }]);
   }
 
   private markMessagesSent(target: CommentTarget, sentMessages: ReviewMessage[]): void {

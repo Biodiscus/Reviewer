@@ -354,6 +354,8 @@ Claude's progress in the review pane uses it (`.claude-status`).
   - Pending: dashed border and a warning "Pending" badge.
   - Suggestion: an info "Suggestion" badge and a bordered block of removed and added lines with a primary "Apply"
     icon button in its header.
+  - Attachments: a wrapping row of `.attachment` chips (file icon, name, and a remove icon button while editing) under
+    the comment text or under the editor. `--color-surface` background, 1px `--color-line-strong` border, `--radius`.
   - Outdated: muted text and a neutral "Outdated" badge.
   - Resolved: a success "Resolved" badge.
 

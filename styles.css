@@ -1185,6 +1185,10 @@ button.reject-suggestion-button:hover:not(:disabled) {
   overflow-wrap: anywhere;
 }
 
+.markdown-view img {
+  max-width: 100%;
+}
+
 .markdown-view > :first-child {
   margin-top: 0;
 }
@@ -1233,6 +1237,29 @@ button.reject-suggestion-button:hover:not(:disabled) {
   border-radius: var(--radius);
   font-family: var(--font-mono);
   overflow-x: auto;
+}
+
+.attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.attachment button {
+  height: var(--size-control-small);
 }
 
 .comment-form-actions {

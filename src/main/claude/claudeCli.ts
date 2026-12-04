@@ -32,7 +32,10 @@ const REVIEW_REPLIES_SCHEMA = JSON.stringify({
 });
 
 export class ClaudeCli {
-  constructor(private readonly executablePath: string) {}
+  constructor(
+    private readonly executablePath: string,
+    private readonly attachmentsDirectory: string,
+  ) {}
 
   async getAccount(): Promise<ClaudeAccount> {
     const output = await this.readAuthStatus();
@@ -63,7 +66,7 @@ export class ClaudeCli {
   ): Promise<ReviewReply[]> {
     // "--continue" resumes the latest session in the project, which is the one that wrote the code under review
     const args = [
-      ...["-p", "--continue", "--permission-mode", "plan"],
+      ...["-p", "--continue", "--permission-mode", "plan", "--add-dir", this.attachmentsDirectory],
       ...["--output-format", "json", "--json-schema", REVIEW_REPLIES_SCHEMA],
       ...buildClaudeModelArguments(model, effort),
     ];

@@ -11,6 +11,7 @@ import { findCommentedCode, findOpenSuggestion } from "../../common/review/sugge
 import { h, useEffect, useMemo, useRef, useState } from "../vendor/preact.js";
 import { MarkdownEditor } from "../markdown/markdownEditor.js";
 import { MarkdownView } from "../markdown/markdownView.js";
+import { AttachmentList } from "../review/attachmentList.js";
 import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
 import { findLanguage } from "../review/syntaxHighlight.js";
 import { Avatar } from "../ui/avatar.js";
@@ -101,7 +102,14 @@ export function FileComment({ model, target }: FileCommentProps) {
       )}
       {draft && (
         <div class="comment-form">
-          <MarkdownEditor text={draft.text} commentedCode={commentedCode} commentedLanguage={commentedLanguage} />
+          <MarkdownEditor
+            text={draft.text}
+            attachments={draft.attachments}
+            commentedCode={commentedCode}
+            commentedLanguage={commentedLanguage}
+            savePastedImage={(image) => model.savePastedImage(image)}
+            chooseAttachments={() => model.chooseAttachments()}
+          />
           <div class="comment-form-actions">
             <IconButton name="check" label="Save this comment" onClick={() => model.saveDraft(target)} />
             <IconButton name="x" label="Cancel this comment" onClick={() => model.closeEditor(target)} />
@@ -139,6 +147,7 @@ function ReviewMessageView({
         <MessageActions model={model} target={target} message={message} messageIndex={messageIndex} />
       </div>
       <MarkdownView markdown={message.text} commentedCode={commentedCode} commentedLanguage={commentedLanguage} />
+      <AttachmentList attachments={message.attachments} />
     </div>
   );
 }

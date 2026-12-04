@@ -67,7 +67,7 @@ test("a commented line that is no longer in the diff has no row", () => {
 });
 
 function messageWithText(text: string): ReviewMessage {
-  return { author: "claude", text, createdAt: new Date(), isPending: false };
+  return { author: "claude", text, attachments: [], createdAt: new Date(), isPending: false };
 }
 
 function requestFor(startNumber: number, endNumber: number, expectedCode: string[], suggestion: string) {

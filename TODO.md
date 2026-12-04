@@ -19,11 +19,9 @@
 
 - [ ] Load screen? what can we improve to speed it up?
 
-- [ ] If you hover over the section (of + or -), you can straight up do the same as selecting a section with line numbers
-
-- [ ] Copy paste functionality
-  - [ ] Maybe link other files for context?
-- [ ] Upload files for context
+- [X] Copy paste functionality
+  - [X] Maybe link other files for context?
+- [X] Upload files for context
 
 
 - [ ] Keymap

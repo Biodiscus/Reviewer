@@ -28,6 +28,8 @@ const reviewerApi: ReviewerApi = {
   submitReview: (projectPath, prompt) => invoke("claude:submit-review", projectPath, prompt),
   applySuggestion: (projectPath, filePath, request) =>
     invoke("review:apply-suggestion", projectPath, filePath, request),
+  savePastedImage: (bytes, mimeType) => invoke("review:save-pasted-image", bytes, mimeType),
+  chooseAttachments: () => invoke("review:choose-attachments"),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },

@@ -1,4 +1,4 @@
-import type { ChangedFile, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
+import type { Attachment, ChangedFile, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { listFilePaths } from "../../common/files/fileTree.js";
 import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
 import {
@@ -27,6 +27,7 @@ export interface FileChange {
 export interface CommentDraft {
   target: CommentTarget;
   text: Signal<string>;
+  attachments: Signal<Attachment[]>;
   editedMessageIndex?: number;
   isRejectingSuggestion: boolean;
 }
@@ -188,7 +189,7 @@ export class ProjectModel {
   openEditor(target: CommentTarget): void {
     this.expandThread(target);
     if (!this.drafts.value.has(commentKey(target))) {
-      this.setDraft({ target, text: signal(""), isRejectingSuggestion: false });
+      this.setDraft({ target, text: signal(""), attachments: signal([]), isRejectingSuggestion: false });
     }
   }
 
@@ -202,13 +203,24 @@ export class ProjectModel {
 
   startRejection(target: CommentTarget): void {
     this.expandThread(target);
-    this.setDraft({ target, text: signal(REJECTED_SUGGESTION_START), isRejectingSuggestion: true });
+    this.setDraft({
+      target,
+      text: signal(REJECTED_SUGGESTION_START),
+      attachments: signal([]),
+      isRejectingSuggestion: true,
+    });
   }
 
   editMessage(target: CommentTarget, messageIndex: number): void {
-    const { text } = this.review.comments.getMessages(target)[messageIndex];
+    const { text, attachments } = this.review.comments.getMessages(target)[messageIndex];
     this.expandThread(target);
-    this.setDraft({ target, text: signal(text), editedMessageIndex: messageIndex, isRejectingSuggestion: false });
+    this.setDraft({
+      target,
+      text: signal(text),
+      attachments: signal(attachments),
+      editedMessageIndex: messageIndex,
+      isRejectingSuggestion: false,
+    });
   }
 
   closeEditor(target: CommentTarget): void {
@@ -221,11 +233,11 @@ export class ProjectModel {
     const draft = this.drafts.value.get(commentKey(target))!;
     this.review.change((review) => {
       if (draft.editedMessageIndex !== undefined) {
-        review.editMessage(target, draft.editedMessageIndex, draft.text.value);
+        review.editMessage(target, draft.editedMessageIndex, draft.text.value, draft.attachments.value);
         return;
       }
       const messageCount = review.getMessages(target).length;
-      review.addMessage(target, draft.text.value, new Date());
+      review.addMessage(target, draft.text.value, new Date(), draft.attachments.value);
       const hasAddedReason = review.getMessages(target).length > messageCount;
       if (draft.isRejectingSuggestion && hasAddedReason) {
         review.rejectLatestSuggestion(target);
@@ -258,6 +270,15 @@ export class ProjectModel {
   rejectSuggestion(target: CommentTarget): void {
     this.showComment(target);
     this.startRejection(target);
+  }
+
+  async savePastedImage(image: File): Promise<string> {
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    return this.reviewerApi.savePastedImage(bytes, image.type);
+  }
+
+  chooseAttachments(): Promise<Attachment[]> {
+    return this.reviewerApi.chooseAttachments();
   }
 
   async applySuggestion(target: CommentTarget, suggestion: string): Promise<void> {

@@ -1,9 +1,10 @@
-import { BrowserWindow, ipcMain } from "electron";
+import { BrowserWindow, dialog, ipcMain } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDiff } from "../../common/git/diffLines";
 import { buildFileTree } from "../../common/files/fileTree";
 import type {
+  Attachment,
   ChangedFile,
   DiffLine,
   FileCommit,
@@ -22,6 +23,7 @@ import type { ClaudeCli } from "../claude/claudeCli";
 import { GitRepository } from "../git/gitRepository";
 import type { ProjectWatchers } from "../git/projectWatchers";
 import type { ProjectWindows } from "../windows/projectWindows";
+import type { AttachmentStore } from "../storage/attachmentStore";
 import type { RecentEntriesStore } from "../storage/recentEntriesStore";
 import type { SettingsStore } from "../storage/settingsStore";
 
@@ -32,6 +34,7 @@ export function registerIpcHandlers(
   projectWindows: ProjectWindows,
   projectWatchers: ProjectWatchers,
   claudeCli: ClaudeCli,
+  attachmentStore: AttachmentStore,
 ): void {
   async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
     const entry = await chooseAndRemember(window, recentEntries, kind);
@@ -120,6 +123,11 @@ export function registerIpcHandlers(
     await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
   }
 
+  async function chooseAttachments(window: BrowserWindow): Promise<Attachment[]> {
+    const choice = await dialog.showOpenDialog(window, { properties: ["openFile", "multiSelections"] });
+    return Promise.all(choice.filePaths.map((filePath) => attachmentStore.copyFile(filePath)));
+  }
+
   async function saveSettings(settings: unknown): Promise<void> {
     const validSettings = validateSettings(settings);
     await settingsStore.save(validSettings);
@@ -179,6 +187,8 @@ export function registerIpcHandlers(
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
   handle("claude:submit-review", submitReview);
   handle("review:apply-suggestion", applySuggestion);
+  handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
+  handleFromWindow("review:choose-attachments", chooseAttachments);
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);
