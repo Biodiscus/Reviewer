@@ -1,28 +1,28 @@
 import type { CommentTarget, ThreadStatus } from "../../common/review/reviewComments.js";
+import { canApplyChanges, type OpenChanges } from "../../common/review/suggestion.js";
 import { h, Fragment } from "../vendor/preact.js";
 import { IconButton } from "../ui/iconButton.js";
 
 export interface SuggestionActions {
-  apply: (target: CommentTarget, suggestion: string) => void;
+  apply: (target: CommentTarget, changes: OpenChanges) => void;
   reject: (target: CommentTarget) => void;
 }
 
 interface SuggestionButtonsProps {
   target: CommentTarget;
-  suggestion: string;
+  changes: OpenChanges;
   actions: SuggestionActions;
 }
 
-export function SuggestionButtons({ target, suggestion, actions }: SuggestionButtonsProps) {
-  const canApply = target.line?.kind === "added";
+export function SuggestionButtons({ target, changes, actions }: SuggestionButtonsProps) {
   return (
     <>
-      {canApply && (
+      {canApplyChanges(target, changes) && (
         <IconButton
           name="check"
           label="Apply the suggestion"
           class="apply-suggestion-button"
-          onClick={() => actions.apply(target, suggestion)}
+          onClick={() => actions.apply(target, changes)}
         />
       )}
       <IconButton

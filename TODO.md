@@ -5,3 +5,5 @@
 - [ ] Readme
   - [x] Install instructions
   - [x] Screenshots!
+
+- [ ] Find not working

@@ -1,3 +1,4 @@
+import type { FileEdit } from "./review/fileEdits";
 import type { SuggestionRequest } from "./review/suggestion";
 
 export interface RecentEntry {
@@ -125,6 +126,7 @@ export interface ReviewerApi {
   getClaudeUsageLimits(): Promise<ClaudeUsageLimit[]>;
   submitReview(projectPath: string, prompt: string): Promise<ReviewReply[]>;
   applySuggestion(projectPath: string, filePath: string, request: SuggestionRequest): Promise<void>;
+  applyFileEdits(projectPath: string, edits: FileEdit[]): Promise<void>;
   savePastedImage(bytes: Uint8Array, mimeType: string): Promise<string>;
   chooseAttachments(): Promise<Attachment[]>;
   onShowSettings(callback: () => void): void;
@@ -154,6 +156,7 @@ export type IpcChannel =
   | "claude:get-usage-limits"
   | "claude:submit-review"
   | "review:apply-suggestion"
+  | "review:apply-file-edits"
   | "review:save-pasted-image"
   | "review:choose-attachments"
   | "menu:show-settings"

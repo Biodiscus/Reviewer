@@ -57,6 +57,39 @@ test("a suggestion is shown as removed and added lines", () => {
   assert.equal(container.querySelector("code.language-suggestion"), null);
 });
 
+test("a file edit is shown as its path with removed and added lines", async () => {
+  const container = mountView("```edit notes.unknown\n<<<<<<< old\nold\n=======\nnew one\nnew two\n>>>>>>> new\n```");
+  await settle();
+
+  const rows = [...container.querySelectorAll(".suggestion-diff > span")];
+  assert.deepEqual(
+    rows.map((row) => [row.className, row.textContent]),
+    [
+      ["file-edit-path", "notes.unknown"],
+      ["suggestion-line suggestion-removed", "-old"],
+      ["suggestion-line suggestion-added", "+new one"],
+      ["suggestion-line suggestion-added", "+new two"],
+    ],
+  );
+  assert.equal(container.querySelector("code.language-edit"), null);
+});
+
+test("a file edit that appends shows only added lines", async () => {
+  const container = mountView("```edit CLAUDE.md\n<<<<<<< old\n=======\nnew rule\n>>>>>>> new\n```");
+  await settle();
+
+  assert.equal(container.querySelectorAll(".suggestion-removed").length, 0);
+  assert.equal(container.querySelector(".suggestion-added")!.textContent, "+new rule");
+});
+
+test("an edit block that is not complete stays plain code", async () => {
+  const container = mountView("```edit notes.unknown\n<<<<<<< old\nold\n```");
+  await settle();
+
+  assert.equal(container.querySelector(".suggestion-diff"), null);
+  assert.ok(container.querySelector("code.language-edit"));
+});
+
 test("a code block in a known language is highlighted", async () => {
   const container = mountView("```ts\nconst x = 1;\n```");
   await settle();

@@ -4,7 +4,7 @@ import {
   getThreadStatus,
   type ReviewThread,
 } from "../../common/review/reviewComments.js";
-import { findOpenSuggestion } from "../../common/review/suggestion.js";
+import { findOpenChanges } from "../../common/review/suggestion.js";
 import { h, Fragment, useRef, type RefObject } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
 import { IconButton } from "../ui/iconButton.js";
@@ -46,7 +46,7 @@ function ReviewPaneItem({ model, thread }: { model: ProjectModel; thread: Review
   const replyCount = messages.length - 1;
   const status = getThreadStatus(messages);
   const isWaitingForDecision = status === "answered";
-  const suggestion = findOpenSuggestion(messages);
+  const changes = findOpenChanges(messages);
   const menuItems = createThreadMenuItems(model, thread);
   return (
     <li onContextMenu={isWaitingForDecision ? undefined : (event) => showContextMenu(menuItems, event)}>
@@ -60,7 +60,7 @@ function ReviewPaneItem({ model, thread }: { model: ProjectModel; thread: Review
           {String(replyCount)}
         </IconButton>
         {isWaitingForDecision ? (
-          suggestion !== undefined && <SuggestionButtons target={target} suggestion={suggestion} actions={model.suggestionActions} />
+          changes !== undefined && <SuggestionButtons target={target} changes={changes} actions={model.suggestionActions} />
         ) : (
           <IconButton name="ellipsis" label="More actions" onClick={(event) => showContextMenu(menuItems, event)} />
         )}

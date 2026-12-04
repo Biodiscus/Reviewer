@@ -7,7 +7,8 @@ import {
   diffSuggestion,
   findCommentedCode,
   findLastCommentedRowIndex,
-  findOpenSuggestion,
+  canApplyChanges,
+  findOpenChanges,
   listOpenSuggestions,
   findSuggestion,
   validateSuggestionRequest,
@@ -161,15 +162,39 @@ test("a suggestion request with a reversed line range is rejected", () => {
 test("a suggestion in Claude's latest answer is open", () => {
   const answer = messageWithText("```suggestion\nnew\n```");
 
-  assert.equal(findOpenSuggestion([answer]), "new");
+  assert.deepEqual(findOpenChanges([answer]), { suggestion: "new", fileEdits: [] });
+});
+
+test("file edits in Claude's latest answer are open without a suggestion", () => {
+  const answer = messageWithText("```edit a.ts\n<<<<<<< old\nx\n=======\ny\n>>>>>>> new\n```");
+
+  const changes = findOpenChanges([answer]);
+
+  assert.equal(changes?.suggestion, undefined);
+  assert.deepEqual(changes?.fileEdits, [{ path: "a.ts", oldText: "x", newText: "y" }]);
+});
+
+test("an answer without a suggestion or file edits has no open changes", () => {
+  assert.equal(findOpenChanges([messageWithText("no change needed")]), undefined);
+});
+
+test("file edits can be applied from any comment, a suggestion only from an added line", () => {
+  const edit = { path: "a.ts", oldText: "x", newText: "y" };
+  const addedLine: CommentTarget = { path: "a.ts", line: { kind: "added", startNumber: 1, endNumber: 1 } };
+  const removedLine: CommentTarget = { path: "a.ts", line: { kind: "removed", startNumber: 1, endNumber: 1 } };
+
+  assert.equal(canApplyChanges(addedLine, { suggestion: "z", fileEdits: [] }), true);
+  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [] }), false);
+  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [edit] }), true);
+  assert.equal(canApplyChanges({ path: "a.ts" }, { fileEdits: [edit] }), true);
 });
 
 test("an accepted or rejected suggestion is no longer open", () => {
   const accepted = { ...messageWithText("```suggestion\nnew\n```"), suggestionStatus: "accepted" as const };
   const rejected = { ...accepted, suggestionStatus: "rejected" as const };
 
-  assert.equal(findOpenSuggestion([accepted]), undefined);
-  assert.equal(findOpenSuggestion([rejected]), undefined);
+  assert.equal(findOpenChanges([accepted]), undefined);
+  assert.equal(findOpenChanges([rejected]), undefined);
 });
 
 test("lists only the threads that have an open suggestion", () => {
@@ -183,5 +208,5 @@ test("lists only the threads that have an open suggestion", () => {
     { target: secondTarget, messages: [withSuggestion], isOutdated: false },
   ]);
 
-  assert.deepEqual(openSuggestions, [{ target: secondTarget, suggestion: "new" }]);
+  assert.deepEqual(openSuggestions, [{ target: secondTarget, changes: { suggestion: "new", fileEdits: [] } }]);
 });

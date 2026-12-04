@@ -28,6 +28,7 @@ const reviewerApi: ReviewerApi = {
   submitReview: (projectPath, prompt) => invoke("claude:submit-review", projectPath, prompt),
   applySuggestion: (projectPath, filePath, request) =>
     invoke("review:apply-suggestion", projectPath, filePath, request),
+  applyFileEdits: (projectPath, edits) => invoke("review:apply-file-edits", projectPath, edits),
   savePastedImage: (bytes, mimeType) => invoke("review:save-pasted-image", bytes, mimeType),
   chooseAttachments: () => invoke("review:choose-attachments"),
   onShowSettings: (callback) => {

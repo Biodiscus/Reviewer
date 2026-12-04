@@ -1,4 +1,5 @@
 import { getThreadStatus, type CommentedLine, type CommentTarget, type ReviewMessage, type ReviewThread } from "./reviewComments.js";
+import { findFileEdits, type FileEdit } from "./fileEdits.js";
 import type { DiffLine } from "../reviewerApi";
 
 const DIFF_MARKER_LENGTH = 1;
@@ -8,9 +9,14 @@ export interface SuggestionLine {
   text: string;
 }
 
+export interface OpenChanges {
+  suggestion?: string;
+  fileEdits: FileEdit[];
+}
+
 export interface OpenSuggestion {
   target: CommentTarget;
-  suggestion: string;
+  changes: OpenChanges;
 }
 
 export function findCommentedCode(diffLines: DiffLine[], commentedLine: CommentedLine): string[] {
@@ -60,15 +66,28 @@ export function findSuggestion(messages: ReviewMessage[]): string | undefined {
   return undefined;
 }
 
-export function findOpenSuggestion(messages: ReviewMessage[]): string | undefined {
+export function findOpenChanges(messages: ReviewMessage[]): OpenChanges | undefined {
   const isWaitingForDecision = getThreadStatus(messages) === "answered";
-  return isWaitingForDecision ? findSuggestion([messages.at(-1)!]) : undefined;
+  if (!isWaitingForDecision) {
+    return undefined;
+  }
+  const latestMessage = messages.at(-1)!;
+  const suggestion = findSuggestion([latestMessage]);
+  const fileEdits = findFileEdits(latestMessage.text);
+  const hasChanges = suggestion !== undefined || fileEdits.length > 0;
+  return hasChanges ? { suggestion, fileEdits } : undefined;
+}
+
+// A suggestion replaces the commented lines, so it needs an added line. File edits need no line.
+export function canApplyChanges(target: CommentTarget, { suggestion, fileEdits }: OpenChanges): boolean {
+  const canApplySuggestion = suggestion !== undefined && target.line?.kind === "added";
+  return canApplySuggestion || fileEdits.length > 0;
 }
 
 export function listOpenSuggestions(threads: ReviewThread[]): OpenSuggestion[] {
   return threads.flatMap(({ target, messages }) => {
-    const suggestion = findOpenSuggestion(messages);
-    return suggestion === undefined ? [] : [{ target, suggestion }];
+    const changes = findOpenChanges(messages);
+    return changes === undefined ? [] : [{ target, changes }];
   });
 }
 

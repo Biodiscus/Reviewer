@@ -7,7 +7,7 @@ import {
   type CommentedLine,
   type CommentTarget,
 } from "../../common/review/reviewComments.js";
-import { findCommentedCode, listOpenSuggestions } from "../../common/review/suggestion.js";
+import { canApplyChanges, findCommentedCode, listOpenSuggestions, type OpenChanges } from "../../common/review/suggestion.js";
 import { buildGravatarUrl } from "../../common/settings/gravatar.js";
 import { clampUiScalePercent, DEFAULT_UI_SCALE_PERCENT } from "../../common/settings/uiScale.js";
 import { FileHistory } from "./fileHistory.js";
@@ -63,7 +63,7 @@ export class ProjectModel {
   readonly claudeSteps = signal<ClaudeStep[]>([]);
   readonly revealRequest = signal<RevealRequest | undefined>(undefined);
   readonly suggestionActions: SuggestionActions = {
-    apply: (target, suggestion) => this.applySuggestion(target, suggestion),
+    apply: (target, changes) => this.applyChanges(target, changes),
     reject: (target) => this.rejectSuggestion(target),
   };
   private readonly fileHistories = new Map<string, FileHistory>();
@@ -283,12 +283,9 @@ export class ProjectModel {
     return this.reviewerApi.chooseAttachments();
   }
 
-  async applySuggestion(target: CommentTarget, suggestion: string): Promise<void> {
-    const line = target.line!;
-    const allLines = this.findAllLines(target.path);
-    const request = { line, expectedCode: findCommentedCode(allLines, line), suggestion };
+  async applyChanges(target: CommentTarget, changes: OpenChanges): Promise<void> {
     try {
-      await this.reviewerApi.applySuggestion(this.projectPath, target.path, request);
+      await this.writeChanges(target, changes);
       this.review.change((review) => review.acceptLatestSuggestion(target));
       this.closeEditor(target);
     } catch (error) {
@@ -296,11 +293,25 @@ export class ProjectModel {
     }
   }
 
+  // The suggestion goes first: it is checked against the line numbers on screen, which a file edit could move
+  private async writeChanges(target: CommentTarget, { suggestion, fileEdits }: OpenChanges): Promise<void> {
+    if (suggestion !== undefined && target.line?.kind === "added") {
+      const line = target.line;
+      const allLines = this.findAllLines(target.path);
+      const request = { line, expectedCode: findCommentedCode(allLines, line), suggestion };
+      await this.reviewerApi.applySuggestion(this.projectPath, target.path, request);
+    }
+    if (fileEdits.length > 0) {
+      await this.reviewerApi.applyFileEdits(this.projectPath, fileEdits);
+    }
+  }
+
   async applyFirstSuggestion(): Promise<void> {
-    const canBeApplied = ({ target }: { target: CommentTarget }) => target.line?.kind === "added";
-    const openSuggestion = listOpenSuggestions(this.review.comments.all).find(canBeApplied);
+    const openSuggestion = listOpenSuggestions(this.review.comments.all).find(({ target, changes }) =>
+      canApplyChanges(target, changes),
+    );
     if (openSuggestion) {
-      await this.applySuggestion(openSuggestion.target, openSuggestion.suggestion);
+      await this.applyChanges(openSuggestion.target, openSuggestion.changes);
     }
   }
 

@@ -1,7 +1,15 @@
+import { findFileEdits, type FileEdit } from "../../common/review/fileEdits.js";
 import { diffSuggestion, type SuggestionLine } from "../../common/review/suggestion.js";
 import { createSpan } from "../ui/dom.js";
 import { joinClasses } from "../ui/classNames.js";
-import { createHighlightedBlock, createHighlightedSpan, isKnownLanguage, loadLanguage } from "../review/syntaxHighlight.js";
+import {
+  createHighlightedBlock,
+  createHighlightedSpan,
+  findLanguage,
+  isKnownLanguage,
+  loadLanguage,
+  loadLanguageForPath,
+} from "../review/syntaxHighlight.js";
 import { Marked } from "../vendor/marked.js";
 import { h, useLayoutEffect, useRef } from "../vendor/preact.js";
 
@@ -44,6 +52,7 @@ async function renderMarkdown(
 ): Promise<void> {
   view.innerHTML = markdownParser.parse(markdown, { async: false });
   showSuggestionsAsDiff(view, commentedCode, commentedLanguage);
+  await showFileEditsAsDiff(view, markdown);
   await highlightCodeBlocks(view);
 }
 
@@ -67,6 +76,29 @@ function showSuggestionsAsDiff(view: HTMLElement, commentedCode: string[], langu
     diff.append(...suggestionLines.map((suggestionLine) => createSuggestionRow(suggestionLine, language)));
     suggestionBlock.parentElement!.replaceWith(diff);
   });
+}
+
+async function showFileEditsAsDiff(view: HTMLElement, markdown: string): Promise<void> {
+  const editBlocks = [...view.querySelectorAll("code.language-edit")];
+  const fileEdits = findFileEdits(markdown);
+  const isEveryBlockAnEdit = editBlocks.length === fileEdits.length;
+  if (!isEveryBlockAnEdit) {
+    return;
+  }
+  await Promise.all(fileEdits.map(({ path }) => loadLanguageForPath(path)));
+  editBlocks.forEach((editBlock, index) => {
+    editBlock.parentElement!.replaceWith(createFileEditDiff(fileEdits[index]));
+  });
+}
+
+function createFileEditDiff({ path, oldText, newText }: FileEdit): HTMLElement {
+  const language = findLanguage(path);
+  const oldLines = oldText === "" ? [] : oldText.split("\n");
+  const diff = document.createElement("div");
+  diff.className = "suggestion-diff";
+  diff.append(createSpan("file-edit-path", path));
+  diff.append(...diffSuggestion(oldLines, newText).map((suggestionLine) => createSuggestionRow(suggestionLine, language)));
+  return diff;
 }
 
 function createSuggestionRow({ kind, text }: SuggestionLine, language: string | undefined): HTMLElement {

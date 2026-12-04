@@ -7,7 +7,7 @@ import {
   type MessageAuthor,
   type ReviewMessage,
 } from "../../common/review/reviewComments.js";
-import { findCommentedCode, findOpenSuggestion } from "../../common/review/suggestion.js";
+import { findCommentedCode, findOpenChanges } from "../../common/review/suggestion.js";
 import { h, useEffect, useMemo, useRef, useState } from "../vendor/preact.js";
 import { MarkdownEditor } from "../markdown/markdownEditor.js";
 import { MarkdownView } from "../markdown/markdownView.js";
@@ -167,12 +167,12 @@ function MessageActions({ model, target, message, messageIndex }: MessageActions
     );
   }
   const messages = model.review.comments.getMessages(target);
-  const suggestion = findOpenSuggestion(messages);
+  const changes = findOpenChanges(messages);
   const isLatestMessage = messageIndex === messages.length - 1;
-  if (suggestion === undefined || !isLatestMessage) {
+  if (changes === undefined || !isLatestMessage) {
     return null;
   }
-  return <SuggestionButtons target={target} suggestion={suggestion} actions={model.suggestionActions} />;
+  return <SuggestionButtons target={target} changes={changes} actions={model.suggestionActions} />;
 }
 
 function MessageMenu({ onEdit, onRemove }: { onEdit: () => void; onRemove: () => void }) {

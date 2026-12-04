@@ -31,6 +31,7 @@ export function createFakeReviewerApi(overrides: Partial<ReviewerApi> = {}): Fak
     getClaudeUsageLimits: async () => [],
     submitReview: async () => [],
     applySuggestion: async () => {},
+    applyFileEdits: async () => {},
     savePastedImage: async (bytes, mimeType) => {
       savedImages.push({ bytes, mimeType });
       return `/attachments/pasted-${savedImages.length}.png`;

@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDiff } from "../../common/git/diffLines";
 import { buildFileTree, sortInTreeOrder } from "../../common/files/fileTree";
@@ -15,12 +15,14 @@ import type {
   ReviewReply,
 } from "../../common/reviewerApi";
 import { validateSettings } from "../../common/settings/settings";
+import { applyFileEditToText, validateFileEdits, type FileEdit } from "../../common/review/fileEdits";
 import { applySuggestionToText, validateSuggestionRequest } from "../../common/review/suggestion";
 import { validateTitleBarColors } from "../../common/settings/titleBarColors";
 import type { ApplicationMenu } from "../windows/applicationMenu";
 import { applyTheme } from "../windows/applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
 import type { ClaudeCli } from "../claude/claudeCli";
+import { resolveProjectFilePath } from "../files/projectFilePath";
 import { GitRepository } from "../git/gitRepository";
 import type { ProjectWatchers } from "../git/projectWatchers";
 import type { ProjectWindows } from "../windows/projectWindows";
@@ -125,6 +127,33 @@ export function registerIpcHandlers(
     await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
   }
 
+  async function readTextForEdit(absolutePath: string, edit: FileEdit): Promise<string> {
+    try {
+      return await readFile(absolutePath, "utf8");
+    } catch (error) {
+      const isNewFile = (error as NodeJS.ErrnoException).code === "ENOENT" && edit.oldText === "";
+      if (isNewFile) {
+        return "";
+      }
+      throw error;
+    }
+  }
+
+  async function applyFileEdits(projectPath: unknown, request: unknown): Promise<void> {
+    const edits = validateFileEdits(request);
+    const projectDirectory = await findProjectDirectory(projectPath);
+    const newTexts = new Map<string, string>();
+    for (const edit of edits) {
+      const absolutePath = resolveProjectFilePath(projectDirectory, edit.path);
+      const currentText = newTexts.get(absolutePath) ?? (await readTextForEdit(absolutePath, edit));
+      newTexts.set(absolutePath, applyFileEditToText(currentText, edit));
+    }
+    for (const [absolutePath, newText] of newTexts) {
+      await mkdir(path.dirname(absolutePath), { recursive: true });
+      await writeFile(absolutePath, newText);
+    }
+  }
+
   async function chooseAttachments(window: BrowserWindow): Promise<Attachment[]> {
     const choice = await dialog.showOpenDialog(window, { properties: ["openFile", "multiSelections"] });
     return Promise.all(choice.filePaths.map((filePath) => attachmentStore.copyFile(filePath)));
@@ -191,6 +220,7 @@ export function registerIpcHandlers(
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
   handleFromWindow("claude:submit-review", submitReview);
   handle("review:apply-suggestion", applySuggestion);
+  handle("review:apply-file-edits", applyFileEdits);
   handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
   handleFromWindow("review:choose-attachments", chooseAttachments);
   handle("settings:get", () => settingsStore.get());
