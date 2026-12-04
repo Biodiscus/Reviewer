@@ -33,3 +33,13 @@
 
 
 - [x] Add a button to collapse code
+
+
+- [ ] File viewer
+  - [ ] All review options that was already possible
+  - [ ] Show commits that changed it and be able to checkout a file in a commit
+
+- [ ] Show all commits that touched the file
+
+
+- [ ] Scroll to top button at the complete center

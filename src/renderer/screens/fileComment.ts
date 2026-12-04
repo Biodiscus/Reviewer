@@ -1,5 +1,12 @@
-import { describeTarget, type CommentTarget, type ReviewComments } from "../../common/reviewComments.js";
-import { COMMENT_ICON_PATH, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { describeElapsedTime } from "../../common/elapsedTime.js";
+import {
+  describeTarget,
+  type CommentTarget,
+  type ReviewComments,
+  type ReviewMessage,
+} from "../../common/reviewComments.js";
+import { createSpan } from "../dom.js";
+import { COLLAPSE_ICON_PATH, COMMENT_ICON_PATH, createIcon, createIconButton, MENU_ICON_PATH } from "../icon.js";
 import { createMarkdownEditor } from "../markdownEditor.js";
 import { createMarkdownView, renderMarkdown } from "../markdownView.js";
 import { findLanguage } from "../syntaxHighlight.js";
@@ -9,12 +16,13 @@ const SAVE_ICON_PATH =
 const CANCEL_ICON_PATH =
   "M6.78 1.97a.75.75 0 0 1 0 1.06L3.81 6h6.44A4.75 4.75 0 0 1 15 10.75v2.5a.75.75 0 0 1-1.5 0v-2.5a3.25 3.25 0 0 0-3.25-3.25H3.81l2.97 2.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L1.47 7.28a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z";
 
+const MESSAGE_AUTHOR = "You";
+
 export interface FileCommentControls {
   commentButton: HTMLButtonElement;
   commentPanel: HTMLElement;
   openEditor: () => void;
-  showSavedComment: () => void;
-  removeComment: () => void;
+  removeThread: () => void;
 }
 
 export function createFileComment(
@@ -24,13 +32,15 @@ export function createFileComment(
   commentedCode: string[],
 ): FileCommentControls {
   const commentedLanguage = findLanguage(target.path);
-  const commentView = createMarkdownView();
-  const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this comment");
+  const replyButton = document.createElement("button");
+  replyButton.textContent = "Write a reply";
 
-  const shownComment = document.createElement("div");
-  shownComment.className = "review-comment";
-  shownComment.hidden = true;
-  shownComment.append(commentView, removeButton);
+  const replyRow = document.createElement("div");
+  replyRow.className = "review-reply";
+  replyRow.append(replyButton);
+
+  const thread = document.createElement("div");
+  thread.className = "review-thread";
 
   const { element: markdownEditor, textarea, showWriteTab } = createMarkdownEditor(commentedCode, commentedLanguage);
 
@@ -46,42 +56,128 @@ export function createFileComment(
   form.hidden = true;
   form.append(markdownEditor, formActions);
 
+  const collapseButton = createIconButton(COLLAPSE_ICON_PATH, "Collapse or expand this thread");
+  collapseButton.className = "collapse-button";
+  collapseButton.addEventListener("click", () => commentPanel.classList.toggle("collapsed"));
+
+  const panelHeader = document.createElement("div");
+  panelHeader.className = "comment-panel-header";
+  panelHeader.append(collapseButton, `Review on ${describeTarget(target)}`);
+
   const commentPanel = document.createElement("div");
-  commentPanel.append(shownComment, form);
+  commentPanel.className = "comment-panel";
+  commentPanel.hidden = true;
+  commentPanel.append(panelHeader, thread, form);
 
   const openEditor = () => {
+    commentPanel.hidden = false;
+    commentPanel.classList.remove("collapsed");
     form.hidden = false;
+    replyButton.hidden = true;
     textarea.focus();
   };
 
-  const showSavedComment = () => {
-    textarea.value = review.getComment(target);
-    renderMarkdown(commentView, review.getComment(target), commentedCode, commentedLanguage);
-    shownComment.hidden = review.getComment(target) === "";
+  let editedMessageIndex: number | undefined;
+
+  const editMessage = (messageIndex: number) => {
+    editedMessageIndex = messageIndex;
+    textarea.value = review.getMessages(target)[messageIndex].text;
+    openEditor();
+  };
+
+  const removeMessage = (messageIndex: number) => {
+    review.removeMessage(target, messageIndex);
+    showThread();
+    onCommentChanged();
+  };
+
+  const createMessageMenu = (messageIndex: number) => {
+    const editButton = document.createElement("button");
+    editButton.textContent = "Edit";
+    const removeButton = document.createElement("button");
+    removeButton.textContent = "Remove";
+
+    const menuItems = document.createElement("div");
+    menuItems.className = "message-menu-items";
+    menuItems.append(editButton, removeButton);
+
+    const menuToggle = document.createElement("summary");
+    menuToggle.title = "More actions";
+    menuToggle.setAttribute("aria-label", "More actions");
+    menuToggle.append(createIcon(MENU_ICON_PATH));
+
+    const menu = document.createElement("details");
+    menu.className = "message-menu";
+    menu.append(menuToggle, menuItems);
+    menu.addEventListener("focusout", (event) => {
+      if (!menu.contains(event.relatedTarget as Node | null)) {
+        menu.open = false;
+      }
+    });
+
+    editButton.addEventListener("click", () => {
+      menu.open = false;
+      editMessage(messageIndex);
+    });
+    removeButton.addEventListener("click", () => removeMessage(messageIndex));
+    return menu;
+  };
+
+  const createMessage = (reviewMessage: ReviewMessage, messageIndex: number) => {
+    const elapsedTime = describeElapsedTime(reviewMessage.createdAt, new Date());
+    const pendingBadge = createSpan("pending-badge", "Pending");
+
+    const messageHeader = document.createElement("div");
+    messageHeader.className = "review-comment-header";
+    messageHeader.append(
+      createSpan("review-comment-author", MESSAGE_AUTHOR),
+      createSpan("review-comment-age", elapsedTime),
+      pendingBadge,
+      createMessageMenu(messageIndex),
+    );
+
+    const messageView = createMarkdownView();
+    renderMarkdown(messageView, reviewMessage.text, commentedCode, commentedLanguage);
+
+    const message = document.createElement("div");
+    message.className = "review-comment";
+    message.append(messageHeader, messageView);
+    return message;
+  };
+
+  const showThread = () => {
+    const messages = review.getMessages(target);
+    thread.replaceChildren(...messages.map(createMessage), replyRow);
+    thread.hidden = messages.length === 0;
+    commentPanel.hidden = thread.hidden;
+    replyButton.hidden = false;
+    textarea.value = "";
+    editedMessageIndex = undefined;
     form.hidden = true;
     showWriteTab();
   };
 
-  const removeComment = () => {
-    review.removeComment(target);
-    showSavedComment();
+  const removeThread = () => {
+    review.removeThread(target);
+    showThread();
     onCommentChanged();
   };
 
-  const commentButton = createIconButton(COMMENT_ICON_PATH, `Comment on ${describeTarget(target)}`);
-  commentButton.addEventListener("click", () => {
-    form.hidden = !form.hidden;
-    textarea.focus();
-  });
+  const commentButton = createIconButton(COMMENT_ICON_PATH, `Review on ${describeTarget(target)}`);
+  commentButton.addEventListener("click", () => (form.hidden ? openEditor() : showThread()));
 
-  cancelButton.addEventListener("click", showSavedComment);
-  removeButton.addEventListener("click", removeComment);
+  replyButton.addEventListener("click", openEditor);
+  cancelButton.addEventListener("click", showThread);
 
   saveButton.addEventListener("click", () => {
-    review.setComment(target, textarea.value);
-    showSavedComment();
+    if (editedMessageIndex === undefined) {
+      review.addMessage(target, textarea.value, new Date());
+    } else {
+      review.editMessage(target, editedMessageIndex, textarea.value);
+    }
+    showThread();
     onCommentChanged();
   });
 
-  return { commentButton, commentPanel, openEditor, showSavedComment, removeComment };
+  return { commentButton, commentPanel, openEditor, removeThread };
 }

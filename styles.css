@@ -425,9 +425,41 @@ button:hover {
   margin-right: 0;
 }
 
+.comment-panel {
+  box-sizing: border-box;
+  max-width: 800px;
+  margin: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background);
+}
+
+.comment-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 5px 5px 0 0;
+  font-size: 0.85rem;
+}
+
+.comment-panel.collapsed > :not(.comment-panel-header) {
+  display: none;
+}
+
+.comment-panel.collapsed .comment-panel-header {
+  border-bottom: none;
+  border-radius: 5px;
+}
+
 .comment-form {
   padding: 8px 16px;
-  border-bottom: 1px solid var(--color-border);
+}
+
+.review-thread:not([hidden]) + .comment-form:not([hidden]) {
+  border-top: 1px solid var(--color-border);
 }
 
 .markdown-editor {
@@ -577,30 +609,93 @@ button:hover {
 }
 
 .review-comment {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   padding: 8px 16px;
-  background: var(--color-hunk);
-  border-bottom: 1px solid var(--color-border);
 }
 
-.review-comment[hidden] {
-  display: none;
+.review-comment + .review-comment {
+  border-top: 1px solid var(--color-border);
+}
+
+.review-comment-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.review-comment-age {
+  color: var(--color-muted);
+}
+
+.pending-badge {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 2em;
+  font-size: 0.85rem;
 }
 
 .review-comment .markdown-view {
-  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.review-comment button {
-  padding: 2px 6px;
+.message-menu {
+  position: relative;
 }
 
-.review-comment button .icon {
-  margin-right: 0;
+.message-menu summary {
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  line-height: 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.message-menu summary:hover {
+  background: var(--color-hover);
+}
+
+.message-menu-items {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.message-menu-items button {
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.message-menu-items button:hover {
+  background: var(--color-hover);
+}
+
+.review-reply {
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.review-reply button {
+  width: 100%;
+  text-align: left;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.review-reply button:hover {
+  background: var(--color-hover);
 }
 
 .review-pane {

@@ -4,7 +4,7 @@ import { commentKey, describeTarget, ReviewComments, type CommentTarget } from "
 import { findCommentedCode } from "../../common/suggestion.js";
 import type { Screen } from "../screenNavigator.js";
 import { createSpan } from "../dom.js";
-import { createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
+import { COLLAPSE_ICON_PATH, createIcon, createIconButton, REMOVE_ICON_PATH } from "../icon.js";
 import { createDiffView } from "./diffView.js";
 import { createFileComment, type FileCommentControls } from "./fileComment.js";
 import { listenForShortcuts } from "../shortcuts.js";
@@ -15,8 +15,6 @@ const FOLDER_ICON_PATH =
 const FILE_ICON_PATH =
   "M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z";
 
-const COLLAPSE_ICON_PATH =
-  "M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z";
 const SUBMIT_ICON_PATH =
   "M.989 8 .064 2.68a1.342 1.342 0 0 1 1.85-1.462l13.402 5.744a1.13 1.13 0 0 1 0 2.076L1.913 14.782a1.343 1.343 0 0 1-1.85-1.463L.99 8Zm.603-5.288L2.38 7.25h4.87a.75.75 0 0 1 0 1.5H2.38l-.788 4.538L13.929 8Z";
 const EDIT_ICON_PATH =
@@ -54,7 +52,7 @@ export class ProjectScreen implements Screen {
       commentControls.commentPanel.scrollIntoView();
       commentControls.openEditor();
     };
-    const removeComment = (target: CommentTarget) => commentControlsByKey.get(commentKey(target))!.removeComment();
+    const removeComment = (target: CommentTarget) => commentControlsByKey.get(commentKey(target))!.removeThread();
     const showReviewMode = () => {
       projectView.classList.toggle("review-mode", review.count > 0);
       showReviewComments(reviewPane, review, editComment, removeComment);
@@ -186,9 +184,9 @@ function showReviewComments(
 
   const commentItems = review.all.map((comment) => {
     const path = createSpan("review-pane-path", describeTarget(comment.target));
-    const editButton = createIconButton(EDIT_ICON_PATH, "Edit this comment");
+    const editButton = createIconButton(EDIT_ICON_PATH, "Reply to this thread");
     editButton.addEventListener("click", () => editComment(comment.target));
-    const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this comment");
+    const removeButton = createIconButton(REMOVE_ICON_PATH, "Remove this thread");
     removeButton.addEventListener("click", () => removeComment(comment.target));
 
     const commentHeader = document.createElement("div");

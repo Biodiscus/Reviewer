@@ -1,92 +1,139 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeTarget, ReviewComments } from "./reviewComments";
+import { describeTarget, ReviewComments, type CommentTarget } from "./reviewComments";
 
 const readme = { path: "README.md" };
 const main = { path: "src/main.ts" };
+const createdAt = new Date("2026-12-04T12:00:00Z");
+
+function messageTexts(review: ReviewComments, target: CommentTarget): string[] {
+  return review.getMessages(target).map((message) => message.text);
+}
 
 test("a new review has no comments", () => {
   const review = new ReviewComments();
 
   assert.equal(review.count, 0);
-  assert.equal(review.getComment(readme), "");
+  assert.deepEqual(review.getMessages(readme), []);
 });
 
-test("a placed comment is stored per file", () => {
+test("messages on a target form a thread in the order they were added", () => {
   const review = new ReviewComments();
 
-  review.setComment(readme, "  Fix this typo  ");
-  review.setComment(main, "Why?");
+  review.addMessage(readme, "  Fix this typo  ", createdAt);
+  review.addMessage(readme, "Done?", createdAt);
 
-  assert.equal(review.count, 2);
-  assert.equal(review.getComment(readme), "Fix this typo");
+  assert.deepEqual(messageTexts(review, readme), ["Fix this typo", "Done?"]);
+  assert.equal(review.all.length, 1);
 });
 
-test("placing a comment again replaces the earlier one", () => {
+test("count is the number of messages over all threads", () => {
   const review = new ReviewComments();
-  review.setComment(readme, "First");
 
-  review.setComment(readme, "Second");
+  review.addMessage(readme, "Fix this typo", createdAt);
+  review.addMessage(readme, "Done?", createdAt);
+  review.addMessage(main, "Why?", createdAt);
 
-  assert.equal(review.count, 1);
-  assert.equal(review.getComment(readme), "Second");
+  assert.equal(review.count, 3);
 });
 
-test("a blank comment removes the comment", () => {
+test("a blank message is ignored", () => {
   const review = new ReviewComments();
-  review.setComment(readme, "First");
 
-  review.setComment(readme, "   ");
+  review.addMessage(readme, "   ", createdAt);
 
   assert.equal(review.count, 0);
+  assert.deepEqual(review.all, []);
 });
 
-test("all lists every comment with its target", () => {
+test("all lists every thread with its target", () => {
   const review = new ReviewComments();
-  review.setComment(readme, "Fix this typo");
-  review.setComment(main, "Why?");
+  review.addMessage(readme, "Fix this typo", createdAt);
+  review.addMessage(main, "Why?", createdAt);
 
   assert.deepEqual(review.all, [
-    { target: readme, text: "Fix this typo" },
-    { target: main, text: "Why?" },
+    { target: readme, messages: [{ text: "Fix this typo", createdAt }] },
+    { target: main, messages: [{ text: "Why?", createdAt }] },
   ]);
 });
 
-test("a removed comment is gone", () => {
+test("an edited message keeps its place and its creation time", () => {
   const review = new ReviewComments();
-  review.setComment(readme, "First");
-  review.setComment(main, "Why?");
+  review.addMessage(readme, "First", createdAt);
+  review.addMessage(readme, "Second", createdAt);
 
-  review.removeComment(readme);
+  review.editMessage(readme, 0, "  Better  ");
 
-  assert.equal(review.count, 1);
-  assert.equal(review.getComment(readme), "");
+  assert.deepEqual(review.getMessages(readme), [
+    { text: "Better", createdAt },
+    { text: "Second", createdAt },
+  ]);
 });
 
-test("a line comment is separate from the file comment and from other lines", () => {
+test("editing a message to blank keeps the old text", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "First", createdAt);
+
+  review.editMessage(readme, 0, "   ");
+
+  assert.deepEqual(messageTexts(review, readme), ["First"]);
+});
+
+test("a removed message leaves the rest of the thread", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "First", createdAt);
+  review.addMessage(readme, "Second", createdAt);
+
+  review.removeMessage(readme, 0);
+
+  assert.deepEqual(messageTexts(review, readme), ["Second"]);
+});
+
+test("removing the last message removes the thread", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "First", createdAt);
+
+  review.removeMessage(readme, 0);
+
+  assert.deepEqual(review.all, []);
+});
+
+test("a removed thread is gone and other threads stay", () => {
+  const review = new ReviewComments();
+  review.addMessage(readme, "First", createdAt);
+  review.addMessage(readme, "Second", createdAt);
+  review.addMessage(main, "Why?", createdAt);
+
+  review.removeThread(readme);
+
+  assert.equal(review.count, 1);
+  assert.deepEqual(review.getMessages(readme), []);
+});
+
+test("a line thread is separate from the file thread and from other lines", () => {
   const review = new ReviewComments();
   const addedLine = { path: "README.md", line: { kind: "added" as const, startNumber: 3, endNumber: 3 } };
   const removedLine = { path: "README.md", line: { kind: "removed" as const, startNumber: 3, endNumber: 3 } };
 
-  review.setComment(readme, "File");
-  review.setComment(addedLine, "Added");
-  review.setComment(removedLine, "Removed");
+  review.addMessage(readme, "File", createdAt);
+  review.addMessage(addedLine, "Added", createdAt);
+  review.addMessage(removedLine, "Removed", createdAt);
 
-  assert.equal(review.count, 3);
-  assert.equal(review.getComment(addedLine), "Added");
-  assert.equal(review.getComment(removedLine), "Removed");
+  assert.equal(review.all.length, 3);
+  assert.deepEqual(messageTexts(review, addedLine), ["Added"]);
+  assert.deepEqual(messageTexts(review, removedLine), ["Removed"]);
 });
 
-test("a line range comment is separate from a single line comment", () => {
+test("a line range thread is separate from a single line thread", () => {
   const review = new ReviewComments();
   const singleLine = { path: "README.md", line: { kind: "added" as const, startNumber: 3, endNumber: 3 } };
   const lineRange = { path: "README.md", line: { kind: "added" as const, startNumber: 3, endNumber: 5 } };
 
-  review.setComment(singleLine, "One");
-  review.setComment(lineRange, "Several");
+  review.addMessage(singleLine, "One", createdAt);
+  review.addMessage(lineRange, "Several", createdAt);
 
-  assert.equal(review.count, 2);
-  assert.equal(review.getComment(singleLine), "One");
+  assert.equal(review.all.length, 2);
+  assert.deepEqual(messageTexts(review, singleLine), ["One"]);
 });
 
 test("a target is described by its path and line", () => {

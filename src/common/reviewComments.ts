@@ -9,9 +9,14 @@ export interface CommentTarget {
   line?: CommentedLine;
 }
 
-export interface ReviewComment {
-  target: CommentTarget;
+export interface ReviewMessage {
   text: string;
+  createdAt: Date;
+}
+
+export interface ReviewThread {
+  target: CommentTarget;
+  messages: ReviewMessage[];
 }
 
 export function commentKey(target: CommentTarget): string {
@@ -33,30 +38,53 @@ export function describeTarget(target: CommentTarget): string {
 }
 
 export class ReviewComments {
-  private readonly commentsByKey = new Map<string, ReviewComment>();
+  private readonly threadsByKey = new Map<string, ReviewThread>();
 
   get count(): number {
-    return this.commentsByKey.size;
+    return this.all.reduce((total, thread) => total + thread.messages.length, 0);
   }
 
-  get all(): ReviewComment[] {
-    return [...this.commentsByKey.values()];
+  get all(): ReviewThread[] {
+    return [...this.threadsByKey.values()];
   }
 
-  getComment(target: CommentTarget): string {
-    return this.commentsByKey.get(commentKey(target))?.text ?? "";
+  getMessages(target: CommentTarget): ReviewMessage[] {
+    return this.threadsByKey.get(commentKey(target))?.messages ?? [];
   }
 
-  setComment(target: CommentTarget, text: string): void {
+  addMessage(target: CommentTarget, text: string, createdAt: Date): void {
     const trimmedText = text.trim();
     if (trimmedText === "") {
-      this.removeComment(target);
       return;
     }
-    this.commentsByKey.set(commentKey(target), { target, text: trimmedText });
+    this.setMessages(target, [...this.getMessages(target), { text: trimmedText, createdAt }]);
   }
 
-  removeComment(target: CommentTarget): void {
-    this.commentsByKey.delete(commentKey(target));
+  editMessage(target: CommentTarget, messageIndex: number, text: string): void {
+    const trimmedText = text.trim();
+    if (trimmedText === "") {
+      return;
+    }
+    const messages = this.getMessages(target).map((message, index) =>
+      index === messageIndex ? { ...message, text: trimmedText } : message,
+    );
+    this.setMessages(target, messages);
+  }
+
+  removeMessage(target: CommentTarget, messageIndex: number): void {
+    const remainingMessages = this.getMessages(target).filter((_, index) => index !== messageIndex);
+    if (remainingMessages.length === 0) {
+      this.removeThread(target);
+      return;
+    }
+    this.setMessages(target, remainingMessages);
+  }
+
+  removeThread(target: CommentTarget): void {
+    this.threadsByKey.delete(commentKey(target));
+  }
+
+  private setMessages(target: CommentTarget, messages: ReviewMessage[]): void {
+    this.threadsByKey.set(commentKey(target), { target, messages });
   }
 }
