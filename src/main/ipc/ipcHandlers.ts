@@ -29,6 +29,7 @@ import type { ProjectWindows } from "../windows/projectWindows";
 import type { AttachmentStore } from "../storage/attachmentStore";
 import type { RecentEntriesStore } from "../storage/recentEntriesStore";
 import type { SettingsStore } from "../storage/settingsStore";
+import type { UpdateChecker } from "../updates/updateChecker";
 
 export function registerIpcHandlers(
   recentEntries: RecentEntriesStore,
@@ -38,6 +39,7 @@ export function registerIpcHandlers(
   projectWatchers: ProjectWatchers,
   claudeCli: ClaudeCli,
   attachmentStore: AttachmentStore,
+  updateChecker: UpdateChecker,
 ): void {
   async function chooseAndShow(window: BrowserWindow, kind: RecentEntry["kind"]): Promise<void> {
     const entry = await chooseAndRemember(window, recentEntries, kind);
@@ -223,6 +225,8 @@ export function registerIpcHandlers(
   handle("review:apply-file-edits", applyFileEdits);
   handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
   handleFromWindow("review:choose-attachments", chooseAttachments);
+  handle("app:get-version", async () => updateChecker.currentVersion);
+  handle("updates:check", () => updateChecker.askToInstallNewerRelease());
   handle("settings:get", () => settingsStore.get());
   handle("settings:save", saveSettings);
   handleFromWindow("menu:popup", popupMenu);

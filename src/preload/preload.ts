@@ -31,6 +31,8 @@ const reviewerApi: ReviewerApi = {
   applyFileEdits: (projectPath, edits) => invoke("review:apply-file-edits", projectPath, edits),
   savePastedImage: (bytes, mimeType) => invoke("review:save-pasted-image", bytes, mimeType),
   chooseAttachments: () => invoke("review:choose-attachments"),
+  getAppVersion: () => invoke("app:get-version"),
+  checkForUpdates: () => invoke("updates:check"),
   onShowSettings: (callback) => {
     ipcRenderer.on("menu:show-settings", () => callback());
   },

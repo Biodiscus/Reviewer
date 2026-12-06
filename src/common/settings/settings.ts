@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showContextLines: true,
   openProjectsInNewWindow: false,
   recentListSize: 10,
+  checkForUpdatesOnStartup: true,
   gravatarEmail: "",
   claudeModel: DEFAULT_CLAUDE_MODEL,
   claudeEffort: "high",
@@ -49,6 +50,9 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.openProjectsInNewWindow !== "boolean") {
     throw new Error(`Invalid openProjectsInNewWindow: ${candidate.openProjectsInNewWindow}`);
   }
+  if (typeof candidate.checkForUpdatesOnStartup !== "boolean") {
+    throw new Error(`Invalid checkForUpdatesOnStartup: ${candidate.checkForUpdatesOnStartup}`);
+  }
   if (typeof candidate.diffFontFamily !== "string" || candidate.diffFontFamily.trim() === "") {
     throw new Error(`Invalid diffFontFamily: ${candidate.diffFontFamily}`);
   }
@@ -73,6 +77,7 @@ export function validateSettings(value: unknown): Settings {
     showContextLines: candidate.showContextLines,
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
+    checkForUpdatesOnStartup: candidate.checkForUpdatesOnStartup,
     gravatarEmail: candidate.gravatarEmail.trim(),
     claudeModel: candidate.claudeModel as string,
     claudeEffort: candidate.claudeEffort as ClaudeEffort,

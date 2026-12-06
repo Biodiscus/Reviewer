@@ -39,6 +39,7 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a ligature setting that is not a boolean", { showFontLigatures: "yes" as unknown as boolean }],
   ["a context line setting that is not a boolean", { showContextLines: "yes" }],
   ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
+  ["an update check setting that is not a boolean", { checkForUpdatesOnStartup: "yes" }],
   ["a recent list size of zero", { recentListSize: 0 }],
   ["a recent list size above the maximum", { recentListSize: 51 }],
   ["a Gravatar email without an at sign", { gravatarEmail: "robin" }],

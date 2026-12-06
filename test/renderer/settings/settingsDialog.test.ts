@@ -108,6 +108,28 @@ test("a checkbox setting is saved as a boolean", async () => {
   assert.equal(saveSettings.mock.calls[0].arguments[0].showContextLines, !DEFAULT_SETTINGS.showContextLines);
 });
 
+test("the updates page holds the startup check setting and the version check", async () => {
+  const { dialog } = await openDialog();
+
+  showCategory(dialog, "Updates");
+
+  const visibleSection = [...dialog.querySelectorAll("section")].find((section) => !section.hidden)!;
+  assert.equal(visibleSection.querySelector("h2")!.textContent, "Updates");
+  assert.equal(findField(dialog, "Check for updates on startup").checked, true);
+  assert.ok(visibleSection.querySelector('[aria-label="Check for updates"]'));
+});
+
+test("turning off the startup update check is saved", async () => {
+  const { dialog, saveSettings } = await openDialog();
+  const checkOnStartup = findField(dialog, "Check for updates on startup");
+
+  checkOnStartup.checked = false;
+  changeField(checkOnStartup);
+  await settle();
+
+  assert.equal(saveSettings.mock.calls[0].arguments[0].checkForUpdatesOnStartup, false);
+});
+
 test("a value outside the allowed range is not saved", async () => {
   const { dialog, saveSettings } = await openDialog();
   const tabSize = findField(dialog, "Tab width (spaces)");

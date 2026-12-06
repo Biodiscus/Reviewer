@@ -8,6 +8,7 @@ import { createIconButton } from "../ui/icon.js";
 import { listInstalledFontFamilies, showFontOptions } from "./fontSelect.js";
 import { createKeymapEditor } from "./keymapEditor.js";
 import { listenForShortcuts } from "../shortcuts.js";
+import { createUpdateSection } from "../updates/updateSection.js";
 
 const THEME_LABELS: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
 
@@ -58,6 +59,7 @@ export class SettingsDialog {
     const showContextLinesInput = createCheckbox(settings.showContextLines);
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
+    const checkForUpdatesOnStartupInput = createCheckbox(settings.checkForUpdatesOnStartup);
     const gravatarEmailInput = createEmailInput(settings.gravatarEmail);
 
     let keymap = settings.keymap;
@@ -96,6 +98,13 @@ export class SettingsDialog {
       },
       { label: "Keymap", content: [keymapEditor] },
       {
+        label: "Updates",
+        content: [
+          createField("Check for updates on startup", checkForUpdatesOnStartupInput),
+          createUpdateSection(reviewerApi),
+        ],
+      },
+      {
         label: "Claude",
         content: [createClaudeAccountSection(reviewerApi), claudeModelSection],
         isFirstIntegration: true,
@@ -125,6 +134,7 @@ export class SettingsDialog {
         showContextLines: showContextLinesInput.checked,
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
+        checkForUpdatesOnStartup: checkForUpdatesOnStartupInput.checked,
         gravatarEmail: gravatarEmailInput.value,
         claudeModel: claudeChoice.model,
         claudeEffort: claudeChoice.effort,

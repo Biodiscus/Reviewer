@@ -9,6 +9,7 @@ import { ProjectWindows } from "./windows/projectWindows";
 import { AttachmentStore } from "./storage/attachmentStore";
 import { RecentEntriesStore } from "./storage/recentEntriesStore";
 import { SettingsStore } from "./storage/settingsStore";
+import { UpdateChecker } from "./updates/updateChecker";
 
 function findBundledClaudeExecutable(): string {
   if (app.isPackaged) {
@@ -26,6 +27,7 @@ app.whenReady().then(async () => {
   const projectWindows = new ProjectWindows(settingsStore);
   const applicationMenu = new ApplicationMenu(recentEntries, settingsStore, projectWindows);
   const attachmentStore = new AttachmentStore(path.join(app.getPath("temp"), "reviewer-attachments"));
+  const updateChecker = new UpdateChecker(app.getVersion());
   registerIpcHandlers(
     recentEntries,
     applicationMenu,
@@ -34,10 +36,17 @@ app.whenReady().then(async () => {
     new ProjectWatchers(),
     new ClaudeCli(findBundledClaudeExecutable(), attachmentStore.directory),
     attachmentStore,
+    updateChecker,
   );
   const [latestEntry] = await recentEntries.list();
   projectWindows.create(latestEntry);
   await applicationMenu.refresh();
+  const { checkForUpdatesOnStartup } = await settingsStore.get();
+  if (app.isPackaged && checkForUpdatesOnStartup) {
+    updateChecker
+      .askToInstallNewerRelease()
+      .catch((error) => console.error("Checking for a newer release failed", error));
+  }
 });
 
 app.on("window-all-closed", () => {

@@ -66,6 +66,7 @@ export interface Settings {
   showContextLines: boolean;
   openProjectsInNewWindow: boolean;
   recentListSize: number;
+  checkForUpdatesOnStartup: boolean;
   gravatarEmail: string;
   claudeModel: string;
   claudeEffort: ClaudeEffort;
@@ -105,6 +106,11 @@ export interface ClaudeStep {
   text: string;
 }
 
+export interface UpdateCheckResult {
+  latestVersion: string;
+  isNewerVersionAvailable: boolean;
+}
+
 export interface ReviewerApi {
   listRecentEntries(): Promise<RecentEntry[]>;
   openFolder(): Promise<void>;
@@ -129,6 +135,8 @@ export interface ReviewerApi {
   applyFileEdits(projectPath: string, edits: FileEdit[]): Promise<void>;
   savePastedImage(bytes: Uint8Array, mimeType: string): Promise<string>;
   chooseAttachments(): Promise<Attachment[]>;
+  getAppVersion(): Promise<string>;
+  checkForUpdates(): Promise<UpdateCheckResult>;
   onShowSettings(callback: () => void): void;
   onProjectChanged(callback: () => void): void;
   onSettingsChanged(callback: () => void): void;
@@ -159,6 +167,8 @@ export type IpcChannel =
   | "review:apply-file-edits"
   | "review:save-pasted-image"
   | "review:choose-attachments"
+  | "app:get-version"
+  | "updates:check"
   | "menu:show-settings"
   | "project:changed"
   | "settings:changed"

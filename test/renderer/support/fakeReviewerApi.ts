@@ -29,6 +29,8 @@ export function createFakeReviewerApi(overrides: Partial<ReviewerApi> = {}): Fak
     loginToClaude: unexpectedCall("loginToClaude"),
     logoutOfClaude: unexpectedCall("logoutOfClaude"),
     getClaudeUsageLimits: async () => [],
+    getAppVersion: async () => "1.0.0",
+    checkForUpdates: async () => ({ latestVersion: "1.0.0", isNewerVersionAvailable: false }),
     submitReview: async () => [],
     applySuggestion: async () => {},
     applyFileEdits: async () => {},
