@@ -3,11 +3,12 @@ import { countLineNumberDigits } from "../../common/git/lineNumberDigits.js";
 import type { CommentTarget } from "../../common/review/reviewComments.js";
 import { createRange, isSingleKind, splitIntoRuns, toCommentedLine, type RowRange } from "../../common/review/diffSelection.js";
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
-import { h, Fragment, useEffect, useState } from "../vendor/preact.js";
+import { h, Fragment, useEffect, useRef, useState } from "../vendor/preact.js";
 import { HighlightedCode } from "../review/highlightedCode.js";
 import { useHighlightLanguage } from "../review/useHighlightLanguage.js";
 import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
+import { useIsNearViewport } from "../ui/useIsNearViewport.js";
 import { FileComment } from "./fileComment.js";
 import type { ProjectModel } from "./projectModel.js";
 
@@ -27,7 +28,10 @@ interface DiffViewProps {
 }
 
 export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = false }: DiffViewProps) {
-  const language = useHighlightLanguage(path);
+  const diffRef = useRef<HTMLDivElement>(null);
+  const isNearViewport = useIsNearViewport(diffRef);
+  const highlightLanguage = useHighlightLanguage(path);
+  const language = isNearViewport ? highlightLanguage : undefined;
   const [selection, setSelection] = useState<RowSelection>({ anchorRow: -1, range: undefined });
 
   // shortcut: a selection survives a change to the lines unless their count changes, upgrade when it points at wrong rows
@@ -52,7 +56,7 @@ export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = fa
 
   const hasRemovedLines = diffLines.some((diffLine) => diffLine.kind === "removed");
   return (
-    <div class={joinClasses("diff", !hasRemovedLines && "without-old-numbers")} style={createDiffStyle(model.settings.value, countLineNumberDigits(diffLines))}>
+    <div ref={diffRef} class={joinClasses("diff", !hasRemovedLines && "without-old-numbers")} style={createDiffStyle(model.settings.value, countLineNumberDigits(diffLines))}>
       {splitIntoRuns(diffLines).map((run) => (
         <div class="diff-run">
           {diffLines.slice(run.firstRow, run.lastRow + 1).map((diffLine, offset) => {

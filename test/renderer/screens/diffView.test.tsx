@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { act } from "preact/test-utils";
 import type { DiffLine } from "../../../src/common/reviewerApi";
 import { DiffView } from "../../../src/renderer/screens/diffView.js";
 import { h } from "../../../src/renderer/vendor/preact.js";
@@ -22,8 +23,25 @@ async function mountDiff(diffLines: DiffLine[], options: { isReadOnly?: boolean 
   return { container, model };
 }
 
+const observerCallbacks: IntersectionObserverCallback[] = [];
+
+class ControlledIntersectionObserver {
+  constructor(callback: IntersectionObserverCallback) {
+    observerCallbacks.push(callback);
+  }
+  observe(): void {}
+  disconnect(): void {}
+}
+
+async function scrollNearViewport(): Promise<void> {
+  const nearEntry = [{ isIntersecting: true }] as IntersectionObserverEntry[];
+  await act(() => observerCallbacks.forEach((callback) => callback(nearEntry, undefined as never)));
+}
+
 beforeEach(() => {
   document.body.replaceChildren();
+  observerCallbacks.length = 0;
+  globalThis.IntersectionObserver = ControlledIntersectionObserver as unknown as typeof IntersectionObserver;
 });
 
 test("every line is shown with its kind and line numbers", async () => {
@@ -127,10 +145,19 @@ test("a read-only diff has no comment buttons", async () => {
   assert.equal(container.querySelector("button"), null);
 });
 
-test("lines of a known language are highlighted", async () => {
+test("lines of a known language are highlighted once the diff is near the screen", async () => {
   const { container } = await mountDiff(ADDED_RUN);
+  await scrollNearViewport();
   await settle();
   await settle();
 
   assert.ok(container.querySelectorAll(".line-text .token").length > 0);
+});
+
+test("lines stay plain while the diff is far from the screen", async () => {
+  const { container } = await mountDiff(ADDED_RUN);
+  await settle();
+  await settle();
+
+  assert.equal(container.querySelectorAll(".line-text .token").length, 0);
 });
