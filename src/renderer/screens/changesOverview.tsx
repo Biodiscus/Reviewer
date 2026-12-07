@@ -13,6 +13,7 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
   const overviewRef = useRef<HTMLElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
   const fileChanges = model.fileChanges.value;
+  const isLoading = model.isLoadingChanges.value;
 
   function updateIsScrollable() {
     const overview = overviewRef.current!;
@@ -47,7 +48,13 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
       {fileChanges.map((fileChange) => (
         <FileSection key={fileChange.changedFile.path} model={model} fileChange={fileChange} />
       ))}
-      {fileChanges.length === 0 && <p class="empty-state">No changes.</p>}
+      {isLoading && (
+        <p class="loading-state" role="status">
+          <span class="spinner" role="presentation" />
+          Loading changes…
+        </p>
+      )}
+      {!isLoading && fileChanges.length === 0 && <p class="empty-state">No changes.</p>}
       <IconButton
         name="arrowUp"
         label="Scroll to top"

@@ -66,3 +66,12 @@ test("only closable tabs have a close button", () => {
 
   assert.deepEqual(onCloseTab.mock.calls[0].arguments, ["b"]);
 });
+
+test("a hidden header leaves only the content of the tabs", () => {
+  const container = mount(
+    <TabPane tabs={[createTab("a", false)]} activeTabId="a" isHeaderHidden onSelectTab={mock.fn()} onCloseTab={mock.fn()} />,
+  );
+
+  assert.equal(container.querySelector('[role="tablist"]'), null);
+  assert.ok(container.querySelector(".content"));
+});

@@ -99,7 +99,7 @@ test("the bar lists the current file and every commit", async () => {
   const history = createHistory();
   await history.loadCommits();
 
-  const container = mount(<FileHistoryBar history={history} />);
+  const container = mount(<FileHistoryBar history={history} path="src/app.ts" />);
 
   assert.deepEqual(
     [...container.querySelectorAll("option")].map((option) => option.textContent),
@@ -111,7 +111,7 @@ test("the bar lists the current file and every commit", async () => {
 test("choosing a commit in the bar selects it and offers to show the changes", async () => {
   const history = createHistory();
   await history.loadCommits();
-  const container = mount(<FileHistoryBar history={history} />);
+  const container = mount(<FileHistoryBar history={history} path="src/app.ts" />);
   const select = container.querySelector("select")!;
 
   select.value = "aaa111";

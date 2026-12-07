@@ -17,7 +17,7 @@ export function FileView({ model, path, isHidden }: FileViewProps) {
   const history = model.findFileHistory(path);
   return (
     <section class="file-view" hidden={isHidden}>
-      <FileHistoryBar history={history} />
+      <FileHistoryBar history={history} path={path} onOpenFile={model.openFileInEditor} />
       {history.selectedCommit.value ? (
         <DiffView model={model} diffLines={history.shownLines} path={path} targetsByRow={NO_TARGETS} isReadOnly />
       ) : (

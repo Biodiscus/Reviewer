@@ -1,0 +1,26 @@
+{
+  "name": "reviewer-extension",
+  "displayName": "Reviewer",
+  "description": "Review code changes and discuss them with Claude",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "../../dist/extension/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "reviewer-changes", "title": "Reviewer", "icon": "media/changes.svg" }],
+      "secondarySidebar": [{ "id": "reviewer", "title": "Reviewer", "icon": "media/reviewer.svg" }]
+    },
+    "views": {
+      "reviewer-changes": [{ "id": "reviewer.changedFiles", "name": "Changed files" }],
+      "reviewer": [{ "type": "webview", "id": "reviewer.reviewPane", "name": "Review" }]
+    },
+    "commands": [
+      {
+        "command": "reviewer.open",
+        "title": "Reviewer: Open"
+      }
+    ]
+  }
+}

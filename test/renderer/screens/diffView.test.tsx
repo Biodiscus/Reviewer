@@ -129,6 +129,8 @@ test("a read-only diff has no comment buttons", async () => {
 
 test("lines of a known language are highlighted", async () => {
   const { container } = await mountDiff(ADDED_RUN);
+  await settle();
+  await settle();
 
   assert.ok(container.querySelectorAll(".line-text .token").length > 0);
 });

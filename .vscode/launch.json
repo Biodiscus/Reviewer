@@ -12,6 +12,14 @@
       "sourceMaps": true,
       "outFiles": ["${workspaceFolder}/dist/**/*.js"],
       "env": { "ELECTRON_RUN_AS_NODE": null }
+    },
+    {
+      "name": "VS Code extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["${workspaceFolder}", "--extensionDevelopmentPath=${workspaceFolder}/src/extension"],
+      "preLaunchTask": "npm: build",
+      "outFiles": ["${workspaceFolder}/dist/**/*.js"]
     }
   ]
 }

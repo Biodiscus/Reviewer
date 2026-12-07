@@ -33,6 +33,7 @@ export async function loadProjectModel(
     ...overrides,
   });
   const model = await ProjectModel.load(api, PROJECT_PATH);
+  await model.loadChanges();
   return { model, api };
 }
 

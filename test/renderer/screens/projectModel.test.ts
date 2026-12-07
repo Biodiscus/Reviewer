@@ -348,3 +348,23 @@ test("a project change that removes a file drops its comments", async () => {
   assert.equal(model.review.comments.count, 0);
   assert.deepEqual(model.fileChanges.value, []);
 });
+
+test("a file title opens the file tab", async () => {
+  const { model } = await loadProjectModel();
+
+  model.openFileFromTitle(CHANGED_PATH);
+  await settle();
+
+  assert.equal(model.activeTabId.value, CHANGED_PATH);
+});
+
+test("with an editor a file title opens the file in the editor", async () => {
+  const { model } = await loadProjectModel();
+  const openedPaths: string[] = [];
+  model.openFileInEditor = (path) => openedPaths.push(path);
+
+  model.openFileFromTitle(CHANGED_PATH);
+
+  assert.deepEqual(openedPaths, [CHANGED_PATH]);
+  assert.equal(model.activeTabId.value, OVERVIEW_TAB_ID);
+});

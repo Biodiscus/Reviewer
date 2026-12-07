@@ -4,9 +4,11 @@ import {
   createCssVariablesTheme,
   createHighlighter,
   createJavaScriptRegexEngine,
+  type Highlighter,
   type HighlightedToken,
 } from "../vendor/shiki.js";
 import { createSpan } from "../ui/dom.js";
+import { signal } from "../vendor/preact.js";
 
 const THEME_NAME = "reviewer";
 const TYPE_SCOPES = ["entity.name.type", "entity.other.inherited-class", "support.type.primitive", "support.type.builtin"];
@@ -21,11 +23,14 @@ const reviewerTheme = {
   ],
 };
 
-const highlighter = await createHighlighter({
+// Not awaited, so the first paint does not wait for the highlighter
+const highlighterReady = createHighlighter({
   themes: [reviewerTheme],
   langs: [],
   engine: createJavaScriptRegexEngine(),
 });
+let highlighter: Highlighter | undefined;
+const loadedLanguages = signal<ReadonlySet<string>>(new Set());
 
 export function isKnownLanguage(language: string): boolean {
   return Object.hasOwn(bundledLanguages, language);
@@ -36,14 +41,22 @@ export function findLanguage(path: string): string | undefined {
   return isKnownLanguage(extension) ? extension : undefined;
 }
 
+export function isLanguageLoaded(language: string): boolean {
+  return loadedLanguages.value.has(language);
+}
+
 export async function loadLanguage(language: string): Promise<void> {
+  highlighter ??= await highlighterReady;
   await highlighter.loadLanguage(language);
+  if (!isLanguageLoaded(language)) {
+    loadedLanguages.value = new Set(loadedLanguages.value).add(language);
+  }
 }
 
 export async function loadLanguageForPath(path: string): Promise<void> {
   const language = findLanguage(path);
   if (language !== undefined) {
-    await highlighter.loadLanguage(language);
+    await loadLanguage(language);
   }
 }
 
@@ -67,7 +80,7 @@ export function createHighlightedBlock(code: string, language: string): HTMLElem
 }
 
 function highlightTokens(code: string, language: string): HighlightedToken[][] {
-  return highlighter.codeToTokens(code, { lang: language, theme: THEME_NAME }).tokens;
+  return highlighter!.codeToTokens(code, { lang: language, theme: THEME_NAME }).tokens;
 }
 
 function createHighlightedLine(tokens: HighlightedToken[]): HTMLElement {

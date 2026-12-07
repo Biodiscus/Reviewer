@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "../../dist",
+    "types": ["node", "vscode"]
+  },
+  "include": [".", "../common"],
+  "exclude": []
+}

@@ -3,10 +3,21 @@ import type { FileHistory } from "./fileHistory.js";
 
 const WORKING_TREE_ID = "";
 
-export function FileHistoryBar({ history }: { history: FileHistory }) {
+interface FileHistoryBarProps {
+  history: FileHistory;
+  path: string;
+  onOpenFile?: (path: string) => void;
+}
+
+export function FileHistoryBar({ history, path, onOpenFile }: FileHistoryBarProps) {
   const selectedCommit = history.selectedCommit.value;
   return (
     <div class="file-history-bar">
+      {onOpenFile && (
+        <span class="file-path" onClick={() => onOpenFile(path)}>
+          {path}
+        </span>
+      )}
       <select
         aria-label="Show the file as of a commit"
         value={selectedCommit?.id ?? WORKING_TREE_ID}

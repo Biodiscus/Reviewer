@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
+import type { ReviewPaneCommand, ReviewPaneSnapshot } from "../../../src/common/ipc/reviewPaneMessages";
+import type { EditorHost } from "../../../src/common/ipc/webviewMessages";
 import type { ReviewerApi, Settings } from "../../../src/common/reviewerApi";
 import { DEFAULT_SETTINGS } from "../../../src/common/settings/settings";
 import { UI_SCALE_STEP_PERCENT } from "../../../src/common/settings/uiScale";
@@ -54,6 +56,21 @@ test("the project path, file list and changes overview are shown", async () => {
 
   assert.equal(container.querySelector(".project-header")!.textContent, PROJECT_PATH);
   assert.equal(container.querySelector(".file-explorer .file-name")!.textContent, "app.ts");
+  assert.equal(container.querySelector(".changes-overview .file-path")!.textContent, CHANGED_PATH);
+});
+
+test("a loading message is shown until the changes arrive", async () => {
+  let finishListing = () => {};
+  const listChangedFiles = () => new Promise<[typeof CHANGED_FILE]>((resolve) => (finishListing = () => resolve([CHANGED_FILE])));
+  const { container } = await openProject({ listChangedFiles });
+
+  assert.equal(container.querySelector(".changes-overview .loading-state")!.textContent, "Loading changes…");
+  assert.equal(container.querySelector(".changes-overview .empty-state"), null);
+
+  finishListing();
+  await settle();
+
+  assert.equal(container.querySelector(".changes-overview .loading-state"), null);
   assert.equal(container.querySelector(".changes-overview .file-path")!.textContent, CHANGED_PATH);
 });
 
@@ -182,4 +199,86 @@ test("a setting change in the main process is applied", async () => {
   await settle();
 
   assert.equal(container.querySelector<HTMLElement>(".diff")!.style.fontSize, "24px");
+});
+
+function createEditorHost() {
+  const host = {
+    published: [] as ReviewPaneSnapshot[],
+    openedInEditor: [] as string[],
+    runCommand: (_command: ReviewPaneCommand) => {},
+    openFile: (_path: string) => {},
+    onFileOpened: (callback: (path: string) => void) => (host.openFile = callback),
+    pendingPath: undefined as string | undefined,
+    takePendingFile: async () => host.pendingPath,
+    openFileInEditor: async (path: string) => void host.openedInEditor.push(path),
+    onReviewPaneCommand: (callback: (command: ReviewPaneCommand) => void) => (host.runCommand = callback),
+    publishReviewPane: async (snapshot: ReviewPaneSnapshot) => void host.published.push(snapshot),
+  };
+  return host;
+}
+
+async function openProjectInEditor(editorHost: EditorHost) {
+  const topbar = document.createElement("header");
+  const api = createFakeReviewerApi({ listChangedFiles: async () => [CHANGED_FILE], getFileDiff: async () => DIFF_LINES });
+  const container = await new ProjectScreen(api, { path: PROJECT_PATH, kind: "folder" }, topbar, editorHost).render();
+  document.body.append(container);
+  await settle();
+  return { container, topbar };
+}
+
+test("beside the editor the file list and the review pane are left to the editor", async () => {
+  const { container, topbar } = await openProjectInEditor(createEditorHost());
+
+  await saveCommentThroughUi(container, "Why?");
+
+  assert.ok(container.querySelector(".project-body.sidebar-collapsed"));
+  assert.equal(container.querySelector(".project.review-mode"), null);
+  assert.equal(topbar.children.length, 0);
+  assert.equal(container.querySelector(".project-header"), null);
+  assert.equal(container.querySelector(".tab-pane-header"), null);
+});
+
+test("beside the editor the review is published for the editor's review pane", async () => {
+  const editorHost = createEditorHost();
+  const { container } = await openProjectInEditor(editorHost);
+
+  await saveCommentThroughUi(container, "Why?");
+
+  const [latestSnapshot] = editorHost.published.slice(-1);
+  assert.deepEqual(
+    latestSnapshot.threads.map((thread) => [thread.target.path, thread.messages[0].text]),
+    [[CHANGED_PATH, "Why?"]],
+  );
+});
+
+test("beside the editor a command from the review pane changes the review", async () => {
+  const editorHost = createEditorHost();
+  const { container } = await openProjectInEditor(editorHost);
+  await saveCommentThroughUi(container, "Why?");
+
+  editorHost.runCommand({ kind: "remove", target: { path: CHANGED_PATH } });
+  await settle();
+
+  assert.deepEqual(editorHost.published.at(-1)!.threads, []);
+});
+
+test("beside the editor a file opened there gets a tab, and its title opens the real file", async () => {
+  const editorHost = createEditorHost();
+  const { container } = await openProjectInEditor(editorHost);
+
+  editorHost.openFile(CHANGED_PATH);
+  await settle();
+  container.querySelector<HTMLElement>(".file-view .file-path")!.click();
+
+  assert.ok(container.querySelector(".tab-pane-header"));
+  assert.deepEqual(editorHost.openedInEditor, [CHANGED_PATH]);
+});
+
+test("beside the editor a file asked for before the page loaded gets its tab", async () => {
+  const editorHost = createEditorHost();
+  editorHost.pendingPath = CHANGED_PATH;
+
+  const { container } = await openProjectInEditor(editorHost);
+
+  assert.ok(container.querySelector(".file-view .file-path"));
 });

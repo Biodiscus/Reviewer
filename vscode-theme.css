@@ -1,0 +1,37 @@
+/* Loaded after styles.css by the VS Code extension only. It points the design tokens at the colours of the active
+   VS Code theme. Documented in docs/DESIGN.md. */
+:root {
+  color-scheme: dark;
+
+  --font-ui: var(--vscode-font-family);
+  --font-mono: var(--vscode-editor-font-family);
+
+  --color-bg: var(--vscode-editor-background);
+  --color-surface: var(--vscode-sideBar-background);
+  --color-line: var(--vscode-panel-border);
+  --color-line-strong: color-mix(in srgb, var(--color-text) 35%, transparent);
+  --color-text: var(--vscode-editor-foreground);
+  --color-text-muted: var(--vscode-descriptionForeground);
+  --color-hover: var(--vscode-list-hoverBackground);
+
+  --color-accent-fill: var(--vscode-button-background);
+  --color-accent-fill-border: var(--vscode-button-background);
+  --color-on-accent-fill: var(--vscode-button-foreground);
+  --color-accent-text: var(--vscode-textLink-foreground);
+  --color-selection: var(--vscode-list-activeSelectionBackground);
+
+  --color-danger: var(--vscode-errorForeground);
+  --color-warning: var(--vscode-editorWarning-foreground);
+  --color-info: var(--vscode-editorInfo-foreground);
+  --color-success: var(--vscode-charts-green);
+
+  --color-diff-added: var(--vscode-charts-green);
+  --color-diff-added-line: var(--vscode-diffEditor-insertedLineBackground);
+  --color-diff-added-word: var(--vscode-diffEditor-insertedTextBackground);
+  --color-diff-removed-line: var(--vscode-diffEditor-removedLineBackground);
+  --color-diff-removed-word: var(--vscode-diffEditor-removedTextBackground);
+}
+
+:root:has(body:is(.vscode-light, .vscode-high-contrast-light)) {
+  color-scheme: light;
+}

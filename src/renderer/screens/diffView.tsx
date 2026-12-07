@@ -5,7 +5,7 @@ import { createRange, isSingleKind, splitIntoRuns, toCommentedLine, type RowRang
 import { GENERIC_MONOSPACE, toCssFontFamily } from "../../common/settings/fontFamily.js";
 import { h, Fragment, useEffect, useState } from "../vendor/preact.js";
 import { HighlightedCode } from "../review/highlightedCode.js";
-import { findLanguage } from "../review/syntaxHighlight.js";
+import { useHighlightLanguage } from "../review/useHighlightLanguage.js";
 import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
 import { FileComment } from "./fileComment.js";
@@ -27,7 +27,7 @@ interface DiffViewProps {
 }
 
 export function DiffView({ model, diffLines, path, targetsByRow, isReadOnly = false }: DiffViewProps) {
-  const language = findLanguage(path);
+  const language = useHighlightLanguage(path);
   const [selection, setSelection] = useState<RowSelection>({ anchorRow: -1, range: undefined });
 
   // shortcut: a selection survives a change to the lines unless their count changes, upgrade when it points at wrong rows

@@ -1,53 +1,81 @@
+import type { ClaudeStatus } from "../../common/ipc/reviewPaneMessages.js";
 import {
   commentKey,
+  type CommentTarget,
   describeTarget,
   getThreadStatus,
   type ReviewThread,
 } from "../../common/review/reviewComments.js";
 import { findOpenChanges } from "../../common/review/suggestion.js";
 import { h, Fragment, useRef, type RefObject } from "../vendor/preact.js";
-import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
+import { SuggestionButtons, SuggestionStatusBadge, type SuggestionActions } from "../review/suggestionButtons.js";
 import { IconButton } from "../ui/iconButton.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
 import type { ClaudeStep } from "../../common/reviewerApi";
-import type { ClaudeStatus, ProjectModel } from "./projectModel.js";
+import type { ProjectModel } from "./projectModel.js";
+
+export interface ReviewPaneActions {
+  discardReview(): void;
+  submitReview(): void;
+  showComment(target: CommentTarget): void;
+  editComment(target: CommentTarget): void;
+  removeThread(target: CommentTarget): void;
+  suggestionActions: SuggestionActions;
+}
+
+interface ReviewPaneViewProps {
+  threads: ReviewThread[];
+  claudeStatus: ClaudeStatus | undefined;
+  claudeSteps: ClaudeStep[];
+  actions: ReviewPaneActions;
+}
 
 export function ReviewPane({ model }: { model: ProjectModel }) {
-  const threads = model.review.comments.all;
+  return (
+    <ReviewPaneView
+      threads={model.review.comments.all}
+      claudeStatus={model.claudeStatus.value}
+      claudeSteps={model.claudeSteps.value}
+      actions={model}
+    />
+  );
+}
+
+export function ReviewPaneView({ threads, claudeStatus, claudeSteps, actions }: ReviewPaneViewProps) {
   const stepsDialogRef = useRef<HTMLDialogElement>(null);
   return (
     <aside class="review-pane">
       <div class="review-pane-header">
         <h2>{`${threads.length} review(s)`}</h2>
         <div>
-          <IconButton name="trash2" label="Discard review" onClick={() => model.discardReview()} />
-          <IconButton name="send" label="Send review to Claude" onClick={() => model.submitReview()} />
+          <IconButton name="trash2" label="Discard review" onClick={() => actions.discardReview()} />
+          <IconButton name="send" label="Send review to Claude" onClick={() => actions.submitReview()} />
         </div>
       </div>
       <ul>
         {threads.map((thread) => (
-          <ReviewPaneItem key={commentKey(thread.target)} model={model} thread={thread} />
+          <ReviewPaneItem key={commentKey(thread.target)} actions={actions} thread={thread} />
         ))}
       </ul>
       <section class="claude-status">
         <ClaudeStatusMessage
-          status={model.claudeStatus.value}
-          steps={model.claudeSteps.value}
+          status={claudeStatus}
+          steps={claudeSteps}
           onShowSteps={() => stepsDialogRef.current?.showModal()}
         />
       </section>
-      <ClaudeStepsDialog dialogRef={stepsDialogRef} steps={model.claudeSteps.value} />
+      <ClaudeStepsDialog dialogRef={stepsDialogRef} steps={claudeSteps} />
     </aside>
   );
 }
 
-function ReviewPaneItem({ model, thread }: { model: ProjectModel; thread: ReviewThread }) {
+function ReviewPaneItem({ actions, thread }: { actions: ReviewPaneActions; thread: ReviewThread }) {
   const { target, messages } = thread;
   const replyCount = messages.length - 1;
   const status = getThreadStatus(messages);
   const isWaitingForDecision = status === "answered";
   const changes = findOpenChanges(messages);
-  const menuItems = createThreadMenuItems(model, thread);
+  const menuItems = createThreadMenuItems(actions, thread);
   return (
     <li onContextMenu={isWaitingForDecision ? undefined : (event) => showContextMenu(menuItems, event)}>
       <div class="review-pane-comment-header">
@@ -55,12 +83,12 @@ function ReviewPaneItem({ model, thread }: { model: ProjectModel; thread: Review
         <IconButton
           name="messageSquare"
           label={`Replies: ${replyCount}. Go to this thread`}
-          onClick={() => model.showComment(target)}
+          onClick={() => actions.showComment(target)}
         >
           {String(replyCount)}
         </IconButton>
         {isWaitingForDecision ? (
-          changes !== undefined && <SuggestionButtons target={target} changes={changes} actions={model.suggestionActions} />
+          changes !== undefined && <SuggestionButtons target={target} changes={changes} actions={actions.suggestionActions} />
         ) : (
           <IconButton name="ellipsis" label="More actions" onClick={(event) => showContextMenu(menuItems, event)} />
         )}
@@ -70,12 +98,12 @@ function ReviewPaneItem({ model, thread }: { model: ProjectModel; thread: Review
   );
 }
 
-function createThreadMenuItems(model: ProjectModel, thread: ReviewThread): ContextMenuItem[] {
+function createThreadMenuItems(actions: ReviewPaneActions, thread: ReviewThread): ContextMenuItem[] {
   const { target } = thread;
   return [
-    { label: "Go to comment", run: () => model.showComment(target) },
-    { label: "Edit", run: () => model.editComment(target) },
-    { label: "Delete", run: () => model.removeThread(target) },
+    { label: "Go to comment", run: () => actions.showComment(target) },
+    { label: "Edit", run: () => actions.editComment(target) },
+    { label: "Delete", run: () => actions.removeThread(target) },
   ];
 }
 

@@ -37,7 +37,7 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
           class="collapse-button"
           onClick={() => model.toggleSectionCollapsed(path)}
         />
-        <span class="file-path" onClick={() => model.openFileTab(path)}>
+        <span class="file-path" onClick={() => model.openFileFromTitle(path)}>
           {path}
         </span>
         <span class="added-count">{`+${countLines(fileChange.diffLines, "added")}`}</span>

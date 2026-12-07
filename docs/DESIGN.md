@@ -117,6 +117,25 @@ add hex values in TypeScript. Types use `--color-syntax-type` directly through a
 
 Any new pair must be checked before use. Disabled controls are exempt, but are never the only way to read something.
 
+### Inside VS Code
+
+The VS Code extension loads `vscode-theme.css` after `styles.css`. It only points tokens at the active theme's
+`--vscode-*` variables, so every screen follows the theme with no other change:
+
+| Token | VS Code variable |
+| --- | --- |
+| `--color-bg`, `--color-text`, `--color-text-muted` | `editor-background`, `editor-foreground`, `descriptionForeground` |
+| `--color-surface`, `--color-line` | `sideBar-background`, `panel-border` |
+| `--color-hover`, `--color-selection` | `list-hoverBackground`, `list-activeSelectionBackground` |
+| `--color-accent-fill`, `--color-on-accent-fill`, `--color-accent-text` | `button-background`, `button-foreground`, `textLink-foreground` |
+| `--color-danger`, `--color-warning`, `--color-info`, `--color-success` | `errorForeground`, `editorWarning-foreground`, `editorInfo-foreground`, `charts-green` |
+| `--color-diff-*` | `diffEditor-inserted*` and `diffEditor-removed*`, `charts-green` |
+| `--font-ui`, `--font-mono` | `font-family`, `editor-font-family` |
+
+`color-scheme` follows the theme kind (light or dark) instead of the operating system. The code colours
+(`--color-syntax-*`) stay as they are, because VS Code does not hand token colours to webviews. The pairs above are
+not guaranteed for a theme, since the theme decides the colours.
+
 ## Typography
 
 - **UI font:** the system font, `--font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Cantarell,
@@ -333,6 +352,7 @@ muted line saying what to do next.
 A 16px spinner (2px ring in `--color-line-strong`, top segment `--color-accent-text`) beside muted text, or
 skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. Spinner speed drops with reduced
 motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. The ring is `--size-icon` wide.
+The changes overview uses it centred with "Loading changes…" (`.loading-state`) until the diffs arrive.
 Claude's progress in the review pane uses it (`.claude-status`). Beside the spinner it shows Claude's last step on one line; an expand icon button opens a dialog
 (`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live.
 

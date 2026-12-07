@@ -1,3 +1,4 @@
+import type { ClaudeStatus } from "../../common/ipc/reviewPaneMessages.js";
 import type { Attachment, ChangedFile, ClaudeStep, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
 import { listFilePaths } from "../../common/files/fileTree.js";
 import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
@@ -13,7 +14,6 @@ import { clampUiScalePercent, DEFAULT_UI_SCALE_PERCENT } from "../../common/sett
 import { FileHistory } from "./fileHistory.js";
 import { ObservableReview } from "../review/observableReview.js";
 import type { SuggestionActions } from "../review/suggestionButtons.js";
-import { loadLanguageForPath } from "../review/syntaxHighlight.js";
 import { signal, type Signal } from "../vendor/preact.js";
 
 export const OVERVIEW_TAB_ID = "";
@@ -33,22 +33,19 @@ export interface CommentDraft {
   isRejectingSuggestion: boolean;
 }
 
-export type ClaudeStatus = { kind: "waiting" } | { kind: "failed"; message: string };
-
 export type RevealRequest = { kind: "file"; path: string } | { kind: "thread"; target: CommentTarget };
 
 interface ProjectContent {
   settings: Settings;
   userAvatarUrl: string | undefined;
-  fileChanges: FileChange[];
-  fileTree: FileTreeNode[];
 }
 
 export class ProjectModel {
   readonly review = new ObservableReview();
   readonly settings: Signal<Settings>;
-  readonly fileChanges: Signal<FileChange[]>;
-  readonly fileTree: Signal<FileTreeNode[]>;
+  readonly fileChanges = signal<FileChange[]>([]);
+  readonly fileTree = signal<FileTreeNode[]>([]);
+  readonly isLoadingChanges = signal(true);
   readonly userAvatarUrl: Signal<string | undefined>;
   readonly fullDiffLinesByPath = signal<ReadonlyMap<string, DiffLine[]>>(new Map());
   readonly openFilePaths = signal<string[]>([]);
@@ -62,6 +59,8 @@ export class ProjectModel {
   readonly claudeStatus = signal<ClaudeStatus | undefined>(undefined);
   readonly claudeSteps = signal<ClaudeStep[]>([]);
   readonly revealRequest = signal<RevealRequest | undefined>(undefined);
+  // Set when an editor shows the real files, which then open from a file title
+  openFileInEditor: ((path: string) => void) | undefined;
   readonly suggestionActions: SuggestionActions = {
     apply: (target, changes) => this.applyChanges(target, changes),
     reject: (target) => this.rejectSuggestion(target),
@@ -71,12 +70,7 @@ export class ProjectModel {
 
   static async load(reviewerApi: ReviewerApi, projectPath: string): Promise<ProjectModel> {
     const settings = await reviewerApi.getSettings();
-    const content = {
-      settings,
-      userAvatarUrl: await findUserAvatarUrl(settings),
-      fileChanges: await loadFileChanges(reviewerApi, projectPath),
-      fileTree: await reviewerApi.getChangedFileTree(projectPath),
-    };
+    const content = { settings, userAvatarUrl: await findUserAvatarUrl(settings) };
     return new ProjectModel(reviewerApi, projectPath, content);
   }
 
@@ -87,13 +81,23 @@ export class ProjectModel {
   ) {
     this.settings = signal(content.settings);
     this.userAvatarUrl = signal(content.userAvatarUrl);
-    this.fileChanges = signal(content.fileChanges);
-    this.fileTree = signal(content.fileTree);
+  }
+
+  async loadChanges(): Promise<void> {
+    try {
+      await this.refresh();
+    } finally {
+      this.isLoadingChanges.value = false;
+    }
   }
 
   // Until the user chooses, the review pane follows whether there is a review
   get isReviewPaneVisible(): boolean {
     return this.reviewPaneChoice.value ?? this.review.comments.count > 0;
+  }
+
+  hideReviewPane(): void {
+    this.reviewPaneChoice.value = false;
   }
 
   toggleReviewPane(): void {
@@ -142,6 +146,14 @@ export class ProjectModel {
     const adjacentPath = paths[selectedIndex + offset];
     if (adjacentPath !== undefined) {
       this.selectFile(adjacentPath);
+    }
+  }
+
+  openFileFromTitle(path: string): void {
+    if (this.openFileInEditor) {
+      this.openFileInEditor(path);
+    } else {
+      this.openFileTab(path);
     }
   }
 
@@ -430,10 +442,10 @@ export class ProjectModel {
 async function loadFileChanges(reviewerApi: ReviewerApi, projectPath: string): Promise<FileChange[]> {
   const changedFiles = await reviewerApi.listChangedFiles(projectPath);
   return Promise.all(
-    changedFiles.map(async (changedFile) => {
-      await loadLanguageForPath(changedFile.path);
-      return { changedFile, diffLines: await reviewerApi.getFileDiff(projectPath, changedFile.path) };
-    }),
+    changedFiles.map(async (changedFile) => ({
+      changedFile,
+      diffLines: await reviewerApi.getFileDiff(projectPath, changedFile.path),
+    })),
   );
 }
 

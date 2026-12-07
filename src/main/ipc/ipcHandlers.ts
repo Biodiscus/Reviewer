@@ -1,30 +1,13 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { parseDiff } from "../../common/git/diffLines";
-import { buildFileTree, sortInTreeOrder } from "../../common/files/fileTree";
-import type {
-  Attachment,
-  ChangedFile,
-  ClaudeStep,
-  DiffLine,
-  FileCommit,
-  FileTreeNode,
-  IpcChannel,
-  RecentEntry,
-  ReviewReply,
-} from "../../common/reviewerApi";
+import type { Attachment, ClaudeStep, IpcChannel, RecentEntry, ReviewReply } from "../../common/reviewerApi";
 import { validateSettings } from "../../common/settings/settings";
-import { applyFileEditToText, validateFileEdits, type FileEdit } from "../../common/review/fileEdits";
-import { applySuggestionToText, validateSuggestionRequest } from "../../common/review/suggestion";
 import { validateTitleBarColors } from "../../common/settings/titleBarColors";
 import type { ApplicationMenu } from "../windows/applicationMenu";
 import { applyTheme } from "../windows/applyTheme";
 import { chooseAndRemember } from "./chooseEntry";
 import type { ClaudeCli } from "../claude/claudeCli";
-import { resolveProjectFilePath } from "../files/projectFilePath";
-import { GitRepository } from "../git/gitRepository";
 import type { ProjectWatchers } from "../git/projectWatchers";
+import { ReviewService } from "../review/reviewService";
 import type { ProjectWindows } from "../windows/projectWindows";
 import type { AttachmentStore } from "../storage/attachmentStore";
 import type { RecentEntriesStore } from "../storage/recentEntriesStore";
@@ -58,102 +41,10 @@ export function registerIpcHandlers(
     return project;
   }
 
-  async function findProjectDirectory(projectPath: unknown): Promise<string> {
-    const project = await findProject(projectPath);
-    return project.kind === "folder" ? project.path : path.dirname(project.path);
-  }
-
-  async function openGitRepository(projectPath: unknown): Promise<GitRepository> {
-    return new GitRepository(await findProjectDirectory(projectPath));
-  }
+  const reviewService = new ReviewService(findProject, claudeCli, settingsStore);
 
   async function watchProject(window: BrowserWindow, projectPath: unknown): Promise<void> {
-    projectWatchers.watch(window, await findProjectDirectory(projectPath));
-  }
-
-  async function listChangedFiles(projectPath: unknown): Promise<ChangedFile[]> {
-    const project = await findProject(projectPath);
-    const repository = await openGitRepository(projectPath);
-    const changedFiles = project.kind === "file" ? await repository.listChangedFile(project.path) : await repository.listChangedFiles();
-    return sortInTreeOrder(changedFiles);
-  }
-
-  async function getChangedFileTree(projectPath: unknown): Promise<FileTreeNode[]> {
-    return buildFileTree(await listChangedFiles(projectPath));
-  }
-
-  async function findChangedFile(repository: GitRepository, filePath: unknown): Promise<ChangedFile> {
-    const changedFiles = await repository.listChangedFiles();
-    const changedFile = changedFiles.find((candidate) => candidate.path === filePath);
-    if (!changedFile) {
-      throw new Error(`Rejected request for a file that is not changed: ${filePath}`);
-    }
-    return changedFile;
-  }
-
-  async function getFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
-    const repository = await openGitRepository(projectPath);
-    const changedFile = await findChangedFile(repository, filePath);
-    return parseDiff(await repository.getFileDiff(changedFile));
-  }
-
-  async function getFullFileDiff(projectPath: unknown, filePath: unknown): Promise<DiffLine[]> {
-    const repository = await openGitRepository(projectPath);
-    const changedFile = await findChangedFile(repository, filePath);
-    return parseDiff(await repository.getFullFileDiff(changedFile));
-  }
-
-  async function getFileCommits(projectPath: unknown, filePath: unknown): Promise<FileCommit[]> {
-    const repository = await openGitRepository(projectPath);
-    const changedFile = await findChangedFile(repository, filePath);
-    return repository.listFileCommits(changedFile);
-  }
-
-  async function getCommitFileDiff(projectPath: unknown, filePath: unknown, commitId: unknown): Promise<DiffLine[]> {
-    const repository = await openGitRepository(projectPath);
-    const changedFile = await findChangedFile(repository, filePath);
-    const commits = await repository.listFileCommits(changedFile);
-    const commit = commits.find((candidate) => candidate.id === commitId);
-    if (!commit) {
-      throw new Error(`Rejected request for a commit that did not change the file: ${commitId}`);
-    }
-    return parseDiff(await repository.getCommitFileDiff(changedFile, commit));
-  }
-
-  async function applySuggestion(projectPath: unknown, filePath: unknown, request: unknown): Promise<void> {
-    const validRequest = validateSuggestionRequest(request);
-    const repository = await openGitRepository(projectPath);
-    const changedFile = await findChangedFile(repository, filePath);
-    const absolutePath = await repository.resolveFilePath(changedFile);
-    const fileText = await readFile(absolutePath, "utf8");
-    await writeFile(absolutePath, applySuggestionToText(fileText, validRequest));
-  }
-
-  async function readTextForEdit(absolutePath: string, edit: FileEdit): Promise<string> {
-    try {
-      return await readFile(absolutePath, "utf8");
-    } catch (error) {
-      const isNewFile = (error as NodeJS.ErrnoException).code === "ENOENT" && edit.oldText === "";
-      if (isNewFile) {
-        return "";
-      }
-      throw error;
-    }
-  }
-
-  async function applyFileEdits(projectPath: unknown, request: unknown): Promise<void> {
-    const edits = validateFileEdits(request);
-    const projectDirectory = await findProjectDirectory(projectPath);
-    const newTexts = new Map<string, string>();
-    for (const edit of edits) {
-      const absolutePath = resolveProjectFilePath(projectDirectory, edit.path);
-      const currentText = newTexts.get(absolutePath) ?? (await readTextForEdit(absolutePath, edit));
-      newTexts.set(absolutePath, applyFileEditToText(currentText, edit));
-    }
-    for (const [absolutePath, newText] of newTexts) {
-      await mkdir(path.dirname(absolutePath), { recursive: true });
-      await writeFile(absolutePath, newText);
-    }
+    projectWatchers.watch(window, await reviewService.findProjectDirectory(projectPath));
   }
 
   async function chooseAttachments(window: BrowserWindow): Promise<Attachment[]> {
@@ -173,13 +64,8 @@ export function registerIpcHandlers(
   }
 
   async function submitReview(window: BrowserWindow, projectPath: unknown, prompt: unknown): Promise<ReviewReply[]> {
-    if (typeof prompt !== "string" || prompt.trim() === "") {
-      throw new Error("Rejected review submission without a prompt");
-    }
-    const { claudeModel, claudeEffort } = await settingsStore.get();
-    const projectDirectory = await findProjectDirectory(projectPath);
     const sendStep = (step: ClaudeStep) => window.webContents.send("claude:step" satisfies IpcChannel, step);
-    return claudeCli.replyToReview(projectDirectory, prompt, claudeModel, claudeEffort, sendStep);
+    return reviewService.submitReview(projectPath, prompt, sendStep);
   }
 
   async function popupMenu(window: BrowserWindow, label: unknown, x: unknown, y: unknown): Promise<void> {
@@ -209,20 +95,26 @@ export function registerIpcHandlers(
   handle("recent-entries:list", () => recentEntries.list());
   handleFromWindow("dialog:open-folder", (window) => chooseAndShow(window, "folder"));
   handleFromWindow("dialog:open-file", (window) => chooseAndShow(window, "file"));
-  handle("git:list-changed-files", listChangedFiles);
-  handle("git:get-changed-file-tree", getChangedFileTree);
-  handle("git:get-file-diff", getFileDiff);
-  handle("git:get-full-file-diff", getFullFileDiff);
-  handle("git:get-file-commits", getFileCommits);
-  handle("git:get-commit-file-diff", getCommitFileDiff);
+  handle("git:list-changed-files", (projectPath) => reviewService.listChangedFiles(projectPath));
+  handle("git:get-changed-file-tree", (projectPath) => reviewService.getChangedFileTree(projectPath));
+  handle("git:get-file-diff", (projectPath, filePath) => reviewService.getFileDiff(projectPath, filePath));
+  handle("git:get-full-file-diff", (projectPath, filePath) =>
+    reviewService.getFullFileDiff(projectPath, filePath),
+  );
+  handle("git:get-file-commits", (projectPath, filePath) => reviewService.getFileCommits(projectPath, filePath));
+  handle("git:get-commit-file-diff", (projectPath, filePath, commitId) =>
+    reviewService.getCommitFileDiff(projectPath, filePath, commitId),
+  );
   handleFromWindow("project:watch", watchProject);
   handle("claude:get-account", () => claudeCli.getAccount());
   handle("claude:login", () => claudeCli.login());
   handle("claude:logout", () => claudeCli.logout());
   handle("claude:get-usage-limits", () => claudeCli.getUsageLimits());
   handleFromWindow("claude:submit-review", submitReview);
-  handle("review:apply-suggestion", applySuggestion);
-  handle("review:apply-file-edits", applyFileEdits);
+  handle("review:apply-suggestion", (projectPath, filePath, request) =>
+    reviewService.applySuggestion(projectPath, filePath, request),
+  );
+  handle("review:apply-file-edits", (projectPath, request) => reviewService.applyFileEdits(projectPath, request));
   handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
   handleFromWindow("review:choose-attachments", chooseAttachments);
   handle("app:get-version", async () => updateChecker.currentVersion);

@@ -13,7 +13,7 @@ import { MarkdownEditor } from "../markdown/markdownEditor.js";
 import { MarkdownView } from "../markdown/markdownView.js";
 import { AttachmentList } from "../review/attachmentList.js";
 import { SuggestionButtons, SuggestionStatusBadge } from "../review/suggestionButtons.js";
-import { findLanguage } from "../review/syntaxHighlight.js";
+import { useHighlightLanguage } from "../review/useHighlightLanguage.js";
 import { Avatar } from "../ui/avatar.js";
 import { joinClasses } from "../ui/classNames.js";
 import { Icon, IconButton } from "../ui/iconButton.js";
@@ -50,7 +50,7 @@ export function FileComment({ model, target }: FileCommentProps) {
     () => (target.line ? findCommentedCode(allLines, target.line) : []),
     [allLines, key],
   );
-  const commentedLanguage = findLanguage(target.path);
+  const commentedLanguage = useHighlightLanguage(target.path);
 
   useEffect(() => {
     if (revealRequest?.kind === "thread" && commentKey(revealRequest.target) === key) {

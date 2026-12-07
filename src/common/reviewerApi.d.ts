@@ -172,4 +172,12 @@ export type IpcChannel =
   | "menu:show-settings"
   | "project:changed"
   | "settings:changed"
-  | "claude:step";
+  | "claude:step"
+  | "editor:file-opened"
+  | "editor:open-file"
+  | "editor:take-pending-file"
+  | "review-pane:publish-state"
+  | "review-pane:get-state"
+  | "review-pane:run-command"
+  | "review-pane:state-changed"
+  | "review-pane:command";
