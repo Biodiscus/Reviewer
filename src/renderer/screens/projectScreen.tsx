@@ -33,6 +33,18 @@ export class ProjectScreen implements Screen {
       this.topbar.append(mountView(<PaneToggles model={model} />));
     }
 
+    if (!this.editorHost) {
+      this.listenForKeymapShortcuts(container, model);
+    }
+    this.reviewerApi.onSettingsChanged(() => {
+      model.reloadSettings().catch((error) => console.error("Applying the settings failed", error));
+    });
+    this.reviewerApi.onClaudeStep((step) => model.addClaudeStep(step));
+    this.loadChangesAndWatch(model).catch((error) => window.alert((error as Error).message));
+    return container;
+  }
+
+  private listenForKeymapShortcuts(container: HTMLElement, model: ProjectModel): void {
     listenForShortcuts(
       container,
       () => model.settings.value.keymap,
@@ -49,12 +61,6 @@ export class ProjectScreen implements Screen {
         ["resetZoom", () => model.resetUiScale()],
       ]),
     );
-    this.reviewerApi.onSettingsChanged(() => {
-      model.reloadSettings().catch((error) => console.error("Applying the settings failed", error));
-    });
-    this.reviewerApi.onClaudeStep((step) => model.addClaudeStep(step));
-    this.loadChangesAndWatch(model).catch((error) => window.alert((error as Error).message));
-    return container;
   }
 
   private async loadChangesAndWatch(model: ProjectModel): Promise<void> {

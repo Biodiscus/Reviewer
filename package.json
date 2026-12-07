@@ -11,6 +11,7 @@
     "bundle-highlighter": "esbuild src/renderer/vendor/shiki.entry.js --bundle --splitting --format=esm --minify --outdir=dist/renderer/renderer/vendor --entry-names=shiki",
     "bundle-markdown": "esbuild src/renderer/vendor/marked.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/marked.js",
     "bundle-preact": "esbuild src/renderer/vendor/preact.entry.js --bundle --format=esm --minify --outfile=dist/renderer/renderer/vendor/preact.js",
+    "build:vscode": "npm run build && node scripts/build-vscode-extension.mjs",
     "start": "npm run build && electron .",
     "package": "npm run build && electron-builder"
   },

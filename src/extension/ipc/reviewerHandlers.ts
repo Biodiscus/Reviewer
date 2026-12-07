@@ -12,12 +12,8 @@ import { SettingsStore } from "../../main/storage/settingsStore";
 import { RequestRouter } from "./requestRouter";
 import type { ReviewPaneRelay } from "./reviewPaneRelay";
 
-function findClaudeExecutable(): string {
-  const packageFile = require.resolve("@anthropic-ai/claude-code/package.json");
-  return path.join(path.dirname(packageFile), "bin", "claude.exe");
-}
-
 export interface ReviewerHandlersOptions {
+  claudeExecutable: string;
   projectDirectory: string;
   storageDirectory: string;
   sendEvent: (event: WebviewEvent) => void;
@@ -47,7 +43,7 @@ export class ReviewerHandlers {
     this.takePendingFile = options.takePendingFile;
     this.settingsStore = new SettingsStore(path.join(options.storageDirectory, "settings.json"));
     this.attachmentStore = new AttachmentStore(path.join(tmpdir(), "reviewer-attachments"));
-    this.claudeCli = new ClaudeCli(findClaudeExecutable(), this.attachmentStore.directory);
+    this.claudeCli = new ClaudeCli(options.claudeExecutable, this.attachmentStore.directory);
     const findProject = (projectPath: unknown) => this.findProject(projectPath);
     this.reviewService = new ReviewService(findProject, this.claudeCli, this.settingsStore);
   }

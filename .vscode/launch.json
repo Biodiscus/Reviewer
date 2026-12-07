@@ -17,8 +17,8 @@
       "name": "VS Code extension",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["${workspaceFolder}", "--extensionDevelopmentPath=${workspaceFolder}/src/extension"],
-      "preLaunchTask": "npm: build",
+      "args": ["${workspaceFolder}", "--extensionDevelopmentPath=${workspaceFolder}/dist/vscode-extension"],
+      "preLaunchTask": "npm: build:vscode",
       "outFiles": ["${workspaceFolder}/dist/**/*.js"]
     }
   ]

@@ -3,10 +3,15 @@
   "displayName": "Reviewer",
   "description": "Review code changes and discuss them with Claude",
   "version": "1.0.0",
+  "publisher": "biodiscus",
+  "license": "ISC",
+  "icon": "icon.png",
+  "categories": ["Other"],
+  "repository": { "type": "git", "url": "https://github.com/Biodiscus/Reviewer.git" },
   "engines": {
     "vscode": "^1.100.0"
   },
-  "main": "../../dist/extension/extension.js",
+  "main": "./extension.js",
   "contributes": {
     "viewsContainers": {
       "activitybar": [{ "id": "reviewer-changes", "title": "Reviewer", "icon": "media/changes.svg" }],

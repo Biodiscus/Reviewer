@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   check-version:
@@ -31,7 +32,15 @@ jobs:
     if: needs.check-version.outputs.version != ''
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            vscode-target: linux-x64
+          - os: ubuntu-24.04-arm
+            vscode-target: linux-arm64
+          - os: windows-latest
+            vscode-target: win32-x64
+          - os: macos-latest
+            vscode-target: darwin-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +55,11 @@ jobs:
       - run: npm test
       # The bundled Claude binary is platform specific, so each OS builds its own installer.
       - run: npm run package -- --publish never
+      - run: npm version ${{ needs.check-version.outputs.version }} --no-git-tag-version --allow-same-version
+        working-directory: src/extension
+      - run: npm run build:vscode
+      - run: npx @vscode/vsce package --no-dependencies --target ${{ matrix.vscode-target }} --out ../../release/reviewer-${{ matrix.vscode-target }}.vsix
+        working-directory: dist/vscode-extension
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.check-version.outputs.version }}
@@ -57,3 +71,5 @@ jobs:
             release/*.tar.gz
             release/*.dmg
             release/*.exe
+            release/*.vsix
+      - run: npx @vscode/vsce publish --oidc --packagePath release/reviewer-${{ matrix.vscode-target }}.vsix

@@ -5,8 +5,7 @@ import { openReviewerPanel } from "./webview/reviewerPanel";
 import { REVIEW_PANE_VIEW_ID, ReviewPaneViewProvider } from "./webview/reviewPaneView";
 
 export function activate(context: vscode.ExtensionContext): void {
-  // The extension manifest lives in src/extension, the built renderer and styles.css in the repository root
-  const projectRoot = vscode.Uri.joinPath(context.extensionUri, "..", "..");
+  const projectRoot = context.extensionUri;
 
   const reviewPaneRelay = new ReviewPaneRelay();
   const reviewPaneView = vscode.window.registerWebviewViewProvider(

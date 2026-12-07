@@ -217,9 +217,13 @@ function createEditorHost() {
   return host;
 }
 
-async function openProjectInEditor(editorHost: EditorHost) {
+async function openProjectInEditor(editorHost: EditorHost, overrides: Partial<ReviewerApi> = {}) {
   const topbar = document.createElement("header");
-  const api = createFakeReviewerApi({ listChangedFiles: async () => [CHANGED_FILE], getFileDiff: async () => DIFF_LINES });
+  const api = createFakeReviewerApi({
+    listChangedFiles: async () => [CHANGED_FILE],
+    getFileDiff: async () => DIFF_LINES,
+    ...overrides,
+  });
   const container = await new ProjectScreen(api, { path: PROJECT_PATH, kind: "folder" }, topbar, editorHost).render();
   document.body.append(container);
   await settle();
@@ -236,6 +240,16 @@ test("beside the editor the file list and the review pane are left to the editor
   assert.equal(topbar.children.length, 0);
   assert.equal(container.querySelector(".project-header"), null);
   assert.equal(container.querySelector(".tab-pane-header"), null);
+});
+
+test("beside the editor the keymap shortcuts are left to the editor", async () => {
+  const saveSettings = mock.fn(async (_settings: unknown) => {});
+  await openProjectInEditor(createEditorHost(), { saveSettings });
+
+  pressKey("=", { ctrlKey: true });
+  await settle();
+
+  assert.equal(saveSettings.mock.callCount(), 0);
 });
 
 test("beside the editor the review is published for the editor's review pane", async () => {

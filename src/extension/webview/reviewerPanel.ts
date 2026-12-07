@@ -1,3 +1,4 @@
+import path from "node:path";
 import * as vscode from "vscode";
 import type { ReviewPaneCommand } from "../../common/ipc/reviewPaneMessages";
 import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewMessages";
@@ -39,6 +40,7 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
     fileOpenQueue.open(projectPath);
   }
   const handlers = new ReviewerHandlers({
+    claudeExecutable: path.join(options.projectRoot.fsPath, "bin", "claude.exe"),
     projectDirectory: options.projectDirectory,
     storageDirectory: options.storageDirectory,
     sendEvent: sendToWebview,
