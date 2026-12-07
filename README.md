@@ -35,6 +35,8 @@ Download the file for your system from the [latest release](https://github.com/B
 | macOS | `Reviewer-*.dmg` | Open it and drag Reviewer to Applications |
 | Windows | `Reviewer Setup *.exe` | Run the installer |
 
+The macOS app is not notarized by Apple, so the first launch is blocked. On macOS 15 or newer, open System Settings > Privacy & Security and click **Open Anyway**. On older versions, right-click the app and choose Open. Or run `xattr -cr /Applications/Reviewer.app` once. Repeat after each update.
+
 ## Build from source
 
 ```sh
