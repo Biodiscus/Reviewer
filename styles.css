@@ -71,7 +71,7 @@
   --size-control-small: 24px;
   --size-icon: 16px;
   --size-avatar: 24px;
-  --size-topbar: 40px;
+  --size-topbar: 32px;
   --size-file-header: 48px;
   --size-sidebar-default: 260px;
   --size-sidebar-min: 180px;
@@ -298,6 +298,16 @@ input[type="checkbox"] {
 .topbar button {
   height: var(--size-control-small);
   -webkit-app-region: no-drag;
+}
+
+.mac .topbar img,
+.mac .topbar > button {
+  display: none;
+}
+
+/* The left padding keeps the top bar content clear of the traffic lights */
+.mac .topbar {
+  padding-left: 80px;
 }
 
 /* The right margin keeps the buttons clear of the native window buttons */

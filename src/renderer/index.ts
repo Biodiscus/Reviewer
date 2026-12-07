@@ -6,6 +6,9 @@ import { ProjectScreen } from "./screens/projectScreen.js";
 import { WelcomeScreen } from "./screens/welcomeScreen.js";
 import { keepTitleBarColorsInSync } from "./settings/titleBarColors.js";
 
+// macOS has a native menu bar and traffic lights at the top left, so the in-window menu is hidden there
+document.documentElement.classList.toggle("mac", navigator.userAgent.includes("Macintosh"));
+
 applyAccent((await window.reviewerApi.getSettings()).accent);
 
 const screenNavigator = new ScreenNavigator(document.querySelector<HTMLElement>("#screen")!);
