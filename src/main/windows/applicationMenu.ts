@@ -16,6 +16,8 @@ export class ApplicationMenu {
     const recentEntries = await this.recentEntries.list();
     const { keymap } = await this.settingsStore.get();
     const menu = Menu.buildFromTemplate([
+      // On macOS the first menu is always the app menu, so File would be swallowed without it
+      ...(process.platform === "darwin" ? [{ role: "appMenu" } as const] : []),
       this.createFileMenu(recentEntries, keymap),
       { role: "editMenu" },
       { role: "viewMenu" },

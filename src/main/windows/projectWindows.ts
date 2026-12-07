@@ -3,7 +3,7 @@ import path from "node:path";
 import type { RecentEntry, TitleBarColors } from "../../common/reviewerApi";
 import type { SettingsStore } from "../storage/settingsStore";
 
-const TOPBAR_HEIGHT = 40;
+const TOPBAR_HEIGHT = 32;
 const TOPBAR_BORDER_WIDTH = 1;
 const PROJECT_ROOT = path.join(__dirname, "..", "..", "..");
 const DIST_ROOT = path.join(PROJECT_ROOT, "dist");
@@ -11,6 +11,7 @@ const INDEX_FILE = path.join(PROJECT_ROOT, "index.html");
 
 const TITLE_BAR_OVERLAY_HEIGHT = TOPBAR_HEIGHT - TOPBAR_BORDER_WIDTH;
 const PERCENT = 100;
+const IS_MAC = process.platform === "darwin";
 
 function toQuery(project?: RecentEntry): Record<string, string> {
   return project ? { path: project.path, kind: project.kind } : {};
@@ -24,7 +25,7 @@ export class ProjectWindows {
       width: 1000,
       height: 700,
       titleBarStyle: "hidden",
-      titleBarOverlay: { height: TITLE_BAR_OVERLAY_HEIGHT },
+      ...(IS_MAC ? {} : { titleBarOverlay: { height: TITLE_BAR_OVERLAY_HEIGHT } }),
       icon: path.join(PROJECT_ROOT, "build", "icon.png"),
       webPreferences: {
         preload: path.join(DIST_ROOT, "preload", "preload.js"),
@@ -43,10 +44,15 @@ export class ProjectWindows {
 
   applyScale(window: BrowserWindow, uiScalePercent: number): void {
     window.webContents.setZoomFactor(uiScalePercent / PERCENT);
-    window.setTitleBarOverlay({ height: this.scaleTitleBarHeight(window) });
+    if (!IS_MAC) {
+      window.setTitleBarOverlay({ height: this.scaleTitleBarHeight(window) });
+    }
   }
 
   setTitleBarColors(window: BrowserWindow, colors: TitleBarColors): void {
+    if (IS_MAC) {
+      return;
+    }
     window.setTitleBarOverlay({ ...colors, height: this.scaleTitleBarHeight(window) });
   }
 

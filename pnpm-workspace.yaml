@@ -1,0 +1,4 @@
+allowBuilds:
+  "@anthropic-ai/claude-code": true
+  electron-winstaller: true
+  esbuild: true
