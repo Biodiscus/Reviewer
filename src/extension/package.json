@@ -1,6 +1,6 @@
 {
   "name": "reviewer-extension",
-  "displayName": "Diff Reviewer",
+  "displayName": "Reviewer by Biodiscus",
   "description": "Review code changes and discuss them with Claude",
   "version": "1.0.0",
   "publisher": "biodiscus",
