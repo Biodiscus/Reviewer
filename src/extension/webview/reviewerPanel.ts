@@ -5,6 +5,7 @@ import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewM
 import { FileOpenQueue } from "../ipc/fileOpenQueue";
 import type { ReviewPaneRelay } from "../ipc/reviewPaneRelay";
 import { ReviewerHandlers } from "../ipc/reviewerHandlers";
+import { openFilePanel } from "./filePanel";
 import { buildWebviewHtml } from "./webviewHtml";
 
 export interface ReviewerPanelOptions {
@@ -46,6 +47,7 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
     sendEvent: sendToWebview,
     reviewPaneRelay: options.reviewPaneRelay,
     openFileInEditor: async (absolutePath) => void (await vscode.window.showTextDocument(vscode.Uri.file(absolutePath))),
+    openFileView: (filePath) => openFilePanel(options, filePath),
     takePendingFile: () => fileOpenQueue.takePending(),
   });
   const router = handlers.createRouter();

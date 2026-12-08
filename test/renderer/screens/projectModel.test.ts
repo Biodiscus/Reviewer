@@ -252,6 +252,16 @@ test("a file tab that fails to load is not opened and the user sees why", async 
   assert.deepEqual(model.openFilePaths.value, []);
 });
 
+test("showing a file in the overview leaves the file tab closed and asks to scroll to it", async () => {
+  const { model } = await loadProjectModel();
+  await model.openFileTab(CHANGED_PATH);
+
+  model.showFileInOverview(CHANGED_PATH);
+
+  assert.equal(model.activeTabId.value, OVERVIEW_TAB_ID);
+  assert.deepEqual(model.revealRequest.value, { kind: "file", path: CHANGED_PATH });
+});
+
 test("closing a tab returns to the overview", async () => {
   const { model } = await loadProjectModel();
   await model.openFileTab(CHANGED_PATH);
@@ -358,10 +368,10 @@ test("a file title opens the file tab", async () => {
   assert.equal(model.activeTabId.value, CHANGED_PATH);
 });
 
-test("with an editor a file title opens the file in the editor", async () => {
+test("with an editor a file title opens the file view of the editor", async () => {
   const { model } = await loadProjectModel();
   const openedPaths: string[] = [];
-  model.openFileInEditor = (path) => openedPaths.push(path);
+  model.openFileView = (path) => openedPaths.push(path);
 
   model.openFileFromTitle(CHANGED_PATH);
 

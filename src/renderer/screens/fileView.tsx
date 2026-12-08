@@ -11,9 +11,10 @@ interface FileViewProps {
   model: ProjectModel;
   path: string;
   isHidden: boolean;
+  isReadOnly?: boolean;
 }
 
-export function FileView({ model, path, isHidden }: FileViewProps) {
+export function FileView({ model, path, isHidden, isReadOnly = false }: FileViewProps) {
   const history = model.findFileHistory(path);
   return (
     <section class="file-view" hidden={isHidden}>
@@ -21,14 +22,14 @@ export function FileView({ model, path, isHidden }: FileViewProps) {
       {history.selectedCommit.value ? (
         <DiffView model={model} diffLines={history.shownLines} path={path} targetsByRow={NO_TARGETS} isReadOnly />
       ) : (
-        <WorkingTreeView model={model} path={path} />
+        <WorkingTreeView model={model} path={path} isReadOnly={isReadOnly} />
       )}
     </section>
   );
 }
 
-function WorkingTreeView({ model, path }: { model: ProjectModel; path: string }) {
+function WorkingTreeView({ model, path, isReadOnly }: { model: ProjectModel; path: string; isReadOnly: boolean }) {
   const codeLines = model.findAllLines(path).filter((diffLine) => diffLine.kind !== "header" && diffLine.kind !== "hunk");
   const { targetsByRow } = placeTargetsByRow(codeLines, model.findLineTargets(path));
-  return <DiffView model={model} diffLines={codeLines} path={path} targetsByRow={targetsByRow} />;
+  return <DiffView model={model} diffLines={codeLines} path={path} targetsByRow={targetsByRow} isReadOnly={isReadOnly} />;
 }

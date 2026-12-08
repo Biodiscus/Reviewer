@@ -175,6 +175,7 @@ export type IpcChannel =
   | "claude:step"
   | "editor:file-opened"
   | "editor:open-file"
+  | "editor:open-file-view"
   | "editor:take-pending-file"
   | "review-pane:publish-state"
   | "review-pane:get-state"

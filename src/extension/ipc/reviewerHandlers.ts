@@ -19,6 +19,7 @@ export interface ReviewerHandlersOptions {
   sendEvent: (event: WebviewEvent) => void;
   reviewPaneRelay: ReviewPaneRelay;
   openFileInEditor: (absolutePath: string) => Promise<void>;
+  openFileView: (projectPath: string) => void;
   takePendingFile: () => string | undefined;
 }
 
@@ -33,6 +34,7 @@ export class ReviewerHandlers {
   private readonly sendEvent: (event: WebviewEvent) => void;
   private readonly reviewPaneRelay: ReviewPaneRelay;
   private readonly openFileInEditor: (absolutePath: string) => Promise<void>;
+  private readonly openFileView: (projectPath: string) => void;
   private readonly takePendingFile: () => string | undefined;
 
   constructor(options: ReviewerHandlersOptions) {
@@ -40,6 +42,7 @@ export class ReviewerHandlers {
     this.sendEvent = options.sendEvent;
     this.reviewPaneRelay = options.reviewPaneRelay;
     this.openFileInEditor = options.openFileInEditor;
+    this.openFileView = options.openFileView;
     this.takePendingFile = options.takePendingFile;
     this.settingsStore = new SettingsStore(path.join(options.storageDirectory, "settings.json"));
     this.attachmentStore = new AttachmentStore(path.join(tmpdir(), "reviewer-attachments"));
@@ -72,6 +75,7 @@ export class ReviewerHandlers {
       "project:watch": (projectPath) => this.watchProject(projectPath),
       "editor:open-file": async (filePath) =>
         this.openFileInEditor(resolveProjectFilePath(this.projectDirectory, filePath as string)),
+      "editor:open-file-view": async (filePath) => this.openFileView(filePath as string),
       "editor:take-pending-file": async () => this.takePendingFile(),
       "review-pane:publish-state": async (snapshot) => this.reviewPaneRelay.publish(snapshot as ReviewPaneSnapshot),
     });

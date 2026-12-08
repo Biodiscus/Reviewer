@@ -4,6 +4,7 @@ export interface WebviewResources {
   stylesheetUri: string;
   themeStylesheetUri: string;
   projectPath?: string;
+  filePath?: string;
 }
 
 function escapeHtmlAttribute(value: string): string {
@@ -31,7 +32,7 @@ export function buildWebviewHtml(resources: WebviewResources): string {
     <link rel="stylesheet" href="${resources.themeStylesheetUri}" />
     <script type="module" src="${resources.scriptUri}"></script>
   </head>
-  <body data-project-path="${escapeHtmlAttribute(resources.projectPath ?? "")}">
+  <body data-project-path="${escapeHtmlAttribute(resources.projectPath ?? "")}" data-file-path="${escapeHtmlAttribute(resources.filePath ?? "")}">
     <div id="screen"></div>
   </body>
 </html>

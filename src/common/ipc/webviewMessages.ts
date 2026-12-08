@@ -19,6 +19,7 @@ export interface WebviewEvent {
 export interface EditorHost {
   onFileOpened(callback: (path: string) => void): void;
   openFileInEditor(path: string): Promise<void>;
+  openFileView(path: string): Promise<void>;
   takePendingFile(): Promise<string | undefined>;
   onReviewPaneCommand(callback: (command: ReviewPaneCommand) => void): void;
   publishReviewPane(snapshot: ReviewPaneSnapshot): Promise<void>;

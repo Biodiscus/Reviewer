@@ -40,6 +40,7 @@ export function createVscodeReviewerApi(vscodeApi: VsCodeApi, messageSource: Eve
     onClaudeStep: (callback) => listen("claude:step", (step) => callback(step as ClaudeStep)),
     onFileOpened: (callback) => listen("editor:file-opened", (path) => callback(path as string)),
     openFileInEditor: (path) => invoke("editor:open-file", path),
+    openFileView: (path) => invoke("editor:open-file-view", path),
     takePendingFile: () => invoke("editor:take-pending-file"),
     onReviewPaneCommand: (callback) =>
       listen("review-pane:command", (command) => callback(command as ReviewPaneCommand)),

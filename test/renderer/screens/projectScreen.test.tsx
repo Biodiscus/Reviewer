@@ -211,6 +211,8 @@ function createEditorHost() {
     pendingPath: undefined as string | undefined,
     takePendingFile: async () => host.pendingPath,
     openFileInEditor: async (path: string) => void host.openedInEditor.push(path),
+    openedFileViews: [] as string[],
+    openFileView: async (path: string) => void host.openedFileViews.push(path),
     onReviewPaneCommand: (callback: (command: ReviewPaneCommand) => void) => (host.runCommand = callback),
     publishReviewPane: async (snapshot: ReviewPaneSnapshot) => void host.published.push(snapshot),
   };
@@ -276,23 +278,33 @@ test("beside the editor a command from the review pane changes the review", asyn
   assert.deepEqual(editorHost.published.at(-1)!.threads, []);
 });
 
-test("beside the editor a file opened there gets a tab, and its title opens the real file", async () => {
+test("beside the editor a file opened there is scrolled to in the overview, not opened in a tab", async () => {
   const editorHost = createEditorHost();
   const { container } = await openProjectInEditor(editorHost);
 
   editorHost.openFile(CHANGED_PATH);
   await settle();
-  container.querySelector<HTMLElement>(".file-view .file-path")!.click();
 
-  assert.ok(container.querySelector(".tab-pane-header"));
-  assert.deepEqual(editorHost.openedInEditor, [CHANGED_PATH]);
+  assert.ok(container.querySelector("article[data-path]"));
+  assert.equal(container.querySelector(".file-view"), null);
 });
 
-test("beside the editor a file asked for before the page loaded gets its tab", async () => {
+test("beside the editor a file asked for before the page loaded is not opened in a tab", async () => {
   const editorHost = createEditorHost();
   editorHost.pendingPath = CHANGED_PATH;
 
   const { container } = await openProjectInEditor(editorHost);
 
-  assert.ok(container.querySelector(".file-view .file-path"));
+  assert.equal(container.querySelector(".file-view"), null);
+});
+
+test("beside the editor a file title in the overview opens the file in a tab of the editor", async () => {
+  const editorHost = createEditorHost();
+  const { container } = await openProjectInEditor(editorHost);
+
+  container.querySelector<HTMLElement>("article[data-path] .file-path")!.click();
+  await settle();
+
+  assert.deepEqual(editorHost.openedFileViews, [CHANGED_PATH]);
+  assert.equal(container.querySelector(".file-view"), null);
 });

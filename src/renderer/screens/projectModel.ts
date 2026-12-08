@@ -61,6 +61,8 @@ export class ProjectModel {
   readonly revealRequest = signal<RevealRequest | undefined>(undefined);
   // Set when an editor shows the real files, which then open from a file title
   openFileInEditor: ((path: string) => void) | undefined;
+  // Set when an editor shows a file's history and diff in a tab of its own
+  openFileView: ((path: string) => void) | undefined;
   readonly suggestionActions: SuggestionActions = {
     apply: (target, changes) => this.applyChanges(target, changes),
     reject: (target) => this.rejectSuggestion(target),
@@ -140,6 +142,11 @@ export class ProjectModel {
     this.revealRequest.value = { kind: "file", path };
   }
 
+  showFileInOverview(path: string): void {
+    this.activeTabId.value = OVERVIEW_TAB_ID;
+    this.selectFile(path);
+  }
+
   selectAdjacentFile(offset: number): void {
     const paths = listFilePaths(this.fileTree.value);
     const selectedIndex = paths.indexOf(this.selectedPath.value ?? "");
@@ -150,8 +157,8 @@ export class ProjectModel {
   }
 
   openFileFromTitle(path: string): void {
-    if (this.openFileInEditor) {
-      this.openFileInEditor(path);
+    if (this.openFileView) {
+      this.openFileView(path);
     } else {
       this.openFileTab(path);
     }

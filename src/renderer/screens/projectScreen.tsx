@@ -76,9 +76,11 @@ export class ProjectScreen implements Screen {
   private handOverToEditor(model: ProjectModel, editorHost: EditorHost): void {
     model.isSidebarVisible.value = false;
     model.hideReviewPane();
-    editorHost.onFileOpened((path) => model.openFileTab(path));
+    editorHost.onFileOpened((path) => model.showFileInOverview(path));
     model.openFileInEditor = (path) =>
       editorHost.openFileInEditor(path).catch((error) => window.alert((error as Error).message));
+    model.openFileView = (path) =>
+      editorHost.openFileView(path).catch((error) => window.alert((error as Error).message));
     editorHost.onReviewPaneCommand((command) => runReviewPaneCommand(model, command));
     effect(() => {
       const snapshot = {
@@ -93,7 +95,7 @@ export class ProjectScreen implements Screen {
   private async openPendingFile(model: ProjectModel, editorHost: EditorHost): Promise<void> {
     const pendingPath = await editorHost.takePendingFile();
     if (pendingPath) {
-      await model.openFileTab(pendingPath);
+      model.showFileInOverview(pendingPath);
     }
   }
 }
