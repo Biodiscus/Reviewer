@@ -5,7 +5,7 @@ import type { WebviewEvent } from "../../common/ipc/webviewMessages";
 import type { RecentEntry } from "../../common/reviewerApi";
 import { resolveProjectFilePath } from "../../main/files/projectFilePath";
 import { ClaudeCli } from "../../main/claude/claudeCli";
-import { ProjectWatcher } from "../../main/git/projectWatcher";
+import { WorkspaceWatcher } from "../watching/workspaceWatcher";
 import { ReviewService } from "../../main/review/reviewService";
 import { AttachmentStore } from "../../main/storage/attachmentStore";
 import { SettingsStore } from "../../main/storage/settingsStore";
@@ -27,7 +27,7 @@ export class ReviewerHandlers {
   private readonly attachmentStore: AttachmentStore;
   private readonly claudeCli: ClaudeCli;
   private readonly reviewService: ReviewService;
-  private projectWatcher: ProjectWatcher | undefined;
+  private projectWatcher: WorkspaceWatcher | undefined;
 
   private readonly projectDirectory: string;
   private readonly sendEvent: (event: WebviewEvent) => void;
@@ -91,6 +91,6 @@ export class ReviewerHandlers {
   private async watchProject(projectPath: unknown): Promise<void> {
     const directory = await this.reviewService.findProjectDirectory(projectPath);
     this.projectWatcher?.close();
-    this.projectWatcher = new ProjectWatcher(directory, () => this.sendEvent({ event: "project:changed" }));
+    this.projectWatcher = new WorkspaceWatcher(directory, () => this.sendEvent({ event: "project:changed" }));
   }
 }

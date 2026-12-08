@@ -25,6 +25,10 @@
       {
         "command": "reviewer.open",
         "title": "Reviewer: Open"
+      },
+      {
+        "command": "reviewer.forceReload",
+        "title": "Reviewer: Force Reload"
       }
     ]
   }

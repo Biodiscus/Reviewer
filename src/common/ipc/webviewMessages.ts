@@ -29,3 +29,4 @@ export type MessageToWebview = WebviewReply | WebviewEvent;
 export function isWebviewReply(message: MessageToWebview): message is WebviewReply {
   return "requestId" in message;
 }
+

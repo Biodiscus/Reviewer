@@ -30,7 +30,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.executeCommand("workbench.view.extension.reviewer");
   });
   const openChangedFileCommand = vscode.commands.registerCommand(OPEN_CHANGED_FILE_COMMAND, openReviewer);
-  context.subscriptions.push(openCommand, openChangedFileCommand, reviewPaneView);
+  const forceReloadCommand = vscode.commands.registerCommand("reviewer.forceReload", () =>
+    vscode.commands.executeCommand("workbench.action.reloadWindow"),
+  );
+  context.subscriptions.push(openCommand, openChangedFileCommand, forceReloadCommand, reviewPaneView);
 
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
   if (workspaceFolder) {

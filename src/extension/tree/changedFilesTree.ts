@@ -3,18 +3,18 @@ import * as vscode from "vscode";
 import { buildFileTree } from "../../common/files/fileTree";
 import type { FileTreeNode } from "../../common/reviewerApi";
 import { GitRepository } from "../../main/git/gitRepository";
-import { ProjectWatcher } from "../../main/git/projectWatcher";
+import { WorkspaceWatcher } from "../watching/workspaceWatcher";
 
 export const CHANGED_FILES_VIEW_ID = "reviewer.changedFiles";
 export const OPEN_CHANGED_FILE_COMMAND = "reviewer.openChangedFile";
 
 export class ChangedFilesTree implements vscode.TreeDataProvider<FileTreeNode>, vscode.Disposable {
   private readonly changeEmitter = new vscode.EventEmitter<void>();
-  private readonly projectWatcher: ProjectWatcher;
+  private readonly projectWatcher: WorkspaceWatcher;
   readonly onDidChangeTreeData = this.changeEmitter.event;
 
   constructor(private readonly projectDirectory: string) {
-    this.projectWatcher = new ProjectWatcher(projectDirectory, () => this.changeEmitter.fire());
+    this.projectWatcher = new WorkspaceWatcher(projectDirectory, () => this.changeEmitter.fire());
   }
 
   async getChildren(node?: FileTreeNode): Promise<FileTreeNode[]> {
