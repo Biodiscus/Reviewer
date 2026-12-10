@@ -21,6 +21,63 @@
       "reviewer-changes": [{ "id": "reviewer.changedFiles", "name": "Changed files" }],
       "reviewer": [{ "type": "webview", "id": "reviewer.reviewPane", "name": "Review" }]
     },
+    "configuration": {
+      "title": "Reviewer",
+      "properties": {
+        "reviewer.hiddenFilePatterns": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["*.test.*", "*.spec.*", "*_test.*", "test_*", "**/test/**", "**/tests/**", "**/__tests__/**"],
+          "markdownDescription": "Changed files to hide from the Reviewer, as globs. A pattern without a `/` matches the file name in any folder, one with a `/` matches the whole path. Supports `*`, `**` and `?`."
+        },
+        "reviewer.diffFontFamily": {
+          "type": "string",
+          "default": "monospace",
+          "description": "Font of the code in diffs."
+        },
+        "reviewer.diffFontSize": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 32,
+          "default": 13,
+          "description": "Font size of the code in diffs, in pixels."
+        },
+        "reviewer.tabSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4,
+          "description": "Tab width in diffs, in spaces."
+        },
+        "reviewer.showFontLigatures": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show font ligatures in diffs."
+        },
+        "reviewer.showContextLines": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show unchanged context lines in diffs."
+        },
+        "reviewer.gravatarEmail": {
+          "type": "string",
+          "default": "",
+          "description": "Email of your Gravatar, shown as your avatar in review comments."
+        },
+        "reviewer.claudeModel": {
+          "type": "string",
+          "enum": ["default", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1"],
+          "default": "default",
+          "description": "Claude model that answers reviews."
+        },
+        "reviewer.claudeEffort": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "xhigh", "max"],
+          "default": "high",
+          "description": "How much effort Claude puts into a review."
+        }
+      }
+    },
     "commands": [
       {
         "command": "reviewer.open",

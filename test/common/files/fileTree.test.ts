@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFileTree, listFilePaths, sortInTreeOrder } from "../../../src/common/files/fileTree";
+import { buildFileTree, filterFileTree, listFilePaths, sortInTreeOrder } from "../../../src/common/files/fileTree";
 
 const readme = { status: " M", path: "README.md" };
 const mainFile = { status: " M", path: "src/main/main.ts" };
@@ -73,4 +73,13 @@ test("changed files are sorted in the order the tree shows them", () => {
   const result = sortInTreeOrder([readme, mainFile, renderedFile, menuFile]);
 
   assert.deepEqual(result, [mainFile, menuFile, renderedFile, readme]);
+});
+
+test("filtering a tree drops the hidden files and the folders left empty", () => {
+  const tree = buildFileTree([readme, mainFile, menuFile, renderedFile]);
+
+  const result = filterFileTree(tree, (path) => path !== menuFile.path && !path.startsWith("src/renderer"));
+
+  assert.deepEqual(listFilePaths(result), [mainFile.path, readme.path]);
+  assert.equal(result.filter((node) => node.kind === "folder").length, 1);
 });

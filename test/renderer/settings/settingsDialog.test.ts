@@ -108,6 +108,17 @@ test("a checkbox setting is saved as a boolean", async () => {
   assert.equal(saveSettings.mock.calls[0].arguments[0].showContextLines, !DEFAULT_SETTINGS.showContextLines);
 });
 
+test("the hidden file patterns are saved as a list", async () => {
+  const { dialog, saveSettings } = await openDialog();
+  const hiddenFiles = findField(dialog, "Hidden files (comma separated globs)");
+
+  hiddenFiles.value = "*.md, docs/**";
+  changeField(hiddenFiles);
+  await settle();
+
+  assert.deepEqual(saveSettings.mock.calls[0].arguments[0].hiddenFilePatterns, ["*.md", "docs/**"]);
+});
+
 test("the updates page holds the startup check setting and the version check", async () => {
   const { dialog } = await openDialog();
 

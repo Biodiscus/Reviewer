@@ -2,6 +2,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewMessages";
 import { ReviewerHandlers } from "../ipc/reviewerHandlers";
+import { readEditorSettings } from "../settings/editorSettings";
 import type { ReviewerPanelOptions } from "./reviewerPanel";
 import { buildWebviewHtml } from "./webviewHtml";
 
@@ -23,12 +24,13 @@ export function openFilePanel(options: ReviewerPanelOptions, filePath: string): 
   const handlers = new ReviewerHandlers({
     claudeExecutable: path.join(options.projectRoot.fsPath, "bin", "claude.exe"),
     projectDirectory: options.projectDirectory,
-    storageDirectory: options.storageDirectory,
+
     sendEvent: sendToWebview,
     reviewPaneRelay: options.reviewPaneRelay,
     openFileInEditor: async (absolutePath) => void (await vscode.window.showTextDocument(vscode.Uri.file(absolutePath))),
     openFileView: (otherFilePath) => openFilePanel(options, otherFilePath),
     takePendingFile: () => undefined,
+    readSettings: readEditorSettings,
   });
   const router = handlers.createRouter();
   panel.webview.onDidReceiveMessage(async (request: WebviewRequest) => sendToWebview(await router.handle(request)));

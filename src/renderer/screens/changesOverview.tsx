@@ -12,7 +12,9 @@ interface ChangesOverviewProps {
 export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
   const overviewRef = useRef<HTMLElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
-  const fileChanges = model.fileChanges.value;
+  const fileChanges = model.shownFileChanges.value;
+  const hiddenFileCount = model.hiddenFileCount.value;
+  const areHiddenFilesShown = model.areHiddenFilesShown.value;
   const isLoading = model.isLoadingChanges.value;
 
   function updateIsScrollable() {
@@ -54,13 +56,24 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
           Loading changes…
         </p>
       )}
-      {!isLoading && fileChanges.length === 0 && <p class="empty-state">No changes.</p>}
-      <IconButton
-        name="arrowUp"
-        label="Scroll to top"
-        class={joinClasses("scroll-to-top", !isScrollable && "invisible")}
-        onClick={() => overviewRef.current!.scrollTo({ top: 0, behavior: "smooth" })}
-      />
+      {!isLoading && fileChanges.length === 0 && (
+        <p class="empty-state">{hiddenFileCount > 0 ? "All changed files are hidden." : "No changes."}</p>
+      )}
+      <div class="overview-actions">
+        {(hiddenFileCount > 0 || areHiddenFilesShown) && (
+          <IconButton
+            name={areHiddenFilesShown ? "eyeOff" : "eye"}
+            label={areHiddenFilesShown ? "Hide the hidden files" : `Show ${hiddenFileCount} hidden files`}
+            onClick={() => (model.areHiddenFilesShown.value = !areHiddenFilesShown)}
+          />
+        )}
+        <IconButton
+          name="arrowUp"
+          label="Scroll to top"
+          class={joinClasses(!isScrollable && "invisible")}
+          onClick={() => overviewRef.current!.scrollTo({ top: 0, behavior: "smooth" })}
+        />
+      </div>
     </section>
   );
 }

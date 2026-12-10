@@ -1,4 +1,5 @@
 import { CLAUDE_EFFORTS, CLAUDE_MODEL_OPTIONS, DEFAULT_CLAUDE_MODEL } from "../claude/claudeModels";
+import { DEFAULT_HIDDEN_FILE_PATTERNS } from "../files/hiddenFiles";
 import { GENERIC_MONOSPACE } from "./fontFamily";
 import { DEFAULT_KEYMAP, validateKeymap } from "./keymap";
 import { DEFAULT_UI_SCALE_PERCENT, UI_SCALE_PERCENT_RANGE } from "./uiScale";
@@ -21,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showOnlyMonospaceFonts: true,
   showFontLigatures: false,
   showContextLines: true,
+  hiddenFilePatterns: DEFAULT_HIDDEN_FILE_PATTERNS,
   openProjectsInNewWindow: false,
   recentListSize: 10,
   checkForUpdatesOnStartup: true,
@@ -75,6 +77,7 @@ export function validateSettings(value: unknown): Settings {
     showOnlyMonospaceFonts: candidate.showOnlyMonospaceFonts,
     showFontLigatures: candidate.showFontLigatures,
     showContextLines: candidate.showContextLines,
+    hiddenFilePatterns: validateHiddenFilePatterns(candidate.hiddenFilePatterns),
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
     checkForUpdatesOnStartup: candidate.checkForUpdatesOnStartup,
@@ -83,6 +86,13 @@ export function validateSettings(value: unknown): Settings {
     claudeEffort: candidate.claudeEffort as ClaudeEffort,
     keymap: validateKeymap(candidate.keymap),
   };
+}
+
+export function validateHiddenFilePatterns(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every((pattern) => typeof pattern === "string")) {
+    throw new Error(`Invalid hiddenFilePatterns: ${value}`);
+  }
+  return value.map((pattern) => pattern.trim()).filter((pattern) => pattern !== "");
 }
 
 function isEmptyOrEmail(value: string): boolean {

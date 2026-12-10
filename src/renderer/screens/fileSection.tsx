@@ -5,6 +5,7 @@ import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
 import { DiffView } from "./diffView.js";
 import { FileComment, FileCommentButton } from "./fileComment.js";
+import { HiddenFileMarker } from "./hiddenFileMarker.js";
 import type { FileChange, ProjectModel } from "./projectModel.js";
 
 interface FileSectionProps {
@@ -40,6 +41,7 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
         <span class="file-path" onClick={() => model.openFileFromTitle(path)}>
           {path}
         </span>
+        {model.isFileHidden(path) && <HiddenFileMarker />}
         <span class="added-count">{`+${countLines(fileChange.diffLines, "added")}`}</span>
         <span class="removed-count">{`−${countLines(fileChange.diffLines, "removed")}`}</span>
         <label class="toggle-label">

@@ -3,6 +3,8 @@ import * as vscode from "vscode";
 import { buildFileTree } from "../../common/files/fileTree";
 import type { FileTreeNode } from "../../common/reviewerApi";
 import { GitRepository } from "../../main/git/gitRepository";
+import { createHiddenFileMatcher } from "../../common/files/hiddenFiles";
+import { onHiddenFilePatternsChanged, readHiddenFilePatterns } from "../settings/hiddenFilePatterns";
 import { WorkspaceWatcher } from "../watching/workspaceWatcher";
 
 export const CHANGED_FILES_VIEW_ID = "reviewer.changedFiles";
@@ -11,6 +13,7 @@ export const OPEN_CHANGED_FILE_COMMAND = "reviewer.openChangedFile";
 export class ChangedFilesTree implements vscode.TreeDataProvider<FileTreeNode>, vscode.Disposable {
   private readonly changeEmitter = new vscode.EventEmitter<void>();
   private readonly projectWatcher: WorkspaceWatcher;
+  private readonly settingsListener = onHiddenFilePatternsChanged(() => this.changeEmitter.fire());
   readonly onDidChangeTreeData = this.changeEmitter.event;
 
   constructor(private readonly projectDirectory: string) {
@@ -22,7 +25,8 @@ export class ChangedFilesTree implements vscode.TreeDataProvider<FileTreeNode>, 
       return node.kind === "folder" ? node.children : [];
     }
     const changedFiles = await new GitRepository(this.projectDirectory).listChangedFiles();
-    return buildFileTree(changedFiles);
+    const isHidden = createHiddenFileMatcher(readHiddenFilePatterns());
+    return buildFileTree(changedFiles.filter((changedFile) => !isHidden(changedFile.path)));
   }
 
   getTreeItem(node: FileTreeNode): vscode.TreeItem {
@@ -40,6 +44,7 @@ export class ChangedFilesTree implements vscode.TreeDataProvider<FileTreeNode>, 
 
   dispose(): void {
     this.projectWatcher.close();
+    this.settingsListener.dispose();
     this.changeEmitter.dispose();
   }
 }

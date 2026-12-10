@@ -46,6 +46,16 @@ export function listFilePaths(nodes: FileTreeNode[]): string[] {
   return listChangedFiles(nodes).map((changedFile) => changedFile.path);
 }
 
+export function filterFileTree(nodes: FileTreeNode[], isShown: (path: string) => boolean): FileTreeNode[] {
+  return nodes.flatMap((node): FileTreeNode[] => {
+    if (node.kind === "file") {
+      return isShown(node.changedFile.path) ? [node] : [];
+    }
+    const children = filterFileTree(node.children, isShown);
+    return children.length > 0 ? [{ ...node, children }] : [];
+  });
+}
+
 export function sortInTreeOrder(changedFiles: ChangedFile[]): ChangedFile[] {
   return listChangedFiles(buildFileTree(changedFiles));
 }

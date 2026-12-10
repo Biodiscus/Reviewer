@@ -3,7 +3,7 @@ import { mock, test } from "node:test";
 import type { Attachment, ReviewReply } from "../../../src/common/reviewerApi";
 import { OVERVIEW_TAB_ID } from "../../../src/renderer/screens/projectModel.js";
 import { settle } from "../support/dom.js";
-import { addComment, ADDED_LINE_TARGET, CHANGED_PATH, FILE_TARGET, loadProjectModel, PROJECT_PATH } from "../support/project.js";
+import { addComment, ADDED_LINE_TARGET, CHANGED_FILE, CHANGED_PATH, FILE_TARGET, loadProjectModel, PROJECT_PATH } from "../support/project.js";
 
 const LOG_ATTACHMENT: Attachment = { name: "log.txt", path: "/attachments/log.txt" };
 
@@ -300,6 +300,44 @@ test("with the context setting context lines are shown too", async () => {
   const shownKinds = model.findShownLines(model.fileChanges.value[0]).map((line) => line.kind);
 
   assert.deepEqual(shownKinds, ["hunk", "context", "removed", "added"]);
+});
+
+const TEST_FILE_CHANGES = {
+  listChangedFiles: async () => [CHANGED_FILE, { path: "src/app.test.ts", status: "M" }],
+  getChangedFileTree: async () => [
+    { kind: "file" as const, name: "app.ts", changedFile: CHANGED_FILE },
+    { kind: "file" as const, name: "app.test.ts", changedFile: { path: "src/app.test.ts", status: "M" } },
+  ],
+};
+
+test("files matching the hidden patterns are left out until they are shown", async () => {
+  const { model } = await loadProjectModel(TEST_FILE_CHANGES);
+
+  assert.deepEqual(model.shownFileChanges.value.map((fileChange) => fileChange.changedFile.path), [CHANGED_PATH]);
+  assert.equal(model.hiddenFileCount.value, 1);
+
+  model.areHiddenFilesShown.value = true;
+
+  assert.equal(model.shownFileChanges.value.length, 2);
+  assert.equal(model.hiddenFileCount.value, 1);
+});
+
+test("hidden files are left out of the file tree and of moving to the next file", async () => {
+  const { model } = await loadProjectModel(TEST_FILE_CHANGES);
+  model.selectFile(CHANGED_PATH);
+
+  model.selectAdjacentFile(1);
+
+  assert.deepEqual(model.shownFileTree.value.map((node) => node.kind === "file" && node.name), ["app.ts"]);
+  assert.equal(model.selectedPath.value, CHANGED_PATH);
+});
+
+test("changing the hidden patterns in the settings changes what is shown", async () => {
+  const { model } = await loadProjectModel(TEST_FILE_CHANGES);
+
+  model.settings.value = { ...model.settings.value, hiddenFilePatterns: ["app.ts"] };
+
+  assert.deepEqual(model.shownFileChanges.value.map((fileChange) => fileChange.changedFile.path), ["src/app.test.ts"]);
 });
 
 test("selecting the next file moves through the changed files", async () => {

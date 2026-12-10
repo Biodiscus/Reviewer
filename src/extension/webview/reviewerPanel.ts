@@ -5,6 +5,7 @@ import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewM
 import { FileOpenQueue } from "../ipc/fileOpenQueue";
 import type { ReviewPaneRelay } from "../ipc/reviewPaneRelay";
 import { ReviewerHandlers } from "../ipc/reviewerHandlers";
+import { onEditorSettingsChanged, readEditorSettings } from "../settings/editorSettings";
 import { openFilePanel } from "./filePanel";
 import { buildWebviewHtml } from "./webviewHtml";
 
@@ -12,7 +13,6 @@ export interface ReviewerPanelOptions {
   projectRoot: vscode.Uri;
   projectDirectory: string;
   reviewPaneRelay: ReviewPaneRelay;
-  storageDirectory: string;
 }
 
 interface OpenReviewerPanel {
@@ -43,13 +43,15 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
   const handlers = new ReviewerHandlers({
     claudeExecutable: path.join(options.projectRoot.fsPath, "bin", "claude.exe"),
     projectDirectory: options.projectDirectory,
-    storageDirectory: options.storageDirectory,
+
     sendEvent: sendToWebview,
     reviewPaneRelay: options.reviewPaneRelay,
     openFileInEditor: async (absolutePath) => void (await vscode.window.showTextDocument(vscode.Uri.file(absolutePath))),
     openFileView: (filePath) => openFilePanel(options, filePath),
     takePendingFile: () => fileOpenQueue.takePending(),
+    readSettings: readEditorSettings,
   });
+  const settingsListener = onEditorSettingsChanged(() => sendToWebview({ event: "settings:changed" }));
   const router = handlers.createRouter();
   panel.webview.onDidReceiveMessage(async (request: WebviewRequest) => sendToWebview(await router.handle(request)));
   const runCommand = (command: ReviewPaneCommand) => {
@@ -70,6 +72,7 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
   panel.onDidDispose(() => {
     openPanel = undefined;
     options.reviewPaneRelay.disconnectPanel(runCommand);
+    settingsListener.dispose();
     handlers.dispose();
   });
 

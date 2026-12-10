@@ -53,3 +53,19 @@ test("clicking a file selects it and marks it as selected", async () => {
   assert.equal(model.selectedPath.value, "notes.md");
   assert.equal(container.querySelector("li.file.selected")!.getAttribute("title"), "notes.md");
 });
+
+test("a shown hidden file is marked in the tree", async () => {
+  const { model } = await loadProjectModel({
+    getChangedFileTree: async () => [
+      { kind: "file", name: "app.ts", changedFile: { path: "app.ts", status: "M" } },
+      { kind: "file", name: "app.test.ts", changedFile: { path: "app.test.ts", status: "M" } },
+    ],
+  });
+  model.areHiddenFilesShown.value = true;
+  const container = mount(<FileExplorer model={model} />);
+
+  const markedTitles = [...container.querySelectorAll("li.file")]
+    .filter((item) => item.querySelector(".hidden-file-marker"))
+    .map((item) => item.getAttribute("title"));
+  assert.deepEqual(markedTitles, ["app.test.ts"]);
+});

@@ -57,6 +57,7 @@ export class SettingsDialog {
     showOnlyMonospaceFontsInput.addEventListener("change", showFontFamilyOptions);
     const showFontLigaturesInput = createCheckbox(settings.showFontLigatures);
     const showContextLinesInput = createCheckbox(settings.showContextLines);
+    const hiddenFilePatternsInput = createTextInput(settings.hiddenFilePatterns.join(", "));
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
     const checkForUpdatesOnStartupInput = createCheckbox(settings.checkForUpdatesOnStartup);
@@ -96,6 +97,12 @@ export class SettingsDialog {
           createField("Show unchanged context lines", showContextLinesInput),
         ],
       },
+      {
+        label: "Files",
+        content: [
+          createField("Hidden files (comma separated globs)", hiddenFilePatternsInput),
+        ],
+      },
       { label: "Keymap", content: [keymapEditor] },
       {
         label: "Updates",
@@ -132,6 +139,7 @@ export class SettingsDialog {
         showOnlyMonospaceFonts: showOnlyMonospaceFontsInput.checked,
         showFontLigatures: showFontLigaturesInput.checked,
         showContextLines: showContextLinesInput.checked,
+        hiddenFilePatterns: hiddenFilePatternsInput.value.split(",").map((pattern) => pattern.trim()),
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
         checkForUpdatesOnStartup: checkForUpdatesOnStartupInput.checked,
@@ -219,6 +227,13 @@ function createNumberInput(value: number, min: number, max: number): HTMLInputEl
   input.max = String(max);
   input.required = true;
   input.value = String(value);
+  return input;
+}
+
+function createTextInput(value: string): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value;
   return input;
 }
 

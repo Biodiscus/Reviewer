@@ -1,6 +1,7 @@
 import type { ClaudeStatus } from "../../common/ipc/reviewPaneMessages.js";
 import type { Attachment, ChangedFile, ClaudeStep, DiffLine, FileTreeNode, ReviewerApi, Settings } from "../../common/reviewerApi";
-import { listFilePaths } from "../../common/files/fileTree.js";
+import { filterFileTree, listFilePaths } from "../../common/files/fileTree.js";
+import { createHiddenFileMatcher } from "../../common/files/hiddenFiles.js";
 import { isCommentedContextLine, showCommentedSections } from "../../common/review/commentedSections.js";
 import {
   buildReviewPrompt,
@@ -14,7 +15,7 @@ import { clampUiScalePercent, DEFAULT_UI_SCALE_PERCENT } from "../../common/sett
 import { FileHistory } from "./fileHistory.js";
 import { ObservableReview } from "../review/observableReview.js";
 import type { SuggestionActions } from "../review/suggestionButtons.js";
-import { signal, type Signal } from "../vendor/preact.js";
+import { computed, signal, type Signal } from "../vendor/preact.js";
 
 export const OVERVIEW_TAB_ID = "";
 
@@ -45,6 +46,23 @@ export class ProjectModel {
   readonly settings: Signal<Settings>;
   readonly fileChanges = signal<FileChange[]>([]);
   readonly fileTree = signal<FileTreeNode[]>([]);
+  readonly areHiddenFilesShown = signal(false);
+  private readonly hiddenFileMatcher = computed(() => createHiddenFileMatcher(this.settings.value.hiddenFilePatterns));
+  readonly hiddenFileCount = computed(
+    () => this.fileChanges.value.filter((fileChange) => this.hiddenFileMatcher.value(fileChange.changedFile.path)).length,
+  );
+  readonly shownFileChanges = computed(() => {
+    if (this.areHiddenFilesShown.value) {
+      return this.fileChanges.value;
+    }
+    return this.fileChanges.value.filter((fileChange) => !this.hiddenFileMatcher.value(fileChange.changedFile.path));
+  });
+  readonly shownFileTree = computed(() => {
+    if (this.areHiddenFilesShown.value) {
+      return this.fileTree.value;
+    }
+    return filterFileTree(this.fileTree.value, (path) => !this.hiddenFileMatcher.value(path));
+  });
   readonly isLoadingChanges = signal(true);
   readonly userAvatarUrl: Signal<string | undefined>;
   readonly fullDiffLinesByPath = signal<ReadonlyMap<string, DiffLine[]>>(new Map());
@@ -106,6 +124,10 @@ export class ProjectModel {
     this.reviewPaneChoice.value = !this.isReviewPaneVisible;
   }
 
+  isFileHidden(path: string): boolean {
+    return this.hiddenFileMatcher.value(path);
+  }
+
   findAllLines(path: string): DiffLine[] {
     const fileChange = this.fileChanges.value.find((candidate) => candidate.changedFile.path === path);
     return this.fullDiffLinesByPath.value.get(path) ?? fileChange?.diffLines ?? [];
@@ -148,7 +170,7 @@ export class ProjectModel {
   }
 
   selectAdjacentFile(offset: number): void {
-    const paths = listFilePaths(this.fileTree.value);
+    const paths = listFilePaths(this.shownFileTree.value);
     const selectedIndex = paths.indexOf(this.selectedPath.value ?? "");
     const adjacentPath = paths[selectedIndex + offset];
     if (adjacentPath !== undefined) {

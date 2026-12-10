@@ -20,8 +20,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
     const projectDirectory = workspaceFolder.uri.fsPath;
-    const storageDirectory = context.globalStorageUri.fsPath;
-    openReviewerPanel({ projectRoot, projectDirectory, storageDirectory, reviewPaneRelay }, projectPath);
+    openReviewerPanel({ projectRoot, projectDirectory, reviewPaneRelay }, projectPath);
   }
 
   const openCommand = vscode.commands.registerCommand("reviewer.open", () => {

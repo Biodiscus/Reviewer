@@ -22,7 +22,7 @@ export class ReviewService {
   constructor(
     private readonly findProject: (projectPath: unknown) => Promise<RecentEntry>,
     private readonly claudeCli: ClaudeCli,
-    private readonly settingsStore: SettingsStore,
+    private readonly settingsStore: Pick<SettingsStore, "get">,
   ) {}
 
   async findProjectDirectory(projectPath: unknown): Promise<string> {

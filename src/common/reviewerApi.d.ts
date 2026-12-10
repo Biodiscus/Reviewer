@@ -64,6 +64,7 @@ export interface Settings {
   showOnlyMonospaceFonts: boolean;
   showFontLigatures: boolean;
   showContextLines: boolean;
+  hiddenFilePatterns: string[];
   openProjectsInNewWindow: boolean;
   recentListSize: number;
   checkForUpdatesOnStartup: boolean;

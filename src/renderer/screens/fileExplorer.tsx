@@ -3,6 +3,7 @@ import { getChangeKind, type ChangeKind } from "../../common/git/gitStatus.js";
 import { h } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
 import { Icon } from "../ui/iconButton.js";
+import { HiddenFileMarker } from "./hiddenFileMarker.js";
 import type { ProjectModel } from "./projectModel.js";
 
 type FolderNode = Extract<FileTreeNode, { kind: "folder" }>;
@@ -21,7 +22,7 @@ const CHANGE_DISPLAYS: Record<ChangeKind, { letter: string; label: string }> = {
 export function FileExplorer({ model }: { model: ProjectModel }) {
   return (
     <nav class="file-explorer">
-      <TreeList model={model} nodes={model.fileTree.value} />
+      <TreeList model={model} nodes={model.shownFileTree.value} />
     </nav>
   );
 }
@@ -67,6 +68,7 @@ function FileItem({ model, file }: { model: ProjectModel; file: FileNode }) {
     >
       <Icon name="file" />
       <span class="file-name">{file.name}</span>
+      {model.isFileHidden(path) && <HiddenFileMarker />}
       <span class="file-status" data-change={changeKind} title={label} aria-label={label}>
         {letter}
       </span>

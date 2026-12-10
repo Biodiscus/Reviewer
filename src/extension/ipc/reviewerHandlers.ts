@@ -2,29 +2,29 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ReviewPaneSnapshot } from "../../common/ipc/reviewPaneMessages";
 import type { WebviewEvent } from "../../common/ipc/webviewMessages";
-import type { RecentEntry } from "../../common/reviewerApi";
+import type { RecentEntry, Settings } from "../../common/reviewerApi";
 import { resolveProjectFilePath } from "../../main/files/projectFilePath";
 import { ClaudeCli } from "../../main/claude/claudeCli";
 import { WorkspaceWatcher } from "../watching/workspaceWatcher";
 import { ReviewService } from "../../main/review/reviewService";
 import { AttachmentStore } from "../../main/storage/attachmentStore";
-import { SettingsStore } from "../../main/storage/settingsStore";
+
 import { RequestRouter } from "./requestRouter";
 import type { ReviewPaneRelay } from "./reviewPaneRelay";
 
 export interface ReviewerHandlersOptions {
   claudeExecutable: string;
   projectDirectory: string;
-  storageDirectory: string;
   sendEvent: (event: WebviewEvent) => void;
   reviewPaneRelay: ReviewPaneRelay;
   openFileInEditor: (absolutePath: string) => Promise<void>;
   openFileView: (projectPath: string) => void;
   takePendingFile: () => string | undefined;
+  readSettings: () => Settings;
 }
 
 export class ReviewerHandlers {
-  private readonly settingsStore: SettingsStore;
+
   private readonly attachmentStore: AttachmentStore;
   private readonly claudeCli: ClaudeCli;
   private readonly reviewService: ReviewService;
@@ -36,6 +36,7 @@ export class ReviewerHandlers {
   private readonly openFileInEditor: (absolutePath: string) => Promise<void>;
   private readonly openFileView: (projectPath: string) => void;
   private readonly takePendingFile: () => string | undefined;
+  private readonly readSettings: () => Settings;
 
   constructor(options: ReviewerHandlersOptions) {
     this.projectDirectory = options.projectDirectory;
@@ -44,11 +45,12 @@ export class ReviewerHandlers {
     this.openFileInEditor = options.openFileInEditor;
     this.openFileView = options.openFileView;
     this.takePendingFile = options.takePendingFile;
-    this.settingsStore = new SettingsStore(path.join(options.storageDirectory, "settings.json"));
+    this.readSettings = options.readSettings;
     this.attachmentStore = new AttachmentStore(path.join(tmpdir(), "reviewer-attachments"));
     this.claudeCli = new ClaudeCli(options.claudeExecutable, this.attachmentStore.directory);
     const findProject = (projectPath: unknown) => this.findProject(projectPath);
-    this.reviewService = new ReviewService(findProject, this.claudeCli, this.settingsStore);
+    const settingsStore = { get: async () => this.readSettings() };
+    this.reviewService = new ReviewService(findProject, this.claudeCli, settingsStore);
   }
 
   createRouter(): RequestRouter {
@@ -71,7 +73,7 @@ export class ReviewerHandlers {
       "claude:get-usage-limits": () => this.claudeCli.getUsageLimits(),
       "claude:submit-review": (projectPath, prompt) =>
         reviewService.submitReview(projectPath, prompt, (step) => this.sendEvent({ event: "claude:step", payload: step })),
-      "settings:get": () => this.settingsStore.get(),
+      "settings:get": async () => this.readSettings(),
       "project:watch": (projectPath) => this.watchProject(projectPath),
       "editor:open-file": async (filePath) =>
         this.openFileInEditor(resolveProjectFilePath(this.projectDirectory, filePath as string)),
@@ -84,6 +86,7 @@ export class ReviewerHandlers {
   dispose(): void {
     this.projectWatcher?.close();
   }
+
 
   private async findProject(projectPath: unknown): Promise<RecentEntry> {
     if (projectPath !== this.projectDirectory) {
