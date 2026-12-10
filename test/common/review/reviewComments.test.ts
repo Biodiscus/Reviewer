@@ -340,6 +340,15 @@ test("an accepted suggestion shows the thread as accepted", () => {
   assert.equal(getThreadStatus(review.getMessages(readme)), "accepted");
 });
 
+test("a new comment on an accepted thread makes it pending again", () => {
+  const review = reviewAnsweredByClaude(readme);
+  review.acceptLatestSuggestion(readme);
+
+  review.addMessage(readme, "One more thing", createdAt);
+
+  assert.equal(getThreadStatus(review.getMessages(readme)), undefined);
+});
+
 test("a rejected suggestion keeps the thread rejected while the reason is pending", () => {
   const review = reviewAnsweredByClaude(readme);
 

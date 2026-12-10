@@ -101,7 +101,9 @@ export function isAnsweredByClaude(messages: ReviewMessage[]): boolean {
 
 export function getThreadStatus(messages: ReviewMessage[]): ThreadStatus | undefined {
   const suggestionStatus = findLastClaudeMessage(messages)?.suggestionStatus;
-  if (suggestionStatus) {
+  const hasPendingMessage = messages.some((message) => message.isPending);
+  const isReopened = suggestionStatus === "accepted" && hasPendingMessage;
+  if (suggestionStatus && !isReopened) {
     return suggestionStatus;
   }
   return isAnsweredByClaude(messages) ? "answered" : undefined;
