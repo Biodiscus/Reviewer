@@ -1606,3 +1606,44 @@ button.reject-suggestion-button:hover:not(:disabled) {
   justify-content: space-between;
   padding-right: var(--space-2);
 }
+
+/* In VS Code the pane looks like a native sidebar list: flat rows, hover fill, toolbar-style buttons. */
+body:has(.standalone-review-pane) {
+  padding: 0;
+}
+
+.standalone-review-pane {
+  min-height: 100vh;
+  background: var(--color-surface);
+}
+
+.standalone-review-pane .review-pane {
+  background: transparent;
+  border-left: none;
+}
+
+.standalone-review-pane .review-pane h2 {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.standalone-review-pane .review-pane li {
+  min-height: var(--size-row);
+  padding: var(--space-1) var(--space-2);
+  border-top: none;
+  font-size: var(--font-size-small);
+}
+
+.standalone-review-pane .review-pane li:hover {
+  background: var(--color-hover);
+}
+
+.standalone-review-pane .review-pane button {
+  min-width: var(--size-control-small);
+  height: var(--size-control-small);
+  padding: 0 var(--space-1);
+}
+
+.standalone-review-pane .review-pane button:hover:not(:disabled) {
+  border-color: transparent;
+}
