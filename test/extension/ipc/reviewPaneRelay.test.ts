@@ -4,7 +4,7 @@ import type { ReviewPaneCommand, ReviewPaneSnapshot } from "../../../src/common/
 import { ReviewPaneRelay } from "../../../src/extension/ipc/reviewPaneRelay";
 
 const SNAPSHOT: ReviewPaneSnapshot = { threads: [], claudeStatus: undefined, claudeSteps: [] };
-const COMMAND: ReviewPaneCommand = { kind: "send" };
+const COMMAND: ReviewPaneCommand = { kind: "send", generalComment: "" };
 
 test("a published review is kept for a pane that opens later", () => {
   const relay = new ReviewPaneRelay();

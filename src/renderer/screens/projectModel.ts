@@ -6,6 +6,8 @@ import { isCommentedContextLine, showCommentedSections } from "../../common/revi
 import {
   buildReviewPrompt,
   commentKey,
+  GENERAL_COMMENT_TARGET,
+  isGeneralComment,
   type CommentedLine,
   type CommentTarget,
 } from "../../common/review/reviewComments.js";
@@ -375,6 +377,11 @@ export class ProjectModel {
     return this.reviewerApi.saveSettings({ ...this.settings.value, uiScalePercent: clampUiScalePercent(percent) });
   }
 
+  async sendReview(generalComment: string): Promise<void> {
+    this.review.change((review) => review.addMessage(GENERAL_COMMENT_TARGET, generalComment, new Date()));
+    await this.submitReview();
+  }
+
   async submitReview(): Promise<void> {
     if (this.claudeStatus.value?.kind === "waiting") {
       return;
@@ -418,12 +425,13 @@ export class ProjectModel {
     const latestFileTree = await this.reviewerApi.getChangedFileTree(this.projectPath);
     const latestPaths = new Set(latestFileChanges.map((fileChange) => fileChange.changedFile.path));
     const changedPaths = this.findChangedPaths(latestFileChanges);
+    const isKept = (target: CommentTarget) => isGeneralComment(target) || latestPaths.has(target.path);
 
     this.review.change((review) => {
-      review.all.filter((thread) => !latestPaths.has(thread.target.path)).forEach((thread) => review.removeThread(thread.target));
+      review.all.filter((thread) => !isKept(thread.target)).forEach((thread) => review.removeThread(thread.target));
       changedPaths.forEach((path) => review.markFileOutdated(path));
     });
-    this.drafts.value = new Map([...this.drafts.value].filter(([, draft]) => latestPaths.has(draft.target.path)));
+    this.drafts.value = new Map([...this.drafts.value].filter(([, draft]) => isKept(draft.target)));
     this.fullDiffLinesByPath.value = new Map(
       [...this.fullDiffLinesByPath.value].filter(([path]) => !changedPaths.includes(path)),
     );

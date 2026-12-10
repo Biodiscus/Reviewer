@@ -139,6 +139,8 @@ test("streamed Claude steps from the main process show while the review is runni
   await saveCommentThroughUi(container, "Why?");
   container.querySelector<HTMLElement>('[aria-label="Send review to Claude"]')!.click();
   await settle();
+  container.querySelector<HTMLElement>('[aria-label="Send"]')!.click();
+  await settle();
 
   callbacks.claudeStep({ kind: "text", text: "Looking at app.ts" });
   await settle();

@@ -4,7 +4,7 @@ import type { ReviewPaneActions } from "../screens/reviewPane.js";
 export function createCommandSender(sendCommand: (command: ReviewPaneCommand) => void): ReviewPaneActions {
   return {
     discardReview: () => sendCommand({ kind: "discard" }),
-    submitReview: () => sendCommand({ kind: "send" }),
+    sendReview: (generalComment) => sendCommand({ kind: "send", generalComment }),
     showComment: (target) => sendCommand({ kind: "show", target }),
     editComment: (target) => sendCommand({ kind: "edit", target }),
     removeThread: (target) => sendCommand({ kind: "remove", target }),
@@ -20,7 +20,7 @@ export function runReviewPaneCommand(actions: ReviewPaneActions, command: Review
     case "discard":
       return actions.discardReview();
     case "send":
-      return actions.submitReview();
+      return actions.sendReview(command.generalComment);
     case "show":
       return actions.showComment(command.target);
     case "edit":

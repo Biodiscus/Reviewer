@@ -12,6 +12,12 @@ export interface CommentTarget {
   line?: CommentedLine;
 }
 
+export const GENERAL_COMMENT_TARGET: CommentTarget = { path: "" };
+
+export function isGeneralComment(target: CommentTarget): boolean {
+  return target.path === GENERAL_COMMENT_TARGET.path;
+}
+
 export type MessageAuthor = "user" | "claude";
 
 export type SuggestionStatus = "accepted" | "rejected";
@@ -42,6 +48,9 @@ export function commentKey(target: CommentTarget): string {
 }
 
 export function describeTarget(target: CommentTarget): string {
+  if (isGeneralComment(target)) {
+    return "General comment";
+  }
   if (!target.line) {
     return target.path;
   }
@@ -53,6 +62,7 @@ export function describeTarget(target: CommentTarget): string {
 
 const REVIEW_INTRODUCTION =
   "I reviewed your changes. Write a reply to every thread below and report it with the thread number. " +
+  "A thread named General comment is about the whole change, not about one file. " +
   "put the complete replacement lines in a ```suggestion code block in your reply. Keep the code complete, " +
   "but make everything else brief and terse: no filler, no preamble. " +
   "A comment can have attached files or images, given by file path: read them to see them. " +

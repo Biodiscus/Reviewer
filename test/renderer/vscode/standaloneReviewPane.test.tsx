@@ -35,11 +35,17 @@ test("the reviews of the snapshot are listed and follow the next snapshot", asyn
   assert.equal(container.querySelectorAll(".review-pane li").length, 0);
 });
 
-test("sending the review from the pane becomes a command", () => {
+test("sending the review from the pane becomes a command with the general comment", async () => {
   const commands: unknown[] = [];
   const container = mount(<StandaloneReviewPane snapshot={signal(SNAPSHOT)} actions={createCommandSender((command) => commands.push(command))} />);
 
   container.querySelector<HTMLElement>('[aria-label="Send review to Claude"]')!.click();
+  await settle();
+  const textarea = container.querySelector("textarea")!;
+  textarea.value = "Focus on errors";
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+  container.querySelector<HTMLElement>('[aria-label="Send"]')!.click();
 
-  assert.deepEqual(commands, [{ kind: "send" }]);
+  assert.deepEqual(commands, [{ kind: "send", generalComment: "Focus on errors" }]);
 });

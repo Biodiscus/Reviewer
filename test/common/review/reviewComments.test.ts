@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   buildReviewPrompt,
   describeTarget,
+  GENERAL_COMMENT_TARGET,
   getThreadStatus,
   isAnsweredByClaude,
   ReviewComments,
@@ -399,4 +400,15 @@ test("editing a message replaces its attachments", () => {
   review.editMessage(readme, 0, "See the log", []);
 
   assert.deepEqual(review.getMessages(readme)[0].attachments, []);
+});
+
+test("a general comment is described as such and is told to Claude as a thread about the whole change", () => {
+  const review = new ReviewComments();
+  review.addMessage(GENERAL_COMMENT_TARGET, "Split this into two changes", createdAt);
+
+  const prompt = buildReviewPrompt(review.pending);
+
+  assert.equal(describeTarget(GENERAL_COMMENT_TARGET), "General comment");
+  assert.match(prompt, /## Thread 1: General comment\n\nReviewer: Split this into two changes/);
+  assert.match(prompt, /A thread named General comment is about the whole change/);
 });

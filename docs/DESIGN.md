@@ -355,6 +355,10 @@ motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. Th
 The changes overview uses it centred with "Loading changes…" (`.loading-state`) until the diffs arrive.
 Claude's progress in the review pane uses it (`.claude-status`). Beside the spinner it shows Claude's last step on one line; an expand icon button opens a dialog
 (`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live.
+The send icon button in the review pane header opens a popover under the header (`.send-popover`, the menu look: `--color-bg`,
+1px border, `--radius`, `--shadow-menu`, the full pane width minus a `--space-2` margin). It is part of the pane's flow and pushes the list down, so a short pane scrolls instead of clipping it: a muted
+explanation, a textarea for an optional general comment (saved as the "General comment" thread, shown at the top of the
+overview) and cancel and send icon buttons, send being the primary one. Escape or a click outside closes it.
 
 ### Review components
 

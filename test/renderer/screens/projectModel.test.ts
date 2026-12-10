@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { Attachment, ReviewReply } from "../../../src/common/reviewerApi";
+import { GENERAL_COMMENT_TARGET } from "../../../src/common/review/reviewComments";
 import { OVERVIEW_TAB_ID } from "../../../src/renderer/screens/projectModel.js";
 import { settle } from "../support/dom.js";
 import { addComment, ADDED_LINE_TARGET, CHANGED_FILE, CHANGED_PATH, FILE_TARGET, loadProjectModel, PROJECT_PATH } from "../support/project.js";
@@ -415,4 +416,16 @@ test("with an editor a file title opens the file view of the editor", async () =
 
   assert.deepEqual(openedPaths, [CHANGED_PATH]);
   assert.equal(model.activeTabId.value, OVERVIEW_TAB_ID);
+});
+
+test("a general comment stays when the changed files are refreshed, a comment on a vanished file does not", async () => {
+  let changedFiles = [CHANGED_FILE, { path: "src/gone.ts", status: "M" as const }];
+  const { model } = await loadProjectModel({ listChangedFiles: async () => changedFiles });
+  await addComment(model, GENERAL_COMMENT_TARGET, "Overall");
+  await addComment(model, { path: "src/gone.ts" }, "Remove?");
+
+  changedFiles = [CHANGED_FILE];
+  await model.loadChanges();
+
+  assert.deepEqual(model.review.comments.all.map((thread) => thread.target), [GENERAL_COMMENT_TARGET]);
 });

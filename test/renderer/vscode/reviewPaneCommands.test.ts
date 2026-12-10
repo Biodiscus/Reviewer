@@ -10,7 +10,7 @@ const CHANGES = { suggestion: "const count = 3;", fileEdits: [] };
 function createRecordingActions(calls: unknown[][]): ReviewPaneActions {
   return {
     discardReview: () => calls.push(["discardReview"]),
-    submitReview: () => calls.push(["submitReview"]),
+    sendReview: (generalComment) => calls.push(["sendReview", generalComment]),
     showComment: (target) => calls.push(["showComment", target]),
     editComment: (target) => calls.push(["editComment", target]),
     removeThread: (target) => calls.push(["removeThread", target]),
@@ -23,7 +23,7 @@ function createRecordingActions(calls: unknown[][]): ReviewPaneActions {
 
 function callEveryAction(actions: ReviewPaneActions): void {
   actions.discardReview();
-  actions.submitReview();
+  actions.sendReview("Focus on errors");
   actions.showComment(TARGET);
   actions.editComment(TARGET);
   actions.removeThread(TARGET);

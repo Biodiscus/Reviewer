@@ -1573,6 +1573,33 @@ button.reject-suggestion-button:hover:not(:disabled) {
   }
 }
 
+.send-popover {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-menu);
+}
+
+.send-popover p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.send-popover textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 10em;
+  padding: var(--space-2);
+  font: inherit;
+  resize: vertical;
+}
+
 .review-pane-header {
   display: flex;
   align-items: center;

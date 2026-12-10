@@ -12,7 +12,7 @@ export interface ReviewPaneSnapshot {
 
 export type ReviewPaneCommand =
   | { kind: "discard" }
-  | { kind: "send" }
+  | { kind: "send"; generalComment: string }
   | { kind: "show"; target: CommentTarget }
   | { kind: "edit"; target: CommentTarget }
   | { kind: "remove"; target: CommentTarget }

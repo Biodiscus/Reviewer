@@ -7,16 +7,17 @@ import {
   type ReviewThread,
 } from "../../common/review/reviewComments.js";
 import { findOpenChanges } from "../../common/review/suggestion.js";
-import { h, Fragment, useRef, type RefObject } from "../vendor/preact.js";
+import { h, Fragment, useRef, useState, type RefObject } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge, type SuggestionActions } from "../review/suggestionButtons.js";
 import { IconButton } from "../ui/iconButton.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
 import type { ClaudeStep } from "../../common/reviewerApi";
 import type { ProjectModel } from "./projectModel.js";
+import { SendReviewPopover } from "./sendReviewPopover.js";
 
 export interface ReviewPaneActions {
   discardReview(): void;
-  submitReview(): void;
+  sendReview(generalComment: string): void;
   showComment(target: CommentTarget): void;
   editComment(target: CommentTarget): void;
   removeThread(target: CommentTarget): void;
@@ -43,15 +44,22 @@ export function ReviewPane({ model }: { model: ProjectModel }) {
 
 export function ReviewPaneView({ threads, claudeStatus, claudeSteps, actions }: ReviewPaneViewProps) {
   const stepsDialogRef = useRef<HTMLDialogElement>(null);
+  const [isSendPopoverOpen, setIsSendPopoverOpen] = useState(false);
   return (
     <aside class="review-pane">
       <div class="review-pane-header">
         <h2>{`${threads.length} review(s)`}</h2>
         <div>
           <IconButton name="trash2" label="Discard review" onClick={() => actions.discardReview()} />
-          <IconButton name="send" label="Send review to Claude" onClick={() => actions.submitReview()} />
+          <IconButton name="send" label="Send review to Claude" onClick={() => setIsSendPopoverOpen(!isSendPopoverOpen)} />
         </div>
       </div>
+      {isSendPopoverOpen && (
+        <SendReviewPopover
+          onSend={(generalComment) => actions.sendReview(generalComment)}
+          onClose={() => setIsSendPopoverOpen(false)}
+        />
+      )}
       <ul>
         {threads.map((thread) => (
           <ReviewPaneItem key={commentKey(thread.target)} actions={actions} thread={thread} />

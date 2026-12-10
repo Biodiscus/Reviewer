@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { GENERAL_COMMENT_TARGET } from "../../../src/common/review/reviewComments";
 import { ChangesOverview } from "../../../src/renderer/screens/changesOverview.js";
 import { h } from "../../../src/renderer/vendor/preact.js";
 import { mount, settle } from "../support/dom.js";
-import { CHANGED_FILE, loadProjectModel } from "../support/project.js";
+import { addComment, CHANGED_FILE, loadProjectModel } from "../support/project.js";
 
 async function mountOverview(changedPaths: string[]) {
   const changedFiles = changedPaths.map((path) => ({ ...CHANGED_FILE, path }));
@@ -48,4 +49,14 @@ test("a shown hidden file is marked, a regular file is not", async () => {
     .filter((section) => section.querySelector(".hidden-file-marker"))
     .map((section) => section.dataset.path);
   assert.deepEqual(markedPaths, ["src/app.test.ts"]);
+});
+
+test("a general comment is shown above the files", async () => {
+  const { container, model } = await mountOverview(["src/app.ts"]);
+
+  await addComment(model, GENERAL_COMMENT_TARGET, "Overall");
+  await settle();
+
+  assert.equal(container.querySelector(".comment-panel-header")!.textContent?.trim(), "Review on General comment");
+  assert.ok(container.querySelector(".comment-panel")!.compareDocumentPosition(container.querySelector("article")!) & Node.DOCUMENT_POSITION_FOLLOWING);
 });

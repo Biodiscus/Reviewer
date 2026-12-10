@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import type { ReviewReply } from "../../../src/common/reviewerApi";
+import type { ProjectModel } from "../../../src/renderer/screens/projectModel.js";
 import { ReviewPane } from "../../../src/renderer/screens/reviewPane.js";
 import { h } from "../../../src/renderer/vendor/preact.js";
 import { mount, settle } from "../support/dom.js";
@@ -55,14 +56,68 @@ test("going to a thread asks the project to reveal it", async () => {
   assert.deepEqual(model.revealRequest.value, { kind: "thread", target: ADDED_LINE_TARGET });
 });
 
-test("sending the review submits it to Claude", async () => {
-  const { container, model, submitReview } = await mountPane();
+async function openSendPopover(container: HTMLElement, model: ProjectModel): Promise<void> {
   await addComment(model, FILE_TARGET, "Why?");
   await settle();
-
   await click(container, "Send review to Claude");
+}
 
-  assert.equal(submitReview.mock.callCount(), 1);
+async function writeGeneralComment(container: HTMLElement, text: string): Promise<void> {
+  const textarea = container.querySelector("textarea")!;
+  textarea.value = text;
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+}
+
+test("the send button opens a popover and does not submit yet", async () => {
+  const { container, model, submitReview } = await mountPane();
+
+  await openSendPopover(container, model);
+
+  assert.ok(container.querySelector(".send-popover"));
+  assert.equal(submitReview.mock.callCount(), 0);
+});
+
+test("sending with a general comment puts it in the prompt as its own thread", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopover(container, model);
+  await writeGeneralComment(container, "Focus on the error handling");
+
+  await click(container, "Send");
+
+  const [, prompt] = submitReview.mock.calls[0].arguments;
+  assert.match(prompt, /## Thread \d: General comment\n\nReviewer: Focus on the error handling/);
+  assert.equal(container.querySelector(".send-popover"), null);
+});
+
+test("sending without a general comment sends only the written comments", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopover(container, model);
+
+  await click(container, "Send");
+
+  const [, prompt] = submitReview.mock.calls[0].arguments;
+  assert.doesNotMatch(prompt, /## Thread \d: General comment/);
+});
+
+test("cancelling closes the popover without sending", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopover(container, model);
+
+  await click(container, "Cancel");
+
+  assert.equal(container.querySelector(".send-popover"), null);
+  assert.equal(submitReview.mock.callCount(), 0);
+});
+
+test("pressing Escape closes the popover", async () => {
+  const { container, model } = await mountPane();
+  await openSendPopover(container, model);
+
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await settle();
+
+  assert.equal(container.querySelector(".send-popover"), null);
 });
 
 test("discarding the review asks for confirmation and removes the threads", async () => {

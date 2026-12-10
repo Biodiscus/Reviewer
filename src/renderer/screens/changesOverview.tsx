@@ -1,6 +1,8 @@
 import { h, useEffect, useRef, useState } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
+import { GENERAL_COMMENT_TARGET } from "../../common/review/reviewComments.js";
+import { FileComment } from "./fileComment.js";
 import { FileSection } from "./fileSection.js";
 import type { ProjectModel } from "./projectModel.js";
 
@@ -47,6 +49,7 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
 
   return (
     <section class="changes-overview" hidden={isHidden} ref={overviewRef} onScroll={selectFileAtTop}>
+      <FileComment model={model} target={GENERAL_COMMENT_TARGET} />
       {fileChanges.map((fileChange) => (
         <FileSection key={fileChange.changedFile.path} model={model} fileChange={fileChange} />
       ))}
