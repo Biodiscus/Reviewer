@@ -267,6 +267,11 @@ The row menu (`.context-menu`) looks like the message menu, with text items.
 | Viewed | Eye icon in `--color-success` |
 | Has pending comments | Warning badge with the count |
 
+A file row starts with the icon of its language or file type (`.file-type-icon`, 16px, full colour in both themes,
+so the icon is not tinted by the row's text colour). The icons are Material Icon Theme SVGs in `assets/file-icons`;
+`getFileIconPath` in `common` picks one from the file name or extension and falls back to a plain file. Folders keep
+the Lucide folder. The VS Code extension's changed-files tree is native and keeps the icons of the user's icon theme.
+
 A file row ends with one letter for the kind of change, in a tone colour. The full word is its tooltip and accessible
 label. On hover the letter turns to primary text, because success on the hover fill is only 3.9:1 in light and info is
 4.1:1 in dark.
@@ -394,7 +399,8 @@ overview) and cancel and send icon buttons, send being the primary one. Escape o
 
 Lucide (ISC licence), outline style, drawn on a 24px grid and shown at 16px with a 2px stroke, round caps and
 joins. Colour comes from `currentColor`, so icons follow the text colour in both themes. Only the shapes in use are
-copied into `src/renderer/icons/lucide.ts`, with the licence text next to it. Every icon button has a `title` and `aria-label`; an icon
+copied into `src/renderer/icons/lucide.ts`, with the licence text next to it. The one exception is the file type
+icons in file rows (see Lists and trees), whose licence (MIT) sits in `assets/file-icons/LICENSE`. Every icon button has a `title` and `aria-label`; an icon
 that stands alone for information is paired with words.
 
 ## Motion

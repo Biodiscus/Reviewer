@@ -31,6 +31,13 @@ test("folders and files are listed as a tree", async () => {
   );
 });
 
+test("each file shows the icon of its language", async () => {
+  const { container } = await mountExplorer();
+
+  const iconSources = [...container.querySelectorAll("li.file .file-type-icon")].map((icon) => icon.getAttribute("src"));
+  assert.deepEqual(iconSources, ["assets/file-icons/typescript.svg", "assets/file-icons/markdown.svg"]);
+});
+
 test("each file shows how it changed", async () => {
   const { container } = await mountExplorer();
 

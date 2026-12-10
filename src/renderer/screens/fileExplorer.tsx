@@ -1,4 +1,5 @@
 import type { FileTreeNode } from "../../common/reviewerApi";
+import { getFileIconPath } from "../../common/files/fileIcons.js";
 import { getChangeKind, type ChangeKind } from "../../common/git/gitStatus.js";
 import { h } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
@@ -66,7 +67,7 @@ function FileItem({ model, file }: { model: ProjectModel; file: FileNode }) {
       title={path}
       onClick={() => model.selectFile(path)}
     >
-      <Icon name="file" />
+      <img class="file-type-icon" src={getFileIconPath(path)} alt="" />
       <span class="file-name">{file.name}</span>
       {model.isFileHidden(path) && <HiddenFileMarker />}
       <span class="file-status" data-change={changeKind} title={label} aria-label={label}>

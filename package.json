@@ -57,6 +57,7 @@
       "dist/renderer/**",
       "index.html",
       "styles.css",
+      "assets/file-icons/**",
       "build/icon.png",
       "!node_modules/@anthropic-ai/claude-code/**",
       "!node_modules/@anthropic-ai/claude-code-*/**"
