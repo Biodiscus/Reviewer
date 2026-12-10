@@ -398,7 +398,7 @@ export class ProjectModel {
       const replies = await this.reviewerApi.submitReview(this.projectPath, buildReviewPrompt(askedThreads));
       const repliedTargets = this.review.change((review) => review.addClaudeReplies(askedThreads, replies, new Date()));
       repliedTargets.forEach((target) => this.closeEditor(target));
-      this.claudeStatus.value = undefined;
+      this.claudeStatus.value = { kind: "done" };
     } catch (error) {
       this.claudeStatus.value = { kind: "failed", message: (error as Error).message };
     }

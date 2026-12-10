@@ -331,6 +331,10 @@ A badge always carries its meaning in words, never colour alone.
 Full-width row with a tint of 12% of the tone mixed into `--color-surface`, `--radius`, a tone-coloured icon and
 primary-coloured text. No border and no bar on the left. Tones: info, warning, danger, success.
 
+The changes overview shows Claude's progress as an alert above the general comment (`.overview-claude-status`):
+info with a spinner while Claude works, success with a check and a dismiss icon button once it has replied, danger
+with the error message when it failed.
+
 ### Dialogs
 
 `--color-bg`, 1px `--color-line` border, `--radius-window`, `--shadow-dialog`, 16px padding, 12px gap, over a
@@ -354,7 +358,7 @@ skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. 
 motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. The ring is `--size-icon` wide.
 The changes overview uses it centred with "Loading changes…" (`.loading-state`) until the diffs arrive.
 Claude's progress in the review pane uses it (`.claude-status`). Beside the spinner it shows Claude's last step on one line; an expand icon button opens a dialog
-(`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live.
+(`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live. Each step is a `--color-surface` row with a kind icon (message, sparkles for thinking, wrench for a tool call), the tool name as a `.badge` and its target in `--font-mono`; a tool result is the same row with a return arrow, text in `--font-mono`. The newest step uses `--color-text`, older ones `--color-text-muted`.
 The send icon button in the review pane header opens a popover under the header (`.send-popover`, the menu look: `--color-bg`,
 1px border, `--radius`, `--shadow-menu`, the full pane width minus a `--space-2` margin). It is part of the pane's flow and pushes the list down, so a short pane scrolls instead of clipping it: a muted
 explanation, a textarea for an optional general comment (saved as the "General comment" thread, shown at the top of the

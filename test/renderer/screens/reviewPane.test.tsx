@@ -210,6 +210,30 @@ test("a waiting review without steps says Claude is reading", async () => {
   assert.equal(container.querySelector(".claude-last-step")!.textContent, "Claude is reading your review…");
 });
 
+test("a tool step shows the tool name as a badge before what it works on", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  model.addClaudeStep({ kind: "tool", text: "Read src/app.ts" });
+
+  await settle();
+
+  const step = container.querySelector(".claude-steps li")!;
+  assert.equal(step.querySelector(".badge")!.textContent, "Read");
+  assert.equal(step.textContent, "Read src/app.ts");
+});
+
+test("the steps dialog says whether Claude is still working or done", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  await settle();
+  assert.equal(container.querySelector(".claude-run-state")!.textContent, "Working…");
+
+  model.claudeStatus.value = { kind: "done" };
+  await settle();
+
+  assert.equal(container.querySelector(".claude-run-state")!.textContent, "Done");
+});
+
 test("all steps are listed newest first in the steps dialog", async () => {
   const { container, model } = await mountPane();
   model.claudeStatus.value = { kind: "waiting" };

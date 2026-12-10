@@ -137,7 +137,7 @@ test("Claude's reply is added to the thread and the message is no longer pending
       ["claude", "Because.", false],
     ],
   );
-  assert.equal(model.claudeStatus.value, undefined);
+  assert.deepEqual(model.claudeStatus.value, { kind: "done" });
 });
 
 test("a failed review shows the error and keeps the comment pending", async () => {

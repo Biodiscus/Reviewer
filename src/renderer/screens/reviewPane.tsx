@@ -9,7 +9,8 @@ import {
 import { findOpenChanges } from "../../common/review/suggestion.js";
 import { h, Fragment, useRef, useState, type RefObject } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge, type SuggestionActions } from "../review/suggestionButtons.js";
-import { IconButton } from "../ui/iconButton.js";
+import { Icon, IconButton } from "../ui/iconButton.js";
+import type { IconName } from "../icons/lucide.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
 import type { ClaudeStep } from "../../common/reviewerApi";
 import type { ProjectModel } from "./projectModel.js";
@@ -72,7 +73,7 @@ export function ReviewPaneView({ threads, claudeStatus, claudeSteps, actions }: 
           onShowSteps={() => stepsDialogRef.current?.showModal()}
         />
       </section>
-      <ClaudeStepsDialog dialogRef={stepsDialogRef} steps={claudeSteps} />
+      <ClaudeStepsDialog dialogRef={stepsDialogRef} status={claudeStatus} steps={claudeSteps} />
     </aside>
   );
 }
@@ -144,20 +145,70 @@ function ClaudeProgress({ steps, onShowSteps }: { steps: ClaudeStep[]; onShowSte
   );
 }
 
-function ClaudeStepsDialog({ dialogRef, steps }: { dialogRef: RefObject<HTMLDialogElement | null>; steps: ClaudeStep[] }) {
+interface ClaudeStepsDialogProps {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  status: ClaudeStatus | undefined;
+  steps: ClaudeStep[];
+}
+
+function ClaudeStepsDialog({ dialogRef, status, steps }: ClaudeStepsDialogProps) {
   return (
     <dialog ref={dialogRef} class="claude-steps">
       <header>
         <h1>Claude's steps</h1>
+        <ClaudeRunState status={status} />
         <IconButton name="x" label="Close" onClick={() => dialogRef.current?.close()} />
       </header>
       <ol>
         {[...steps].reverse().map((step, index) => (
           <li key={steps.length - index} class={`claude-step-${step.kind}`}>
-            {step.text}
+            <Icon name={STEP_ICONS[step.kind]} />
+            <ClaudeStepText step={step} />
           </li>
         ))}
       </ol>
     </dialog>
+  );
+}
+
+function ClaudeRunState({ status }: { status: ClaudeStatus | undefined }) {
+  if (status?.kind === "waiting") {
+    return (
+      <span class="claude-run-state" role="status">
+        <span class="spinner" role="presentation" />
+        Working…
+      </span>
+    );
+  }
+  if (status?.kind === "done") {
+    return (
+      <span class="claude-run-state" role="status">
+        <Icon name="check" />
+        Done
+      </span>
+    );
+  }
+  if (status?.kind === "failed") {
+    return <span class="claude-run-state" role="status">Failed</span>;
+  }
+  return null;
+}
+
+const STEP_ICONS: Record<ClaudeStep["kind"], IconName> = {
+  text: "messageSquare",
+  thinking: "sparkles",
+  tool: "wrench",
+  toolResult: "cornerUpLeft",
+};
+
+function ClaudeStepText({ step }: { step: ClaudeStep }) {
+  if (step.kind !== "tool") {
+    return <span class="claude-step-text">{step.text}</span>;
+  }
+  const [toolName, ...toolDetail] = step.text.split(" ");
+  return (
+    <span class="claude-step-text">
+      <span class="badge">{toolName}</span> {toolDetail.join(" ")}
+    </span>
   );
 }

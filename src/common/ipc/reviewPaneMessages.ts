@@ -2,7 +2,7 @@ import type { ClaudeStep } from "../reviewerApi";
 import type { CommentTarget, ReviewThread } from "../review/reviewComments";
 import type { OpenChanges } from "../review/suggestion";
 
-export type ClaudeStatus = { kind: "waiting" } | { kind: "failed"; message: string };
+export type ClaudeStatus = { kind: "waiting" } | { kind: "done" } | { kind: "failed"; message: string };
 
 export interface ReviewPaneSnapshot {
   threads: ReviewThread[];
