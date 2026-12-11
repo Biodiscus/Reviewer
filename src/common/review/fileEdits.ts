@@ -6,6 +6,8 @@ export interface FileEdit {
 
 const EDIT_BLOCK = /^```edit +(\S[^\n]*)\n<<<<<<< old\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> new\n```[ \t]*$/gm;
 
+const DELETE_BLOCK = /^```delete +(\S[^\n]*)\n```[ \t]*$/gm;
+
 function withoutFinalNewline(text: string): string {
   return text.replace(/\n$/, "");
 }
@@ -16,6 +18,18 @@ export function findFileEdits(messageText: string): FileEdit[] {
     oldText: withoutFinalNewline(oldText),
     newText: withoutFinalNewline(newText),
   }));
+}
+
+export function findDeletedPaths(messageText: string): string[] {
+  return [...messageText.matchAll(DELETE_BLOCK)].map(([, path]) => path.trim());
+}
+
+export function validateDeletedPaths(candidate: unknown): string[] {
+  const isPath = (path: unknown) => typeof path === "string" && path !== "";
+  if (!Array.isArray(candidate) || candidate.length === 0 || !candidate.every(isPath)) {
+    throw new Error("Rejected file deletions that are not valid");
+  }
+  return [...candidate];
 }
 
 export function validateFileEdits(candidate: unknown): FileEdit[] {

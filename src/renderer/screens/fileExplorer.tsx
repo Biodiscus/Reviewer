@@ -70,9 +70,18 @@ function FileItem({ model, file }: { model: ProjectModel; file: FileNode }) {
       <img class="file-type-icon" src={getFileIconPath(path)} alt="" />
       <span class="file-name">{file.name}</span>
       {model.isFileHidden(path) && <HiddenFileMarker />}
+      {model.viewedPaths.value.has(path) && <ViewedMarker />}
       <span class="file-status" data-change={changeKind} title={label} aria-label={label}>
         {letter}
       </span>
     </li>
+  );
+}
+
+function ViewedMarker() {
+  return (
+    <span class="viewed-marker" title="Viewed" aria-label="Viewed">
+      <Icon name="eye" />
+    </span>
   );
 }

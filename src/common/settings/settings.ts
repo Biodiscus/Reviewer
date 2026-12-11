@@ -9,6 +9,7 @@ const THEMES: Theme[] = ["system", "light", "dark"];
 const ACCENTS: Accent[] = ["green", "blue", "purple", "orange"];
 const DIFF_FONT_SIZE_RANGE = { min: 8, max: 32 };
 const TAB_SIZE_RANGE = { min: 1, max: 16 };
+const AUTO_SEND_DELAY_SECONDS_RANGE = { min: 1, max: 300 };
 const RECENT_LIST_SIZE_RANGE = { min: 1, max: 50 };
 const EMAIL_PATTERN = /^\S+@\S+$/;
 
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showOnlyMonospaceFonts: true,
   showFontLigatures: false,
   showContextLines: true,
+  markViewedOnScroll: true,
   hiddenFilePatterns: DEFAULT_HIDDEN_FILE_PATTERNS,
   openProjectsInNewWindow: false,
   recentListSize: 10,
@@ -29,6 +31,8 @@ export const DEFAULT_SETTINGS: Settings = {
   gravatarEmail: "",
   claudeModel: DEFAULT_CLAUDE_MODEL,
   claudeEffort: "high",
+  autoSendReview: true,
+  autoSendDelaySeconds: 10,
   keymap: DEFAULT_KEYMAP,
 };
 
@@ -46,6 +50,9 @@ export function validateSettings(value: unknown): Settings {
   if (typeof candidate.showContextLines !== "boolean") {
     throw new Error(`Invalid showContextLines: ${candidate.showContextLines}`);
   }
+  if (typeof candidate.markViewedOnScroll !== "boolean") {
+    throw new Error(`Invalid markViewedOnScroll: ${candidate.markViewedOnScroll}`);
+  }
   if (typeof candidate.showOnlyMonospaceFonts !== "boolean") {
     throw new Error(`Invalid showOnlyMonospaceFonts: ${candidate.showOnlyMonospaceFonts}`);
   }
@@ -60,6 +67,9 @@ export function validateSettings(value: unknown): Settings {
   }
   if (typeof candidate.gravatarEmail !== "string" || !isEmptyOrEmail(candidate.gravatarEmail.trim())) {
     throw new Error(`Invalid gravatarEmail: ${candidate.gravatarEmail}`);
+  }
+  if (typeof candidate.autoSendReview !== "boolean") {
+    throw new Error(`Invalid autoSendReview: ${candidate.autoSendReview}`);
   }
   if (!CLAUDE_MODEL_OPTIONS.some((model) => model.id === candidate.claudeModel)) {
     throw new Error(`Invalid claudeModel: ${candidate.claudeModel}`);
@@ -77,6 +87,7 @@ export function validateSettings(value: unknown): Settings {
     showOnlyMonospaceFonts: candidate.showOnlyMonospaceFonts,
     showFontLigatures: candidate.showFontLigatures,
     showContextLines: candidate.showContextLines,
+    markViewedOnScroll: candidate.markViewedOnScroll,
     hiddenFilePatterns: validateHiddenFilePatterns(candidate.hiddenFilePatterns),
     openProjectsInNewWindow: candidate.openProjectsInNewWindow,
     recentListSize: readIntegerInRange("recentListSize", candidate.recentListSize, RECENT_LIST_SIZE_RANGE),
@@ -84,6 +95,12 @@ export function validateSettings(value: unknown): Settings {
     gravatarEmail: candidate.gravatarEmail.trim(),
     claudeModel: candidate.claudeModel as string,
     claudeEffort: candidate.claudeEffort as ClaudeEffort,
+    autoSendReview: candidate.autoSendReview,
+    autoSendDelaySeconds: readIntegerInRange(
+      "autoSendDelaySeconds",
+      candidate.autoSendDelaySeconds,
+      AUTO_SEND_DELAY_SECONDS_RANGE,
+    ),
     keymap: validateKeymap(candidate.keymap),
   };
 }

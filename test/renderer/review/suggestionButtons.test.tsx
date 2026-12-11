@@ -11,7 +11,7 @@ const REMOVED_TARGET: CommentTarget = { path: "a.ts", line: { kind: "removed", s
 
 const FILE_EDIT = { path: "package.json", oldText: "", newText: "x" };
 
-function mountButtons(target: CommentTarget, changes: OpenChanges = { suggestion: "let x = 2;", fileEdits: [] }) {
+function mountButtons(target: CommentTarget, changes: OpenChanges = { suggestion: "let x = 2;", fileEdits: [], deletedPaths: [] }) {
   const actions = { apply: mock.fn(), reject: mock.fn() };
   const container = mount(<SuggestionButtons target={target} changes={changes} actions={actions} />);
   return { container, actions };
@@ -24,7 +24,7 @@ test("applying hands the target and the changes to the apply action", () => {
 
   assert.deepEqual(actions.apply.mock.calls[0].arguments, [
     ADDED_TARGET,
-    { suggestion: "let x = 2;", fileEdits: [] },
+    { suggestion: "let x = 2;", fileEdits: [], deletedPaths: [] },
   ]);
 });
 
@@ -50,7 +50,7 @@ test("a suggestion on a whole file can only be rejected", () => {
 });
 
 test("file edits can be applied from a removed line and from a whole file", () => {
-  const changes = { fileEdits: [FILE_EDIT] };
+  const changes = { fileEdits: [FILE_EDIT], deletedPaths: [] };
 
   assert.ok(mountButtons(REMOVED_TARGET, changes).container.querySelector('[aria-label="Apply the suggestion"]'));
   assert.ok(mountButtons({ path: "a.ts" }, changes).container.querySelector('[aria-label="Apply the suggestion"]'));

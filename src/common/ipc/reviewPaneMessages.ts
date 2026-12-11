@@ -8,6 +8,7 @@ export interface ReviewPaneSnapshot {
   threads: ReviewThread[];
   claudeStatus: ClaudeStatus | undefined;
   claudeSteps: ClaudeStep[];
+  autoSendDelaySeconds: number | undefined;
 }
 
 export type ReviewPaneCommand =

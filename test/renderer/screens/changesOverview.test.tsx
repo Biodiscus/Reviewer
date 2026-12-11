@@ -60,34 +60,3 @@ test("a general comment is shown above the files", async () => {
   assert.equal(container.querySelector(".comment-panel-header")!.textContent?.trim(), "Review on General comment");
   assert.ok(container.querySelector(".comment-panel")!.compareDocumentPosition(container.querySelector("article")!) & Node.DOCUMENT_POSITION_FOLLOWING);
 });
-
-test("the overview says Claude is working while a review is being answered", async () => {
-  const { container, model } = await mountOverview(["src/app.ts"]);
-
-  model.claudeStatus.value = { kind: "waiting" };
-  await settle();
-
-  assert.equal(container.querySelector(".overview-claude-status")!.textContent, "Claude is working on your review…");
-});
-
-test("the overview says when Claude has replied and the message can be dismissed", async () => {
-  const { container, model } = await mountOverview(["src/app.ts"]);
-
-  model.claudeStatus.value = { kind: "done" };
-  await settle();
-  assert.equal(container.querySelector(".overview-claude-status")!.textContent, "Claude has replied to your review.");
-
-  container.querySelector<HTMLElement>('.overview-claude-status button[title="Dismiss"]')!.click();
-  await settle();
-
-  assert.equal(container.querySelector(".overview-claude-status"), null);
-});
-
-test("the overview shows why Claude failed", async () => {
-  const { container, model } = await mountOverview(["src/app.ts"]);
-
-  model.claudeStatus.value = { kind: "failed", message: "Claude is not logged in" };
-  await settle();
-
-  assert.equal(container.querySelector(".overview-claude-status")!.textContent, "Claude is not logged in");
-});

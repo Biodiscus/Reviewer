@@ -34,11 +34,13 @@ export function createFakeReviewerApi(overrides: Partial<ReviewerApi> = {}): Fak
     submitReview: async () => [],
     applySuggestion: async () => {},
     applyFileEdits: async () => {},
+    deleteFiles: async () => {},
     savePastedImage: async (bytes, mimeType) => {
       savedImages.push({ bytes, mimeType });
       return `/attachments/pasted-${savedImages.length}.png`;
     },
     chooseAttachments: async (): Promise<Attachment[]> => [],
+    confirm: async () => true,
     onShowSettings: () => {},
     onProjectChanged: () => {},
     onSettingsChanged: () => {},

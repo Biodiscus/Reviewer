@@ -83,6 +83,8 @@ Added lines use a cooler green than the accent, so a diff never looks like a suc
 | `--color-diff-added-word` | Added gutter (line-number cells); changed words once the app marks them | `#c2ebd1` | `#1d3d2a` |
 | `--color-diff-removed-line` | Removed line background | `#fdeaea` | `#3a1f22` |
 | `--color-diff-removed-word` | Removed gutter (line-number cells); changed words once the app marks them | `#f8cdcd` | `#4a2629` |
+| `--color-find-match` | Text found by the find bar | `#fff0a8` | `#4a4200` |
+| `--color-find-active-match` | The found text the find bar is on | `#ffb347` | `#7a4500` |
 | `--color-syntax-keyword` | Keywords | `#6438b6` | `#c8aafa` |
 | `--color-syntax-string` | Strings | `#0954a9` | `#81bcff` |
 | `--color-syntax-number` | Numbers | `#774d00` | `#e3b341` |
@@ -113,6 +115,7 @@ add hex values in TypeScript. Types use `--color-syntax-type` directly through a
 | Warning on bg / surface | 5.9 / 5.3 | 8.6 / 7.9 |
 | Info on bg / surface | 5.9 / 5.3 | 5.4 / 4.9 |
 | Success / warning / danger / info on selection | 4.6 / 5.3 / 5.2 / 5.3 | 6.5 / 7.2 / 5.5 / 4.5 |
+| Text on find match / active find match | 15.0 / 9.7 | 6.8 / 5.3 |
 | Text on alert tints | 12.8 to 13.3 | 8.1 to 8.7 |
 
 Any new pair must be checked before use. Disabled controls are exempt, but are never the only way to read something.
@@ -264,7 +267,7 @@ The row menu (`.context-menu`) looks like the message menu, with text items.
 | Hover | `--color-hover` fill, primary text |
 | Selected | `--color-selection` fill, primary text, 2px inset `--color-accent-text` bar on the left |
 | Focus | Inset focus outline |
-| Viewed | Eye icon in `--color-success` |
+| Viewed | Eye icon (`.viewed-marker`) in `--color-success`, after the file name |
 | Has pending comments | Warning badge with the count |
 
 A file row starts with the icon of its language or file type (`.file-type-icon`, 16px, full colour in both themes,
@@ -336,10 +339,6 @@ A badge always carries its meaning in words, never colour alone.
 Full-width row with a tint of 12% of the tone mixed into `--color-surface`, `--radius`, a tone-coloured icon and
 primary-coloured text. No border and no bar on the left. Tones: info, warning, danger, success.
 
-The changes overview shows Claude's progress as an alert above the general comment (`.overview-claude-status`):
-info with a spinner while Claude works, success with a check and a dismiss icon button once it has replied, danger
-with the error message when it failed.
-
 ### Dialogs
 
 `--color-bg`, 1px `--color-line` border, `--radius-window`, `--shadow-dialog`, 16px padding, 12px gap, over a
@@ -363,11 +362,11 @@ skeleton bars (10px high, `--color-line`, `--radius`) when the layout is known. 
 motion. `--duration-spinner` (800ms, 2400ms with reduced motion) is one turn. The ring is `--size-icon` wide.
 The changes overview uses it centred with "Loading changes…" (`.loading-state`) until the diffs arrive.
 Claude's progress in the review pane uses it (`.claude-status`). Beside the spinner it shows Claude's last step on one line; an expand icon button opens a dialog
-(`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live. Each step is a `--color-surface` row with a kind icon (message, sparkles for thinking, wrench for a tool call), the tool name as a `.badge` and its target in `--font-mono`; a tool result is the same row with a return arrow, text in `--font-mono`. The newest step uses `--color-text`, older ones `--color-text-muted`.
+(`.claude-steps`, the settings dialog look at content height) listing every step, newest first, live. Each step is a `--color-surface` row with a kind icon (message, sparkles for thinking, wrench for a tool call), the tool name as a `.badge` and its target in `--font-mono`; a tool result is the same row with a return arrow, text in `--font-mono`, coloured with the syntax palette when the tool call before it names a file of a known language. The newest step uses `--color-text`, older ones `--color-text-muted`. A row never shrinks; its text is cut at `--lines-step-collapsed` (3) lines until the chevron icon button on the row expands it (chevron-down to expand, chevron-up to collapse again).
 The send icon button in the review pane header opens a popover under the header (`.send-popover`, the menu look: `--color-bg`,
 1px border, `--radius`, `--shadow-menu`, the full pane width minus a `--space-2` margin). It is part of the pane's flow and pushes the list down, so a short pane scrolls instead of clipping it: a muted
 explanation, a textarea for an optional general comment (saved as the "General comment" thread, shown at the top of the
-overview) and cancel and send icon buttons, send being the primary one. Escape or a click outside closes it.
+overview) and cancel and send icon buttons, send being the primary one. Escape or a click outside closes it. While the automatic send is counting down, the seconds left show in `--color-text-muted` (`.auto-send-countdown`, `--font-size-small`) to the left of the cancel and send buttons. The "Send the review automatically when inactive" checkbox and the "Seconds of inactivity before sending" number (1 to 300, default 10) in the General settings control it. Typing in the textarea stops the countdown; the review is then only sent with the send button.
 
 ### Review components
 
@@ -377,7 +376,7 @@ overview) and cancel and send icon buttons, send being the primary one. Escape o
   cells use the word tints, with `--color-diff-added` and `--color-danger` for the signs. Changed words inside a
   line use the word tints with a 2px radius.
 - **Hunk header:** `--color-surface` background, muted `--font-mono` text.
-- **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right.
+- **File header:** 48px, `--color-surface`, path in `--font-mono`, full-size (28px) icon buttons and the Viewed toggle on the right. A file with review threads uses a `--color-selection` fill and `--color-accent-text` text instead (contrast of accent text on selection: see the accent table).
 - **File history bar:** sticky bar at the top of an opened file, `--color-surface` with a 1px `--color-line` bottom
   border and 8px / 12px padding. It holds a select with the working tree and every commit that touched the file
   (short id and message), and a "Show changes" toggle (same `.toggle-label` as Viewed) while a commit is selected.
@@ -394,6 +393,8 @@ overview) and cancel and send icon buttons, send being the primary one. Escape o
     the comment text or under the editor. `--color-surface` background, 1px `--color-line-strong` border, `--radius`.
   - Outdated: muted text and a neutral "Outdated" badge.
   - Resolved: a success "Resolved" badge.
+  - Applied and collapsed: the thread header uses `--color-selection` instead of `--color-surface`
+    (`--color-text-muted` on it: contrast 5.5 in light and 5.1 in dark).
 
 ## Iconography
 

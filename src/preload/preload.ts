@@ -29,8 +29,10 @@ const reviewerApi: ReviewerApi = {
   applySuggestion: (projectPath, filePath, request) =>
     invoke("review:apply-suggestion", projectPath, filePath, request),
   applyFileEdits: (projectPath, edits) => invoke("review:apply-file-edits", projectPath, edits),
+  deleteFiles: (projectPath, filePaths) => invoke("review:delete-files", projectPath, filePaths),
   savePastedImage: (bytes, mimeType) => invoke("review:save-pasted-image", bytes, mimeType),
   chooseAttachments: () => invoke("review:choose-attachments"),
+  confirm: (message) => invoke("dialog:confirm", message),
   getAppVersion: () => invoke("app:get-version"),
   checkForUpdates: () => invoke("updates:check"),
   onShowSettings: (callback) => {

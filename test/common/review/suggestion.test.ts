@@ -162,7 +162,7 @@ test("a suggestion request with a reversed line range is rejected", () => {
 test("a suggestion in Claude's latest answer is open", () => {
   const answer = messageWithText("```suggestion\nnew\n```");
 
-  assert.deepEqual(findOpenChanges([answer]), { suggestion: "new", fileEdits: [] });
+  assert.deepEqual(findOpenChanges([answer]), { suggestion: "new", fileEdits: [], deletedPaths: [] });
 });
 
 test("file edits in Claude's latest answer are open without a suggestion", () => {
@@ -174,6 +174,15 @@ test("file edits in Claude's latest answer are open without a suggestion", () =>
   assert.deepEqual(changes?.fileEdits, [{ path: "a.ts", oldText: "x", newText: "y" }]);
 });
 
+test("a file deletion in Claude's latest answer is open and can be applied from any comment", () => {
+  const answer = messageWithText("```delete a.ts\n```");
+
+  const changes = findOpenChanges([answer]);
+
+  assert.deepEqual(changes?.deletedPaths, ["a.ts"]);
+  assert.equal(canApplyChanges({ path: "b.ts" }, changes!), true);
+});
+
 test("an answer without a suggestion or file edits has no open changes", () => {
   assert.equal(findOpenChanges([messageWithText("no change needed")]), undefined);
 });
@@ -183,10 +192,10 @@ test("file edits can be applied from any comment, a suggestion only from an adde
   const addedLine: CommentTarget = { path: "a.ts", line: { kind: "added", startNumber: 1, endNumber: 1 } };
   const removedLine: CommentTarget = { path: "a.ts", line: { kind: "removed", startNumber: 1, endNumber: 1 } };
 
-  assert.equal(canApplyChanges(addedLine, { suggestion: "z", fileEdits: [] }), true);
-  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [] }), false);
-  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [edit] }), true);
-  assert.equal(canApplyChanges({ path: "a.ts" }, { fileEdits: [edit] }), true);
+  assert.equal(canApplyChanges(addedLine, { suggestion: "z", fileEdits: [], deletedPaths: [] }), true);
+  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [], deletedPaths: [] }), false);
+  assert.equal(canApplyChanges(removedLine, { suggestion: "z", fileEdits: [edit], deletedPaths: [] }), true);
+  assert.equal(canApplyChanges({ path: "a.ts" }, { fileEdits: [edit], deletedPaths: [] }), true);
 });
 
 test("an accepted or rejected suggestion is no longer open", () => {
@@ -208,5 +217,5 @@ test("lists only the threads that have an open suggestion", () => {
     { target: secondTarget, messages: [withSuggestion], isOutdated: false },
   ]);
 
-  assert.deepEqual(openSuggestions, [{ target: secondTarget, changes: { suggestion: "new", fileEdits: [] } }]);
+  assert.deepEqual(openSuggestions, [{ target: secondTarget, changes: { suggestion: "new", fileEdits: [], deletedPaths: [] } }]);
 });

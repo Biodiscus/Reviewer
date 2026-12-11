@@ -24,6 +24,7 @@ export const DEFAULT_KEYMAP: Keymap = {
   zoomIn: "CommandOrControl+=",
   zoomOut: "CommandOrControl+-",
   resetZoom: "CommandOrControl+0",
+  find: "CommandOrControl+F",
 };
 
 export const KEYMAP_ACTIONS = Object.keys(DEFAULT_KEYMAP) as KeymapAction[];

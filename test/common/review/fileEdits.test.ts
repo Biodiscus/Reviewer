@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyFileEditToText, findFileEdits, validateFileEdits } from "../../../src/common/review/fileEdits";
+import {
+  applyFileEditToText,
+  findDeletedPaths,
+  findFileEdits,
+  validateDeletedPaths,
+  validateFileEdits,
+} from "../../../src/common/review/fileEdits";
 
 const EDIT_REPLY = [
   "Added a logger.",
@@ -71,4 +77,22 @@ test("accepts valid edits and rejects anything else", () => {
   assert.throws(() => validateFileEdits([]), /not valid/);
   assert.throws(() => validateFileEdits([{ path: "", oldText: "", newText: "" }]), /not valid/);
   assert.throws(() => validateFileEdits("a.ts"), /not valid/);
+});
+
+test("finds every delete block of a reply with its path", () => {
+  const reply = "Remove both:\n```delete src/old.ts\n```\n```delete  docs/old notes.md \n```\n```edit a.ts\n<<<<<<< old\nx\n=======\ny\n>>>>>>> new\n```";
+
+  assert.deepEqual(findDeletedPaths(reply), ["src/old.ts", "docs/old notes.md"]);
+});
+
+test("a delete block with text inside is not a deletion", () => {
+  assert.deepEqual(findDeletedPaths("```delete a.ts\nrm -rf /\n```"), []);
+});
+
+test("accepts valid deleted paths and rejects anything else", () => {
+  assert.deepEqual(validateDeletedPaths(["a.ts"]), ["a.ts"]);
+  assert.throws(() => validateDeletedPaths([]), /not valid/);
+  assert.throws(() => validateDeletedPaths([""]), /not valid/);
+  assert.throws(() => validateDeletedPaths([42]), /not valid/);
+  assert.throws(() => validateDeletedPaths("a.ts"), /not valid/);
 });

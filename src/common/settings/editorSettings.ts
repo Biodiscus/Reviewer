@@ -8,9 +8,12 @@ export const EDITOR_SETTING_NAMES: (keyof Settings)[] = [
   "tabSize",
   "showFontLigatures",
   "showContextLines",
+  "markViewedOnScroll",
   "gravatarEmail",
   "claudeModel",
   "claudeEffort",
+  "autoSendReview",
+  "autoSendDelaySeconds",
 ];
 
 export function buildEditorSettings(readSetting: (name: keyof Settings) => unknown): Settings {

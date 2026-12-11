@@ -1,3 +1,4 @@
+import { findAutoSendDelaySeconds } from "../../common/settings/autoSend.js";
 import type { ClaudeStatus } from "../../common/ipc/reviewPaneMessages.js";
 import {
   commentKey,
@@ -9,6 +10,10 @@ import {
 import { findOpenChanges } from "../../common/review/suggestion.js";
 import { h, Fragment, useRef, useState, type RefObject } from "../vendor/preact.js";
 import { SuggestionButtons, SuggestionStatusBadge, type SuggestionActions } from "../review/suggestionButtons.js";
+import { HighlightedCode } from "../review/highlightedCode.js";
+import { findLanguage } from "../review/syntaxHighlight.js";
+import { useHighlightLanguage } from "../review/useHighlightLanguage.js";
+import { joinClasses } from "../ui/classNames.js";
 import { Icon, IconButton } from "../ui/iconButton.js";
 import type { IconName } from "../icons/lucide.js";
 import { showContextMenu, type ContextMenuItem } from "../ui/contextMenu.js";
@@ -29,6 +34,7 @@ interface ReviewPaneViewProps {
   threads: ReviewThread[];
   claudeStatus: ClaudeStatus | undefined;
   claudeSteps: ClaudeStep[];
+  autoSendDelaySeconds: number | undefined;
   actions: ReviewPaneActions;
 }
 
@@ -38,12 +44,13 @@ export function ReviewPane({ model }: { model: ProjectModel }) {
       threads={model.review.comments.all}
       claudeStatus={model.claudeStatus.value}
       claudeSteps={model.claudeSteps.value}
+      autoSendDelaySeconds={findAutoSendDelaySeconds(model.settings.value)}
       actions={model}
     />
   );
 }
 
-export function ReviewPaneView({ threads, claudeStatus, claudeSteps, actions }: ReviewPaneViewProps) {
+export function ReviewPaneView({ threads, claudeStatus, claudeSteps, autoSendDelaySeconds, actions }: ReviewPaneViewProps) {
   const stepsDialogRef = useRef<HTMLDialogElement>(null);
   const [isSendPopoverOpen, setIsSendPopoverOpen] = useState(false);
   return (
@@ -57,6 +64,7 @@ export function ReviewPaneView({ threads, claudeStatus, claudeSteps, actions }: 
       </div>
       {isSendPopoverOpen && (
         <SendReviewPopover
+          autoSendDelaySeconds={autoSendDelaySeconds}
           onSend={(generalComment) => actions.sendReview(generalComment)}
           onClose={() => setIsSendPopoverOpen(false)}
         />
@@ -160,14 +168,33 @@ function ClaudeStepsDialog({ dialogRef, status, steps }: ClaudeStepsDialogProps)
         <IconButton name="x" label="Close" onClick={() => dialogRef.current?.close()} />
       </header>
       <ol>
-        {[...steps].reverse().map((step, index) => (
-          <li key={steps.length - index} class={`claude-step-${step.kind}`}>
-            <Icon name={STEP_ICONS[step.kind]} />
-            <ClaudeStepText step={step} />
-          </li>
-        ))}
+        {steps
+          .map((step, index) => <ClaudeStepRow key={index} step={step} sourcePath={findSourcePath(steps[index - 1], step)} />)
+          .reverse()}
       </ol>
     </dialog>
+  );
+}
+
+function findSourcePath(previousStep: ClaudeStep | undefined, step: ClaudeStep): string | undefined {
+  if (step.kind !== "toolResult" || previousStep?.kind !== "tool") {
+    return undefined;
+  }
+  return previousStep.text.split(" ").find((word) => findLanguage(word) !== undefined);
+}
+
+function ClaudeStepRow({ step, sourcePath }: { step: ClaudeStep; sourcePath: string | undefined }) {
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  return (
+    <li class={joinClasses(`claude-step-${step.kind}`, isCollapsed && "collapsed")}>
+      <Icon name={STEP_ICONS[step.kind]} />
+      <ClaudeStepText step={step} sourcePath={sourcePath} />
+      <IconButton
+        name={isCollapsed ? "chevronDown" : "chevronUp"}
+        label={isCollapsed ? "Expand this step" : "Collapse this step"}
+        onClick={() => setIsCollapsed(!isCollapsed)}
+      />
+    </li>
   );
 }
 
@@ -201,7 +228,20 @@ const STEP_ICONS: Record<ClaudeStep["kind"], IconName> = {
   toolResult: "cornerUpLeft",
 };
 
-function ClaudeStepText({ step }: { step: ClaudeStep }) {
+function ClaudeStepText({ step, sourcePath }: { step: ClaudeStep; sourcePath: string | undefined }) {
+  const language = useHighlightLanguage(sourcePath ?? "");
+  if (step.kind === "toolResult" && language !== undefined) {
+    return (
+      <span class="claude-step-text">
+        {step.text.split("\n").map((line, index) => (
+          <Fragment key={index}>
+            {index > 0 && "\n"}
+            <HighlightedCode code={line} language={language} />
+          </Fragment>
+        ))}
+      </span>
+    );
+  }
   if (step.kind !== "tool") {
     return <span class="claude-step-text">{step.text}</span>;
   }

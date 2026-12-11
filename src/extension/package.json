@@ -59,6 +59,11 @@
           "default": true,
           "description": "Show unchanged context lines in diffs."
         },
+        "reviewer.markViewedOnScroll": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mark a file as viewed when you scroll past it."
+        },
         "reviewer.gravatarEmail": {
           "type": "string",
           "default": "",
@@ -75,6 +80,18 @@
           "enum": ["low", "medium", "high", "xhigh", "max"],
           "default": "high",
           "description": "How much effort Claude puts into a review."
+        },
+        "reviewer.autoSendReview": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send the review automatically when you have been inactive for a while after opening the send popover."
+        },
+        "reviewer.autoSendDelaySeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300,
+          "default": 10,
+          "description": "Seconds of inactivity before the review is sent automatically."
         }
       }
     },

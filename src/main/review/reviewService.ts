@@ -1,8 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildFileTree, sortInTreeOrder } from "../../common/files/fileTree";
 import { parseDiff } from "../../common/git/diffLines";
-import { applyFileEditToText, validateFileEdits, type FileEdit } from "../../common/review/fileEdits";
+import { applyFileEditToText, validateDeletedPaths, validateFileEdits, type FileEdit } from "../../common/review/fileEdits";
 import { applySuggestionToText, validateSuggestionRequest } from "../../common/review/suggestion";
 import type {
   ChangedFile,
@@ -85,13 +85,25 @@ export class ReviewService {
     const projectDirectory = await this.findProjectDirectory(projectPath);
     const newTexts = new Map<string, string>();
     for (const edit of edits) {
-      const absolutePath = resolveProjectFilePath(projectDirectory, edit.path);
+      const absolutePath = await resolveProjectFilePath(projectDirectory, edit.path);
       const currentText = newTexts.get(absolutePath) ?? (await this.readTextForEdit(absolutePath, edit));
       newTexts.set(absolutePath, applyFileEditToText(currentText, edit));
     }
     for (const [absolutePath, newText] of newTexts) {
       await mkdir(path.dirname(absolutePath), { recursive: true });
       await writeFile(absolutePath, newText);
+    }
+  }
+
+  async deleteFiles(projectPath: unknown, request: unknown): Promise<void> {
+    const filePaths = validateDeletedPaths(request);
+    const projectDirectory = await this.findProjectDirectory(projectPath);
+    const absolutePaths: string[] = [];
+    for (const filePath of filePaths) {
+      absolutePaths.push(await resolveProjectFilePath(projectDirectory, filePath));
+    }
+    for (const absolutePath of absolutePaths) {
+      await rm(absolutePath);
     }
   }
 

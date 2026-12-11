@@ -8,10 +8,15 @@ interface StandaloneReviewPaneProps {
 }
 
 export function StandaloneReviewPane({ snapshot, actions }: StandaloneReviewPaneProps) {
-  const { threads, claudeStatus, claudeSteps } = snapshot.value ?? { threads: [], claudeStatus: undefined, claudeSteps: [] };
+  const { threads, claudeStatus, claudeSteps, autoSendDelaySeconds } = snapshot.value ?? {
+    threads: [],
+    claudeStatus: undefined,
+    claudeSteps: [],
+    autoSendDelaySeconds: undefined,
+  };
   return (
     <div class="standalone-review-pane">
-      <ReviewPaneView threads={threads} claudeStatus={claudeStatus} claudeSteps={claudeSteps} actions={actions} />
+      <ReviewPaneView threads={threads} claudeStatus={claudeStatus} claudeSteps={claudeSteps} autoSendDelaySeconds={autoSendDelaySeconds} actions={actions} />
     </div>
   );
 }

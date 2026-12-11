@@ -26,7 +26,7 @@ export function useIsNearViewport(elementRef: RefObject<HTMLElement | null>): bo
 }
 
 // The margin only widens the root, so the root has to be the box that scrolls the element and not the window
-function findScrollContainer(element: HTMLElement): HTMLElement | null {
+export function findScrollContainer(element: HTMLElement): HTMLElement | null {
   for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
     const { overflowY } = getComputedStyle(ancestor);
     if (overflowY === "auto" || overflowY === "scroll") {

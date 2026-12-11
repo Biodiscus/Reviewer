@@ -5,7 +5,7 @@ import type { ReviewPaneActions } from "../../../src/renderer/screens/reviewPane
 import { createCommandSender, runReviewPaneCommand } from "../../../src/renderer/vscode/reviewPaneCommands.js";
 
 const TARGET = { path: "src/app.ts" };
-const CHANGES = { suggestion: "const count = 3;", fileEdits: [] };
+const CHANGES = { suggestion: "const count = 3;", fileEdits: [], deletedPaths: [] };
 
 function createRecordingActions(calls: unknown[][]): ReviewPaneActions {
   return {

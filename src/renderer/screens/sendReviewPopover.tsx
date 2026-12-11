@@ -1,14 +1,19 @@
 import { h, useEffect, useRef, useState } from "../vendor/preact.js";
 import { IconButton } from "../ui/iconButton.js";
 
+const MILLISECONDS_PER_SECOND = 1000;
+
 interface SendReviewPopoverProps {
+  autoSendDelaySeconds: number | undefined;
   onSend(generalComment: string): void;
   onClose(): void;
 }
 
-export function SendReviewPopover({ onSend, onClose }: SendReviewPopoverProps) {
+export function SendReviewPopover({ autoSendDelaySeconds, onSend, onClose }: SendReviewPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [generalComment, setGeneralComment] = useState("");
+  const [secondsUntilSend, setSecondsUntilSend] = useState<number | undefined>(undefined);
+  const [hasStartedTyping, setHasStartedTyping] = useState(false);
 
   useEffect(() => {
     const closeOnOutsidePress = (event: PointerEvent) => {
@@ -31,6 +36,26 @@ export function SendReviewPopover({ onSend, onClose }: SendReviewPopoverProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (autoSendDelaySeconds === undefined || hasStartedTyping) {
+      return;
+    }
+    let secondsUntilSend = autoSendDelaySeconds;
+    setSecondsUntilSend(secondsUntilSend);
+    const countDown = () => {
+      secondsUntilSend -= 1;
+      setSecondsUntilSend(secondsUntilSend);
+      if (secondsUntilSend === 0) {
+        send();
+      }
+    };
+    const timer = setInterval(countDown, MILLISECONDS_PER_SECOND);
+    return () => {
+      clearInterval(timer);
+      setSecondsUntilSend(undefined);
+    };
+  }, [autoSendDelaySeconds, hasStartedTyping]);
+
   function send() {
     onSend(generalComment);
     onClose();
@@ -45,10 +70,16 @@ export function SendReviewPopover({ onSend, onClose }: SendReviewPopoverProps) {
         aria-label="General comment"
         placeholder="General comment (optional)"
         value={generalComment}
-        onInput={(event) => setGeneralComment(event.currentTarget.value)}
+        onInput={(event) => {
+          setGeneralComment(event.currentTarget.value);
+          setHasStartedTyping(true);
+        }}
         autofocus
       />
       <div class="comment-form-actions">
+        {secondsUntilSend !== undefined && (
+          <span class="auto-send-countdown" title="The review is sent automatically">{`sending in ${secondsUntilSend}s`}</span>
+        )}
         <IconButton name="x" label="Cancel" onClick={onClose} />
         <IconButton name="send" label="Send" class="primary" onClick={send} />
       </div>

@@ -52,8 +52,8 @@ function describeToolCall(block: MessageBlock): string {
 }
 
 function findToolDetail(input: Record<string, unknown>): string {
-  const detailKey = TOOL_DETAIL_KEYS.find((key) => typeof input[key] === "string");
-  return detailKey ? (input[detailKey] as string) : "";
+  const detailKeys = TOOL_DETAIL_KEYS.filter((key) => typeof input[key] === "string");
+  return detailKeys.map((key) => input[key]).join(" ");
 }
 
 function readToolResultText(content: string | ResultPart[]): string {

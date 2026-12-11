@@ -29,6 +29,8 @@
   --color-diff-removed-line: light-dark(#fdeaea, #3a1f22);
   --color-diff-removed-word: light-dark(#f8cdcd, #4a2629);
 
+  --color-find-match: light-dark(#fff0a8, #4a4200);
+  --color-find-active-match: light-dark(#ffb347, #7a4500);
   --color-syntax-keyword: light-dark(#6438b6, #c8aafa);
   --color-syntax-string: light-dark(#0954a9, #81bcff);
   --color-syntax-number: light-dark(#774d00, #e3b341);
@@ -58,6 +60,7 @@
   --font-size-heading: 22px;
   --line-height-body: 1.5;
   --line-height-diff: 1.4;
+  --lines-step-collapsed: 3;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -359,9 +362,41 @@ input[type="checkbox"] {
 
 /* Project screen */
 .project {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+.find-bar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-5);
+  z-index: var(--z-menu);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+::highlight(find-match) {
+  background-color: var(--color-find-match);
+  color: var(--color-text);
+}
+
+::highlight(find-active-match) {
+  background-color: var(--color-find-active-match);
+  color: var(--color-text);
+}
+
+.find-result {
+  min-width: 6em;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
 }
 
 .project-header {
@@ -585,36 +620,6 @@ details:not([open]) > summary > .disclosure-icon {
   padding: 0 var(--space-4) var(--space-4);
 }
 
-.overview-claude-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--alert-tone) 12%, var(--color-surface));
-}
-
-.overview-claude-status-waiting {
-  --alert-tone: var(--color-info);
-}
-
-.overview-claude-status-done {
-  --alert-tone: var(--color-success);
-}
-
-.overview-claude-status-failed {
-  --alert-tone: var(--color-danger);
-}
-
-.overview-claude-status-done .icon:first-child {
-  color: var(--color-success);
-}
-
-.overview-claude-status-text {
-  flex: 1;
-}
-
 .changes-overview article {
   margin-top: var(--space-4);
   border: 1px solid var(--color-line);
@@ -644,6 +649,11 @@ details:not([open]) > summary > .disclosure-icon {
   color: var(--color-text-muted);
 }
 
+.changes-overview article.has-threads h2 {
+  background: var(--color-selection);
+  color: var(--color-accent-text);
+}
+
 .changes-overview h2 button {
   height: var(--size-control);
 }
@@ -663,6 +673,11 @@ details:not([open]) > summary > .disclosure-icon {
 .hidden-file-marker {
   display: flex;
   color: var(--color-text-muted);
+}
+
+.viewed-marker {
+  display: flex;
+  color: var(--color-success);
 }
 
 .file-path:hover {
@@ -1156,6 +1171,10 @@ button.reject-suggestion-button:hover:not(:disabled) {
   border-radius: var(--radius);
 }
 
+.comment-panel.collapsed.applied .comment-panel-header {
+  background: var(--color-selection);
+}
+
 .comment-form {
   padding: var(--space-2);
 }
@@ -1581,6 +1600,7 @@ button.reject-suggestion-button:hover:not(:disabled) {
 }
 
 .claude-steps li {
+  flex: none;
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -1599,9 +1619,17 @@ button.reject-suggestion-button:hover:not(:disabled) {
 }
 
 .claude-step-text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.claude-steps li.collapsed .claude-step-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines-step-collapsed);
+  overflow: hidden;
 }
 
 .claude-step-tool .claude-step-text,
@@ -1654,6 +1682,13 @@ button.reject-suggestion-button:hover:not(:disabled) {
   padding: var(--space-2);
   font: inherit;
   resize: vertical;
+}
+
+.auto-send-countdown {
+  align-self: center;
+  margin-right: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
 }
 
 .review-pane-header {

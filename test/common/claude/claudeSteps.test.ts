@@ -16,6 +16,13 @@ test("a tool call is described by its name and what it works on", () => {
   assert.deepEqual(describeClaudeSteps(line), [{ kind: "tool", text: "Read src/main.ts" }]);
 });
 
+test("a command is described by its description and the command itself", () => {
+  const input = { description: "Show the test", command: "cat test/app.test.ts" };
+  const line = assistantLine({ type: "tool_use", name: "Bash", input });
+
+  assert.deepEqual(describeClaudeSteps(line), [{ kind: "tool", text: "Bash Show the test cat test/app.test.ts" }]);
+});
+
 test("a tool call without known details is described by its name", () => {
   const line = assistantLine({ type: "tool_use", name: "TodoWrite", input: { todos: [] } });
 

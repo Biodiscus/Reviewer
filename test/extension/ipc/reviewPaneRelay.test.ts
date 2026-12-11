@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { ReviewPaneCommand, ReviewPaneSnapshot } from "../../../src/common/ipc/reviewPaneMessages";
 import { ReviewPaneRelay } from "../../../src/extension/ipc/reviewPaneRelay";
 
-const SNAPSHOT: ReviewPaneSnapshot = { threads: [], claudeStatus: undefined, claudeSteps: [] };
+const SNAPSHOT: ReviewPaneSnapshot = { threads: [], claudeStatus: undefined, claudeSteps: [], autoSendDelaySeconds: undefined };
 const COMMAND: ReviewPaneCommand = { kind: "send", generalComment: "" };
 
 test("a published review is kept for a pane that opens later", () => {

@@ -63,8 +63,9 @@ export function FileComment({ model, target }: FileCommentProps) {
     return null;
   }
   const status = getThreadStatus(messages);
+  const isAppliedAndCollapsed = isCollapsed && status === "accepted";
   return (
-    <div class={joinClasses("comment-panel", isCollapsed && "collapsed")} ref={panelRef}>
+    <div class={joinClasses("comment-panel", isCollapsed && "collapsed", isAppliedAndCollapsed && "applied")} ref={panelRef}>
       <div class="comment-panel-header">
         <IconButton
           name="chevronDown"

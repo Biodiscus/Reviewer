@@ -4,6 +4,8 @@ import type { ReviewPaneCommand } from "../../common/ipc/reviewPaneMessages";
 import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewMessages";
 import { FileOpenQueue } from "../ipc/fileOpenQueue";
 import type { ReviewPaneRelay } from "../ipc/reviewPaneRelay";
+import { describePanelTitle } from "../../common/review/panelTitle";
+import { confirmInEditor } from "../dialogs/confirmInEditor";
 import { ReviewerHandlers } from "../ipc/reviewerHandlers";
 import { onEditorSettingsChanged, readEditorSettings } from "../settings/editorSettings";
 import { openFilePanel } from "./filePanel";
@@ -28,6 +30,7 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
   }
   const panel = vscode.window.createWebviewPanel("reviewer", "Reviewer", vscode.ViewColumn.Beside, {
     enableScripts: true,
+    enableFindWidget: true,
     // Without it the panel is rebuilt, and the review lost, whenever a file opens in its editor group
     retainContextWhenHidden: true,
     localResourceRoots: [options.projectRoot],
@@ -50,6 +53,8 @@ export function openReviewerPanel(options: ReviewerPanelOptions, projectPath?: s
     openFileView: (filePath) => openFilePanel(options, filePath),
     takePendingFile: () => fileOpenQueue.takePending(),
     readSettings: readEditorSettings,
+    confirm: confirmInEditor,
+    showClaudeStatus: (status) => (panel.title = describePanelTitle(status)),
   });
   const settingsListener = onEditorSettingsChanged(() => sendToWebview({ event: "settings:changed" }));
   const router = handlers.createRouter();

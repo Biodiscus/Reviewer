@@ -1,5 +1,5 @@
 import { getThreadStatus, type CommentedLine, type CommentTarget, type ReviewMessage, type ReviewThread } from "./reviewComments.js";
-import { findFileEdits, type FileEdit } from "./fileEdits.js";
+import { findDeletedPaths, findFileEdits, type FileEdit } from "./fileEdits.js";
 import type { DiffLine } from "../reviewerApi";
 
 const DIFF_MARKER_LENGTH = 1;
@@ -12,6 +12,7 @@ export interface SuggestionLine {
 export interface OpenChanges {
   suggestion?: string;
   fileEdits: FileEdit[];
+  deletedPaths: string[];
 }
 
 export interface OpenSuggestion {
@@ -74,14 +75,15 @@ export function findOpenChanges(messages: ReviewMessage[]): OpenChanges | undefi
   const latestMessage = messages.at(-1)!;
   const suggestion = findSuggestion([latestMessage]);
   const fileEdits = findFileEdits(latestMessage.text);
-  const hasChanges = suggestion !== undefined || fileEdits.length > 0;
-  return hasChanges ? { suggestion, fileEdits } : undefined;
+  const deletedPaths = findDeletedPaths(latestMessage.text);
+  const hasChanges = suggestion !== undefined || fileEdits.length > 0 || deletedPaths.length > 0;
+  return hasChanges ? { suggestion, fileEdits, deletedPaths } : undefined;
 }
 
-// A suggestion replaces the commented lines, so it needs an added line. File edits need no line.
-export function canApplyChanges(target: CommentTarget, { suggestion, fileEdits }: OpenChanges): boolean {
+// A suggestion replaces the commented lines, so it needs an added line. File edits and deletions need no line.
+export function canApplyChanges(target: CommentTarget, { suggestion, fileEdits, deletedPaths }: OpenChanges): boolean {
   const canApplySuggestion = suggestion !== undefined && target.line?.kind === "added";
-  return canApplySuggestion || fileEdits.length > 0;
+  return canApplySuggestion || fileEdits.length > 0 || deletedPaths.length > 0;
 }
 
 export function listOpenSuggestions(threads: ReviewThread[]): OpenSuggestion[] {

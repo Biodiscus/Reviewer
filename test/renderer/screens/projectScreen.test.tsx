@@ -310,3 +310,65 @@ test("beside the editor a file title in the overview opens the file in a tab of 
   assert.deepEqual(editorHost.openedFileViews, [CHANGED_PATH]);
   assert.equal(container.querySelector(".file-view"), null);
 });
+
+async function searchFor(container: HTMLElement, query: string): Promise<void> {
+  pressKey("F", { ctrlKey: true });
+  await settle();
+  const input = container.querySelector<HTMLInputElement>(".find-bar input")!;
+  input.value = query;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+}
+
+test("the find bar counts the matches in the code and highlights them", async () => {
+  const { container } = await openProject();
+
+  await searchFor(container, "count");
+
+  assert.equal(container.querySelector(".find-result")!.textContent, "1 of 2");
+  assert.equal(CSS.highlights.get("find-active-match")!.size, 1);
+  assert.equal(CSS.highlights.get("find-match")!.size, 1);
+});
+
+test("the find bar does not count the text of the file list or of itself", async () => {
+  const { container } = await openProject();
+
+  await searchFor(container, "app.ts");
+
+  assert.equal(container.querySelector(".find-result")!.textContent, "No results");
+});
+
+test("the next match button moves to the next match", async () => {
+  const { container } = await openProject();
+  await searchFor(container, "count");
+
+  container.querySelector<HTMLElement>('[aria-label="Next match"]')!.click();
+  await settle();
+
+  assert.equal(container.querySelector(".find-result")!.textContent, "2 of 2");
+});
+
+test("closing the find bar removes the highlights", async () => {
+  const { container } = await openProject();
+  await searchFor(container, "count");
+
+  container.querySelector<HTMLElement>('[aria-label="Close find"]')!.click();
+  await settle();
+
+  assert.equal(container.querySelector(".find-bar"), null);
+  assert.equal(CSS.highlights.has("find-match"), false);
+});
+
+test("a match in a collapsed file opens the file until the find bar closes", async () => {
+  const { container } = await openProject();
+  container.querySelector<HTMLElement>('[aria-label="Collapse or expand this file"]')!.click();
+  await settle();
+
+  await searchFor(container, "count");
+  const isCollapsedWhileActive = container.querySelector("article")!.classList.contains("collapsed");
+  container.querySelector<HTMLElement>('[aria-label="Close find"]')!.click();
+  await settle();
+
+  assert.equal(isCollapsedWhileActive, false);
+  assert.equal(container.querySelector("article")!.classList.contains("collapsed"), true);
+});

@@ -1,4 +1,4 @@
-import { findFileEdits, type FileEdit } from "../../common/review/fileEdits.js";
+import { findDeletedPaths, findFileEdits, type FileEdit } from "../../common/review/fileEdits.js";
 import { diffSuggestion, type SuggestionLine } from "../../common/review/suggestion.js";
 import { createSpan } from "../ui/dom.js";
 import { joinClasses } from "../ui/classNames.js";
@@ -53,6 +53,7 @@ async function renderMarkdown(
   view.innerHTML = markdownParser.parse(markdown, { async: false });
   showSuggestionsAsDiff(view, commentedCode, commentedLanguage);
   await showFileEditsAsDiff(view, markdown);
+  showFileDeletionsAsDiff(view, markdown);
   await highlightCodeBlocks(view);
 }
 
@@ -89,6 +90,25 @@ async function showFileEditsAsDiff(view: HTMLElement, markdown: string): Promise
   editBlocks.forEach((editBlock, index) => {
     editBlock.parentElement!.replaceWith(createFileEditDiff(fileEdits[index]));
   });
+}
+
+function showFileDeletionsAsDiff(view: HTMLElement, markdown: string): void {
+  const deleteBlocks = [...view.querySelectorAll("code.language-delete")];
+  const deletedPaths = findDeletedPaths(markdown);
+  const isEveryBlockADeletion = deleteBlocks.length === deletedPaths.length;
+  if (!isEveryBlockADeletion) {
+    return;
+  }
+  deleteBlocks.forEach((deleteBlock, index) => {
+    deleteBlock.parentElement!.replaceWith(createFileDeletionDiff(deletedPaths[index]));
+  });
+}
+
+function createFileDeletionDiff(path: string): HTMLElement {
+  const diff = document.createElement("div");
+  diff.className = "suggestion-diff";
+  diff.append(createSpan("file-edit-path", "Delete file"), createSuggestionRow({ kind: "removed", text: path }, undefined));
+  return diff;
 }
 
 function createFileEditDiff({ path, oldText, newText }: FileEdit): HTMLElement {

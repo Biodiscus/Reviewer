@@ -123,6 +123,26 @@ test("submitting the review sends the comments and attached file paths to Claude
   assert.match(prompt, /Reviewer: Look at this\nAttached file log\.txt: \/attachments\/log\.txt/);
 });
 
+test("a new comment clears Claude's finished status", async () => {
+  const { model } = await loadProjectModel({ submitReview: async () => [] });
+  await addComment(model, FILE_TARGET, "Why?");
+  await model.submitReview();
+
+  await addComment(model, FILE_TARGET, "And this?");
+
+  assert.equal(model.claudeStatus.value, undefined);
+});
+
+test("discarding the review clears Claude's finished status", async () => {
+  const { model } = await loadProjectModel({ submitReview: async () => [] });
+  await addComment(model, FILE_TARGET, "Why?");
+  await model.submitReview();
+
+  await model.discardReview();
+
+  assert.equal(model.claudeStatus.value, undefined);
+});
+
 test("Claude's reply is added to the thread and the message is no longer pending", async () => {
   const { model } = await loadProjectModel({ submitReview: async () => [{ threadNumber: 1, text: "Because." }] });
   await addComment(model, FILE_TARGET, "Why?");
@@ -188,22 +208,19 @@ test("streamed Claude steps are collected in order", async () => {
 });
 
 test("discarding the review removes every thread after the user confirms", async () => {
-  const { model } = await loadProjectModel();
+  const { model } = await loadProjectModel({ confirm: async () => true });
   await addComment(model, FILE_TARGET, "One");
-  const confirm = mock.fn(() => true);
-  window.confirm = confirm;
 
-  model.discardReview();
+  await model.discardReview();
 
   assert.equal(model.review.comments.count, 0);
 });
 
 test("discarding the review keeps everything when the user declines", async () => {
-  const { model } = await loadProjectModel();
+  const { model } = await loadProjectModel({ confirm: async () => false });
   await addComment(model, FILE_TARGET, "One");
-  window.confirm = () => false;
 
-  model.discardReview();
+  await model.discardReview();
 
   assert.equal(model.review.comments.count, 1);
 });

@@ -71,10 +71,14 @@ export class ProjectModel {
   readonly openFilePaths = signal<string[]>([]);
   readonly activeTabId = signal(OVERVIEW_TAB_ID);
   readonly isSidebarVisible = signal(true);
+  readonly isFindBarVisible = signal(false);
+  readonly pathOpenedByFind = signal<string | undefined>(undefined);
+  readonly findBarFocusRequest = signal(0);
   private readonly reviewPaneChoice = signal<boolean | undefined>(undefined);
   readonly selectedPath = signal<string | undefined>(undefined);
   readonly drafts = signal<ReadonlyMap<string, CommentDraft>>(new Map());
   readonly collapsedPaths = signal<ReadonlySet<string>>(new Set());
+  readonly viewedPaths = signal<ReadonlySet<string>>(new Set());
   readonly collapsedThreadKeys = signal<ReadonlySet<string>>(new Set());
   readonly claudeStatus = signal<ClaudeStatus | undefined>(undefined);
   readonly claudeSteps = signal<ClaudeStep[]>([]);
@@ -118,6 +122,16 @@ export class ProjectModel {
     return this.reviewPaneChoice.value ?? this.review.comments.count > 0;
   }
 
+  showFindBar(): void {
+    this.isFindBarVisible.value = true;
+    this.findBarFocusRequest.value += 1;
+  }
+
+  hideFindBar(): void {
+    this.isFindBarVisible.value = false;
+    this.pathOpenedByFind.value = undefined;
+  }
+
   hideReviewPane(): void {
     this.reviewPaneChoice.value = false;
   }
@@ -159,6 +173,10 @@ export class ProjectModel {
     const draftTargets = [...this.drafts.value.values()].map((draft) => draft.target);
     const targetsByKey = new Map([...threadTargets, ...draftTargets].map((target) => [commentKey(target), target]));
     return [...targetsByKey.values()].filter((target) => target.path === path && target.line !== undefined);
+  }
+
+  hasThreads(path: string): boolean {
+    return this.review.comments.all.some((thread) => thread.target.path === path);
   }
 
   selectFile(path: string): void {
@@ -217,6 +235,20 @@ export class ProjectModel {
 
   setSectionCollapsed(path: string, isCollapsed: boolean): void {
     this.collapsedPaths.value = withMember(this.collapsedPaths.value, path, isCollapsed);
+  }
+
+  setFileViewed(path: string, isViewed: boolean): void {
+    this.viewedPaths.value = withMember(this.viewedPaths.value, path, isViewed);
+    this.setSectionCollapsed(path, isViewed);
+  }
+
+  // A file collapsed on purpose was skipped, not read
+  canMarkViewedByScrolling(path: string): boolean {
+    return this.settings.value.markViewedOnScroll && !this.collapsedPaths.value.has(path);
+  }
+
+  markViewedByScrolling(path: string): void {
+    this.viewedPaths.value = withMember(this.viewedPaths.value, path, true);
   }
 
   toggleThreadCollapsed(target: CommentTarget): void {
@@ -288,6 +320,7 @@ export class ProjectModel {
         review.rejectLatestSuggestion(target);
       }
     });
+    this.clearFinishedClaudeStatus();
     this.closeEditor(target);
   }
 
@@ -301,9 +334,16 @@ export class ProjectModel {
     this.closeEditor(target);
   }
 
-  discardReview(): void {
-    if (window.confirm("Discard the whole review?")) {
+  async discardReview(): Promise<void> {
+    if (await this.reviewerApi.confirm("Discard the whole review?")) {
       this.review.comments.all.forEach((thread) => this.removeThread(thread.target));
+      this.clearFinishedClaudeStatus();
+    }
+  }
+
+  private clearFinishedClaudeStatus(): void {
+    if (this.claudeStatus.value?.kind !== "waiting") {
+      this.claudeStatus.value = undefined;
     }
   }
 
@@ -337,7 +377,7 @@ export class ProjectModel {
   }
 
   // The suggestion goes first: it is checked against the line numbers on screen, which a file edit could move
-  private async writeChanges(target: CommentTarget, { suggestion, fileEdits }: OpenChanges): Promise<void> {
+  private async writeChanges(target: CommentTarget, { suggestion, fileEdits, deletedPaths }: OpenChanges): Promise<void> {
     if (suggestion !== undefined && target.line?.kind === "added") {
       const line = target.line;
       const allLines = this.findAllLines(target.path);
@@ -346,6 +386,9 @@ export class ProjectModel {
     }
     if (fileEdits.length > 0) {
       await this.reviewerApi.applyFileEdits(this.projectPath, fileEdits);
+    }
+    if (deletedPaths.length > 0) {
+      await this.reviewerApi.deleteFiles(this.projectPath, deletedPaths);
     }
   }
 

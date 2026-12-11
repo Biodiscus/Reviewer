@@ -1,6 +1,6 @@
 import { h, useEffect, useRef, useState } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
-import { Icon, IconButton } from "../ui/iconButton.js";
+import { IconButton } from "../ui/iconButton.js";
 import { GENERAL_COMMENT_TARGET } from "../../common/review/reviewComments.js";
 import { FileComment } from "./fileComment.js";
 import { FileSection } from "./fileSection.js";
@@ -49,7 +49,6 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
 
   return (
     <section class="changes-overview" hidden={isHidden} ref={overviewRef} onScroll={selectFileAtTop}>
-      <ClaudeOverviewStatus model={model} />
       <FileComment model={model} target={GENERAL_COMMENT_TARGET} />
       {fileChanges.map((fileChange) => (
         <FileSection key={fileChange.changedFile.path} model={model} fileChange={fileChange} />
@@ -80,29 +79,4 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
       </div>
     </section>
   );
-}
-
-function ClaudeOverviewStatus({ model }: { model: ProjectModel }) {
-  const status = model.claudeStatus.value;
-  if (status?.kind === "waiting") {
-    return (
-      <p class="overview-claude-status overview-claude-status-waiting" role="status">
-        <span class="spinner" role="presentation" />
-        Claude is working on your review…
-      </p>
-    );
-  }
-  if (status?.kind === "done") {
-    return (
-      <p class="overview-claude-status overview-claude-status-done" role="status">
-        <Icon name="check" />
-        <span class="overview-claude-status-text">Claude has replied to your review.</span>
-        <IconButton name="x" label="Dismiss" onClick={() => (model.claudeStatus.value = undefined)} />
-      </p>
-    );
-  }
-  if (status?.kind === "failed") {
-    return <p class="overview-claude-status overview-claude-status-failed" role="status">{status.message}</p>;
-  }
-  return null;
 }

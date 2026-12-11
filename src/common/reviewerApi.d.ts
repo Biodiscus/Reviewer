@@ -48,7 +48,8 @@ export type KeymapAction =
   | "rejectSuggestion"
   | "zoomIn"
   | "zoomOut"
-  | "resetZoom";
+  | "resetZoom"
+  | "find";
 
 export type Keymap = Record<KeymapAction, string>;
 
@@ -64,6 +65,7 @@ export interface Settings {
   showOnlyMonospaceFonts: boolean;
   showFontLigatures: boolean;
   showContextLines: boolean;
+  markViewedOnScroll: boolean;
   hiddenFilePatterns: string[];
   openProjectsInNewWindow: boolean;
   recentListSize: number;
@@ -71,6 +73,8 @@ export interface Settings {
   gravatarEmail: string;
   claudeModel: string;
   claudeEffort: ClaudeEffort;
+  autoSendReview: boolean;
+  autoSendDelaySeconds: number;
   keymap: Keymap;
 }
 
@@ -134,8 +138,10 @@ export interface ReviewerApi {
   submitReview(projectPath: string, prompt: string): Promise<ReviewReply[]>;
   applySuggestion(projectPath: string, filePath: string, request: SuggestionRequest): Promise<void>;
   applyFileEdits(projectPath: string, edits: FileEdit[]): Promise<void>;
+  deleteFiles(projectPath: string, filePaths: string[]): Promise<void>;
   savePastedImage(bytes: Uint8Array, mimeType: string): Promise<string>;
   chooseAttachments(): Promise<Attachment[]>;
+  confirm(message: string): Promise<boolean>;
   getAppVersion(): Promise<string>;
   checkForUpdates(): Promise<UpdateCheckResult>;
   onShowSettings(callback: () => void): void;
@@ -148,6 +154,7 @@ export type IpcChannel =
   | "recent-entries:list"
   | "dialog:open-folder"
   | "dialog:open-file"
+  | "dialog:confirm"
   | "git:list-changed-files"
   | "git:get-changed-file-tree"
   | "git:get-file-diff"
@@ -166,6 +173,7 @@ export type IpcChannel =
   | "claude:submit-review"
   | "review:apply-suggestion"
   | "review:apply-file-edits"
+  | "review:delete-files"
   | "review:save-pasted-image"
   | "review:choose-attachments"
   | "app:get-version"

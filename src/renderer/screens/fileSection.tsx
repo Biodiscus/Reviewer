@@ -1,8 +1,9 @@
 import type { DiffLine } from "../../common/reviewerApi";
 import { placeTargetsByRow } from "../../common/review/commentPlacement.js";
-import { h, useEffect, useRef, useState } from "../vendor/preact.js";
+import { h, useEffect, useRef } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
+import { useOnScrolledPast } from "../ui/useOnScrolledPast.js";
 import { DiffView } from "./diffView.js";
 import { FileComment, FileCommentButton } from "./fileComment.js";
 import { HiddenFileMarker } from "./hiddenFileMarker.js";
@@ -15,9 +16,14 @@ interface FileSectionProps {
 
 export function FileSection({ model, fileChange }: FileSectionProps) {
   const { path } = fileChange.changedFile;
-  const [isViewed, setIsViewed] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const revealRequest = model.revealRequest.value;
+  const isCollapsed = model.collapsedPaths.value.has(path) && model.pathOpenedByFind.value !== path;
+  useOnScrolledPast(sectionRef, () => {
+    if (model.canMarkViewedByScrolling(path)) {
+      model.markViewedByScrolling(path);
+    }
+  });
 
   useEffect(() => {
     if (revealRequest?.kind === "file" && revealRequest.path === path) {
@@ -30,7 +36,11 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
   const { targetsByRow, unplacedTargets } = placeTargetsByRow(shownLines, model.findLineTargets(path));
   const fileTarget = { path };
   return (
-    <article class={joinClasses(model.collapsedPaths.value.has(path) && "collapsed")} data-path={path} ref={sectionRef}>
+    <article
+      class={joinClasses(isCollapsed && "collapsed", model.hasThreads(path) && "has-threads")}
+      data-path={path}
+      ref={sectionRef}
+    >
       <h2>
         <IconButton
           name="chevronDown"
@@ -47,11 +57,8 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
         <label class="toggle-label">
           <input
             type="checkbox"
-            checked={isViewed}
-            onChange={(event) => {
-              setIsViewed(event.currentTarget.checked);
-              model.setSectionCollapsed(path, event.currentTarget.checked);
-            }}
+            checked={model.viewedPaths.value.has(path)}
+            onChange={(event) => model.setFileViewed(path, event.currentTarget.checked)}
           />
           Viewed
         </label>

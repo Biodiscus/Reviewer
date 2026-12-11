@@ -57,10 +57,18 @@ export class SettingsDialog {
     showOnlyMonospaceFontsInput.addEventListener("change", showFontFamilyOptions);
     const showFontLigaturesInput = createCheckbox(settings.showFontLigatures);
     const showContextLinesInput = createCheckbox(settings.showContextLines);
+    const markViewedOnScrollInput = createCheckbox(settings.markViewedOnScroll);
     const hiddenFilePatternsInput = createTextInput(settings.hiddenFilePatterns.join(", "));
     const openProjectsInNewWindowInput = createCheckbox(settings.openProjectsInNewWindow);
     const recentListSizeInput = createNumberInput(settings.recentListSize, 1, 50);
     const checkForUpdatesOnStartupInput = createCheckbox(settings.checkForUpdatesOnStartup);
+    const autoSendReviewInput = createCheckbox(settings.autoSendReview);
+    const autoSendDelaySecondsInput = createNumberInput(settings.autoSendDelaySeconds, 1, 300);
+    const showAutoSendDelayState = () => {
+      autoSendDelaySecondsInput.disabled = !autoSendReviewInput.checked;
+    };
+    showAutoSendDelayState();
+    autoSendReviewInput.addEventListener("change", showAutoSendDelayState);
     const gravatarEmailInput = createEmailInput(settings.gravatarEmail);
 
     let keymap = settings.keymap;
@@ -84,6 +92,8 @@ export class SettingsDialog {
           createField("Interface scale (%)", uiScalePercentInput),
           createField("Open projects in a new window", openProjectsInNewWindowInput),
           createField("Recent list size", recentListSizeInput),
+          createField("Send the review automatically when inactive", autoSendReviewInput),
+          createField("Seconds of inactivity before sending", autoSendDelaySecondsInput),
         ],
       },
       {
@@ -95,6 +105,7 @@ export class SettingsDialog {
           createField("Diff font size (px)", diffFontSizeInput),
           createField("Tab width (spaces)", tabSizeInput),
           createField("Show unchanged context lines", showContextLinesInput),
+          createField("Mark a file as viewed when scrolling past it", markViewedOnScrollInput),
         ],
       },
       {
@@ -139,6 +150,7 @@ export class SettingsDialog {
         showOnlyMonospaceFonts: showOnlyMonospaceFontsInput.checked,
         showFontLigatures: showFontLigaturesInput.checked,
         showContextLines: showContextLinesInput.checked,
+        markViewedOnScroll: markViewedOnScrollInput.checked,
         hiddenFilePatterns: hiddenFilePatternsInput.value.split(",").map((pattern) => pattern.trim()),
         openProjectsInNewWindow: openProjectsInNewWindowInput.checked,
         recentListSize: recentListSizeInput.valueAsNumber,
@@ -146,6 +158,8 @@ export class SettingsDialog {
         gravatarEmail: gravatarEmailInput.value,
         claudeModel: claudeChoice.model,
         claudeEffort: claudeChoice.effort,
+        autoSendReview: autoSendReviewInput.checked,
+        autoSendDelaySeconds: autoSendDelaySecondsInput.valueAsNumber,
         keymap,
       });
     }

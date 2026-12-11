@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import { act } from "preact/test-utils";
 import type { ReviewPaneSnapshot } from "../../../src/common/ipc/reviewPaneMessages";
 import { h, signal } from "../../../src/renderer/vendor/preact.js";
 import { createCommandSender } from "../../../src/renderer/vscode/reviewPaneCommands.js";
@@ -16,6 +17,7 @@ const SNAPSHOT: ReviewPaneSnapshot = {
   ],
   claudeStatus: undefined,
   claudeSteps: [],
+  autoSendDelaySeconds: undefined,
 };
 
 test("without a review the pane shows no reviews", () => {
@@ -48,4 +50,16 @@ test("sending the review from the pane becomes a command with the general commen
   container.querySelector<HTMLElement>('[aria-label="Send"]')!.click();
 
   assert.deepEqual(commands, [{ kind: "send", generalComment: "Focus on errors" }]);
+});
+
+test("the pane counts down to an automatic send when the snapshot has a delay", () => {
+  const snapshot = signal<ReviewPaneSnapshot | undefined>({ ...SNAPSHOT, autoSendDelaySeconds: 5 });
+  const container = mount(<StandaloneReviewPane snapshot={snapshot} actions={createCommandSender(() => {})} />);
+  mock.timers.enable({ apis: ["setInterval"] });
+
+  act(() => container.querySelector<HTMLElement>('[aria-label="Send review to Claude"]')!.click());
+  const countdown = container.querySelector(".auto-send-countdown")!.textContent;
+  mock.timers.reset();
+
+  assert.equal(countdown, "sending in 5s");
 });

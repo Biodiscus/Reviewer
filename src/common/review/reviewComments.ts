@@ -69,8 +69,10 @@ const REVIEW_INTRODUCTION =
   "You cannot edit files. To change any file in the project, even one outside the diff, " +
   "put each change in an edit block, with the path relative to the project folder. " +
   "The old text must match the file exactly and occur once. An empty old text appends the new text to the file, or creates the file if it does not exist. " +
+  "To delete a file, put its path in an empty delete block. Only files inside the project folder can be changed or deleted. " +
   "The reviewer applies all changes of your reply with one button, so keep them together in one reply:\n" +
-  "```edit package.json\n<<<<<<< old\n  old text\n=======\n  new text\n>>>>>>> new\n```";
+  "```edit package.json\n<<<<<<< old\n  old text\n=======\n  new text\n>>>>>>> new\n```\n" +
+  "```delete src/old.ts\n```";
 
 const AUTHOR_LABELS: Record<MessageAuthor, string> = { user: "Reviewer", claude: "Claude" };
 

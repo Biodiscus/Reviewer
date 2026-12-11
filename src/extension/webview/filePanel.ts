@@ -1,6 +1,7 @@
 import path from "node:path";
 import * as vscode from "vscode";
 import type { MessageToWebview, WebviewRequest } from "../../common/ipc/webviewMessages";
+import { confirmInEditor } from "../dialogs/confirmInEditor";
 import { ReviewerHandlers } from "../ipc/reviewerHandlers";
 import { readEditorSettings } from "../settings/editorSettings";
 import type { ReviewerPanelOptions } from "./reviewerPanel";
@@ -16,6 +17,7 @@ export function openFilePanel(options: ReviewerPanelOptions, filePath: string): 
   }
   const panel = vscode.window.createWebviewPanel("reviewerFile", path.basename(filePath), vscode.ViewColumn.Active, {
     enableScripts: true,
+    enableFindWidget: true,
     localResourceRoots: [options.projectRoot],
   });
   openPanelsByFilePath.set(filePath, panel);
@@ -31,6 +33,8 @@ export function openFilePanel(options: ReviewerPanelOptions, filePath: string): 
     openFileView: (otherFilePath) => openFilePanel(options, otherFilePath),
     takePendingFile: () => undefined,
     readSettings: readEditorSettings,
+    confirm: confirmInEditor,
+    showClaudeStatus: () => undefined,
   });
   const router = handlers.createRouter();
   panel.webview.onDidReceiveMessage(async (request: WebviewRequest) => sendToWebview(await router.handle(request)));

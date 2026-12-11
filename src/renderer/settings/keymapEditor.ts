@@ -23,6 +23,7 @@ const ACTION_LABELS: Record<KeymapAction, string> = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   resetZoom: "Reset zoom",
+  find: "Find in the open file",
 };
 
 export function createKeymapEditor(initialKeymap: Keymap, onChange: (keymap: Keymap) => Promise<void>): HTMLElement {

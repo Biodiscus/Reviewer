@@ -1,6 +1,7 @@
 import type { EditorHost } from "../../common/ipc/webviewMessages.js";
 import type { RecentEntry, ReviewerApi } from "../../common/reviewerApi";
 import { effect, h, useRef } from "../vendor/preact.js";
+import { findAutoSendDelaySeconds } from "../../common/settings/autoSend.js";
 import { UI_SCALE_STEP_PERCENT } from "../../common/settings/uiScale.js";
 import { listenForShortcuts } from "../shortcuts.js";
 import type { Screen } from "../screenNavigator.js";
@@ -10,6 +11,7 @@ import { mountView } from "../ui/mountView.js";
 import { ReviewPaneSplitter, SidebarSplitter } from "../ui/splitter.js";
 import { TabPane, type PaneTab } from "../ui/tabPane.js";
 import { ChangesOverview } from "./changesOverview.js";
+import { FindBar } from "../search/findBar.js";
 import { FileExplorer } from "./fileExplorer.js";
 import { FileView } from "./fileView.js";
 import { OVERVIEW_TAB_ID, ProjectModel } from "./projectModel.js";
@@ -59,6 +61,7 @@ export class ProjectScreen implements Screen {
         ["zoomIn", () => model.changeUiScale(UI_SCALE_STEP_PERCENT)],
         ["zoomOut", () => model.changeUiScale(-UI_SCALE_STEP_PERCENT)],
         ["resetZoom", () => model.resetUiScale()],
+        ["find", () => model.showFindBar()],
       ]),
     );
   }
@@ -87,6 +90,7 @@ export class ProjectScreen implements Screen {
         threads: model.review.comments.all,
         claudeStatus: model.claudeStatus.value,
         claudeSteps: model.claudeSteps.value,
+        autoSendDelaySeconds: findAutoSendDelaySeconds(model.settings.value),
       };
       editorHost.publishReviewPane(snapshot).catch((error) => console.error("Updating the review pane failed", error));
     });
@@ -105,6 +109,14 @@ function ProjectView({ model, isEditorHosted }: { model: ProjectModel; isEditorH
   return (
     <main class={joinClasses("project", model.isReviewPaneVisible && "review-mode")}>
       {!isEditorHosted && <header class="project-header">{model.projectPath}</header>}
+      {model.isFindBarVisible.value && (
+        <FindBar
+          searchRootRef={bodyRef}
+          focusRequest={model.findBarFocusRequest.value}
+          onOpenSection={(path) => (model.pathOpenedByFind.value = path)}
+          onClose={() => model.hideFindBar()}
+        />
+      )}
       <div
         class={joinClasses("project-body", !model.isSidebarVisible.value && "sidebar-collapsed")}
         ref={bodyRef}

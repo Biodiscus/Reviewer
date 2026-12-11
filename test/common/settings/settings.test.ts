@@ -49,6 +49,7 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a monospace-only setting that is not a boolean", { showOnlyMonospaceFonts: "yes" as unknown as boolean }],
   ["a ligature setting that is not a boolean", { showFontLigatures: "yes" as unknown as boolean }],
   ["a context line setting that is not a boolean", { showContextLines: "yes" }],
+  ["a mark viewed setting that is not a boolean", { markViewedOnScroll: "yes" as unknown as boolean }],
   ["hidden file patterns that are not a list", { hiddenFilePatterns: "*.md" as unknown as string[] }],
   ["a hidden file pattern that is not a string", { hiddenFilePatterns: [5] as unknown as string[] }],
   ["a new window setting that is not a boolean", { openProjectsInNewWindow: "yes" }],
@@ -57,6 +58,10 @@ const invalidSettings: [string, Partial<Settings> | Record<string, unknown>][] =
   ["a recent list size above the maximum", { recentListSize: 51 }],
   ["a Gravatar email without an at sign", { gravatarEmail: "robin" }],
   ["a Gravatar email that is not a string", { gravatarEmail: 5 as unknown as string }],
+  ["an auto send setting that is not a boolean", { autoSendReview: "yes" as unknown as boolean }],
+  ["an auto send delay of zero", { autoSendDelaySeconds: 0 }],
+  ["an auto send delay above the maximum", { autoSendDelaySeconds: 301 }],
+  ["a fractional auto send delay", { autoSendDelaySeconds: 2.5 }],
   ["an unknown Claude model", { claudeModel: "claude-unknown" }],
   ["an unknown Claude effort", { claudeEffort: "extreme" as unknown as Settings["claudeEffort"] }],
 ];

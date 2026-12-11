@@ -52,6 +52,20 @@ export function registerIpcHandlers(
     return Promise.all(choice.filePaths.map((filePath) => attachmentStore.copyFile(filePath)));
   }
 
+  async function confirm(window: BrowserWindow, message: unknown): Promise<boolean> {
+    if (typeof message !== "string") {
+      throw new Error("Rejected confirmation with an invalid message");
+    }
+    const choice = await dialog.showMessageBox(window, {
+      type: "question",
+      message,
+      buttons: ["Yes", "Cancel"],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    return choice.response === 0;
+  }
+
   async function saveSettings(settings: unknown): Promise<void> {
     const validSettings = validateSettings(settings);
     await settingsStore.save(validSettings);
@@ -115,8 +129,10 @@ export function registerIpcHandlers(
     reviewService.applySuggestion(projectPath, filePath, request),
   );
   handle("review:apply-file-edits", (projectPath, request) => reviewService.applyFileEdits(projectPath, request));
+  handle("review:delete-files", (projectPath, filePaths) => reviewService.deleteFiles(projectPath, filePaths));
   handle("review:save-pasted-image", (bytes, mimeType) => attachmentStore.savePastedImage(bytes, mimeType));
   handleFromWindow("review:choose-attachments", chooseAttachments);
+  handleFromWindow("dialog:confirm", confirm);
   handle("app:get-version", async () => updateChecker.currentVersion);
   handle("updates:check", () => updateChecker.askToInstallNewerRelease());
   handle("settings:get", () => settingsStore.get());

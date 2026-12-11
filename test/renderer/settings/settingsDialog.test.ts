@@ -108,6 +108,17 @@ test("a checkbox setting is saved as a boolean", async () => {
   assert.equal(saveSettings.mock.calls[0].arguments[0].showContextLines, !DEFAULT_SETTINGS.showContextLines);
 });
 
+test("the mark viewed on scroll setting is saved", async () => {
+  const { dialog, saveSettings } = await openDialog();
+  const markViewed = findField(dialog, "Mark a file as viewed when scrolling past it");
+
+  markViewed.checked = !DEFAULT_SETTINGS.markViewedOnScroll;
+  changeField(markViewed);
+  await settle();
+
+  assert.equal(saveSettings.mock.calls[0].arguments[0].markViewedOnScroll, !DEFAULT_SETTINGS.markViewedOnScroll);
+});
+
 test("the hidden file patterns are saved as a list", async () => {
   const { dialog, saveSettings } = await openDialog();
   const hiddenFiles = findField(dialog, "Hidden files (comma separated globs)");
@@ -218,4 +229,19 @@ test("the dialog can be opened again after it was closed", async () => {
   await settingsDialog.open();
 
   assert.equal(document.querySelectorAll("dialog.settings").length, 1);
+});
+
+test("the auto send delay can only be edited while auto send is on", async () => {
+  const { dialog } = await openDialog();
+  const autoSend = findField(dialog, "Send the review automatically when inactive");
+  const delay = findField(dialog, "Seconds of inactivity before sending");
+
+  autoSend.checked = false;
+  changeField(autoSend);
+  const isDisabledWhenOff = delay.disabled;
+  autoSend.checked = true;
+  changeField(autoSend);
+
+  assert.equal(isDisabledWhenOff, true);
+  assert.equal(delay.disabled, false);
 });

@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReviewPaneSnapshot } from "../../common/ipc/reviewPaneMessages";
+import type { ClaudeStatus, ReviewPaneSnapshot } from "../../common/ipc/reviewPaneMessages";
 import type { WebviewEvent } from "../../common/ipc/webviewMessages";
 import type { RecentEntry, Settings } from "../../common/reviewerApi";
 import { resolveProjectFilePath } from "../../main/files/projectFilePath";
@@ -21,6 +21,8 @@ export interface ReviewerHandlersOptions {
   openFileView: (projectPath: string) => void;
   takePendingFile: () => string | undefined;
   readSettings: () => Settings;
+  confirm: (message: string) => Promise<boolean>;
+  showClaudeStatus: (status: ClaudeStatus | undefined) => void;
 }
 
 export class ReviewerHandlers {
@@ -37,6 +39,8 @@ export class ReviewerHandlers {
   private readonly openFileView: (projectPath: string) => void;
   private readonly takePendingFile: () => string | undefined;
   private readonly readSettings: () => Settings;
+  private readonly confirm: (message: string) => Promise<boolean>;
+  private readonly showClaudeStatus: (status: ClaudeStatus | undefined) => void;
 
   constructor(options: ReviewerHandlersOptions) {
     this.projectDirectory = options.projectDirectory;
@@ -46,6 +50,8 @@ export class ReviewerHandlers {
     this.openFileView = options.openFileView;
     this.takePendingFile = options.takePendingFile;
     this.readSettings = options.readSettings;
+    this.showClaudeStatus = options.showClaudeStatus;
+    this.confirm = options.confirm;
     this.attachmentStore = new AttachmentStore(path.join(tmpdir(), "reviewer-attachments"));
     this.claudeCli = new ClaudeCli(options.claudeExecutable, this.attachmentStore.directory);
     const findProject = (projectPath: unknown) => this.findProject(projectPath);
@@ -66,6 +72,7 @@ export class ReviewerHandlers {
       "review:apply-suggestion": (projectPath, filePath, request) =>
         reviewService.applySuggestion(projectPath, filePath, request),
       "review:apply-file-edits": (projectPath, request) => reviewService.applyFileEdits(projectPath, request),
+      "review:delete-files": (projectPath, filePaths) => reviewService.deleteFiles(projectPath, filePaths),
       "review:save-pasted-image": (bytes, mimeType) => this.attachmentStore.savePastedImage(bytes, mimeType),
       "claude:get-account": () => this.claudeCli.getAccount(),
       "claude:login": () => this.claudeCli.login(),
@@ -74,13 +81,19 @@ export class ReviewerHandlers {
       "claude:submit-review": (projectPath, prompt) =>
         reviewService.submitReview(projectPath, prompt, (step) => this.sendEvent({ event: "claude:step", payload: step })),
       "settings:get": async () => this.readSettings(),
+      "dialog:confirm": (message) => this.confirm(message as string),
       "project:watch": (projectPath) => this.watchProject(projectPath),
       "editor:open-file": async (filePath) =>
-        this.openFileInEditor(resolveProjectFilePath(this.projectDirectory, filePath as string)),
+        this.openFileInEditor(await resolveProjectFilePath(this.projectDirectory, filePath as string)),
       "editor:open-file-view": async (filePath) => this.openFileView(filePath as string),
       "editor:take-pending-file": async () => this.takePendingFile(),
-      "review-pane:publish-state": async (snapshot) => this.reviewPaneRelay.publish(snapshot as ReviewPaneSnapshot),
+      "review-pane:publish-state": async (snapshot) => this.publishReviewPane(snapshot as ReviewPaneSnapshot),
     });
+  }
+
+  private publishReviewPane(snapshot: ReviewPaneSnapshot): void {
+    this.reviewPaneRelay.publish(snapshot);
+    this.showClaudeStatus(snapshot.claudeStatus);
   }
 
   dispose(): void {

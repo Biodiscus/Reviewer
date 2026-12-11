@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import type { ReviewReply } from "../../../src/common/reviewerApi";
+import { act } from "preact/test-utils";
+import type { ReviewReply, Settings } from "../../../src/common/reviewerApi";
+import { DEFAULT_SETTINGS } from "../../../src/common/settings/settings";
 import type { ProjectModel } from "../../../src/renderer/screens/projectModel.js";
 import { ReviewPane } from "../../../src/renderer/screens/reviewPane.js";
+import { loadLanguage } from "../../../src/renderer/review/syntaxHighlight.js";
 import { h } from "../../../src/renderer/vendor/preact.js";
 import { mount, settle } from "../support/dom.js";
 import { addComment, ADDED_LINE_TARGET, FILE_TARGET, loadProjectModel } from "../support/project.js";
@@ -120,13 +123,105 @@ test("pressing Escape closes the popover", async () => {
   assert.equal(container.querySelector(".send-popover"), null);
 });
 
+async function openSendPopoverWithFakeTimers(container: HTMLElement, model: ProjectModel): Promise<void> {
+  await addComment(model, FILE_TARGET, "Why?");
+  await settle();
+  mock.timers.enable({ apis: ["setInterval"] });
+  act(() => container.querySelector<HTMLElement>('[aria-label="Send review to Claude"]')!.click());
+}
+
+test("the popover sends the review after 10 seconds without activity", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopoverWithFakeTimers(container, model);
+
+  act(() => mock.timers.tick(10_000));
+  mock.timers.reset();
+  await settle();
+
+  assert.equal(submitReview.mock.callCount(), 1);
+  assert.equal(container.querySelector(".send-popover"), null);
+});
+
+test("activity does not restart the wait", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopoverWithFakeTimers(container, model);
+
+  act(() => mock.timers.tick(9_000));
+  document.dispatchEvent(new Event("pointerdown"));
+  act(() => mock.timers.tick(1_000));
+  mock.timers.reset();
+  await settle();
+
+  assert.equal(submitReview.mock.callCount(), 1);
+  assert.equal(container.querySelector(".send-popover"), null);
+});
+
+test("the header counts down the seconds until the review is sent", async () => {
+  const { container, model } = await mountPane();
+  await openSendPopoverWithFakeTimers(container, model);
+
+  act(() => mock.timers.tick(3_000));
+  const countdown = container.querySelector(".send-popover .auto-send-countdown")!.textContent;
+  mock.timers.reset();
+
+  assert.equal(countdown, "sending in 7s");
+});
+
+async function openSendPopoverWithSettings(settings: Partial<Settings>) {
+  const submitReview = mock.fn(async (_projectPath: string, _prompt: string) => []);
+  const getSettings = async () => ({ ...DEFAULT_SETTINGS, ...settings });
+  const { model } = await loadProjectModel({ submitReview, getSettings });
+  const container = mount(<ReviewPane model={model} />);
+  await openSendPopoverWithFakeTimers(container, model);
+  return { container, submitReview };
+}
+
+test("the popover waits as many seconds as the settings say", async () => {
+  const { container, submitReview } = await openSendPopoverWithSettings({ autoSendDelaySeconds: 3 });
+
+  act(() => mock.timers.tick(2_000));
+  const callCountBeforeDelay = submitReview.mock.callCount();
+  act(() => mock.timers.tick(1_000));
+  mock.timers.reset();
+  await settle();
+
+  assert.equal(callCountBeforeDelay, 0);
+  assert.equal(submitReview.mock.callCount(), 1);
+  assert.equal(container.querySelector(".send-popover"), null);
+});
+
+test("with auto send turned off the popover shows no countdown and never sends", async () => {
+  const { container, submitReview } = await openSendPopoverWithSettings({ autoSendReview: false });
+
+  act(() => mock.timers.tick(60_000));
+  mock.timers.reset();
+  await settle();
+
+  assert.equal(container.querySelector(".auto-send-countdown"), null);
+  assert.equal(submitReview.mock.callCount(), 0);
+});
+
+test("typing a general comment stops the automatic send", async () => {
+  const { container, model, submitReview } = await mountPane();
+  await openSendPopoverWithFakeTimers(container, model);
+
+  await writeGeneralComment(container, "Focus on the error handling");
+  act(() => mock.timers.tick(60_000));
+  mock.timers.reset();
+  await settle();
+
+  assert.equal(submitReview.mock.callCount(), 0);
+  assert.equal(container.querySelector(".auto-send-countdown"), null);
+  assert.ok(container.querySelector(".send-popover"));
+});
+
 test("discarding the review asks for confirmation and removes the threads", async () => {
   const { container, model } = await mountPane();
   await addComment(model, FILE_TARGET, "Why?");
-  window.confirm = () => true;
   await settle();
 
   await click(container, "Discard review");
+  await settle();
 
   assert.equal(model.review.comments.count, 0);
 });
@@ -246,6 +341,35 @@ test("all steps are listed newest first in the steps dialog", async () => {
     [...container.querySelectorAll(".claude-steps li")].map((step) => step.textContent),
     ["Second", "First"],
   );
+});
+
+test("a step starts collapsed and expands and collapses with its chevron", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  model.addClaudeStep({ kind: "toolResult", text: "line 1\nline 2\nline 3\nline 4" });
+  await settle();
+  const step = container.querySelector(".claude-steps li")!;
+  assert.equal(step.classList.contains("collapsed"), true);
+
+  await click(container, "Expand this step");
+  assert.equal(step.classList.contains("collapsed"), false);
+
+  await click(container, "Collapse this step");
+  assert.equal(step.classList.contains("collapsed"), true);
+});
+
+test("the result of reading a file is shown in syntax colours", async () => {
+  const { container, model } = await mountPane();
+  model.claudeStatus.value = { kind: "waiting" };
+  model.addClaudeStep({ kind: "tool", text: "Read src/app.ts" });
+  model.addClaudeStep({ kind: "toolResult", text: "const answer = 42;" });
+
+  await loadLanguage("ts");
+  await settle();
+
+  const result = container.querySelector(".claude-step-toolResult")!;
+  assert.notEqual(result.querySelector(".token"), null);
+  assert.equal(result.textContent, "const answer = 42;");
 });
 
 test("the steps dialog opens from the progress message", async () => {

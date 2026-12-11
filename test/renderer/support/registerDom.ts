@@ -19,3 +19,12 @@ function createOption(text = "", value = text, isDefaultSelected = false, isSele
   return option;
 }
 Object.assign(globalThis, { Option: createOption });
+
+// happy-dom has no CSS Custom Highlight API, so a highlight is a set of ranges kept in a map by name.
+class FakeHighlight extends Set<Range> {
+  constructor(...ranges: Range[]) {
+    super(ranges);
+  }
+}
+Object.assign(globalThis, { Highlight: FakeHighlight });
+Object.defineProperty(globalThis, "CSS", { value: { ...CSS, highlights: new Map<string, FakeHighlight>() }, configurable: true });
