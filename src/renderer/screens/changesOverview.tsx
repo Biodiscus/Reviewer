@@ -60,7 +60,8 @@ export function ChangesOverview({ model, isHidden }: ChangesOverviewProps) {
           Loading changes…
         </p>
       )}
-      {!isLoading && fileChanges.length === 0 && (
+      {model.loadError.value && <p class="empty-state" role="alert">Loading the changes failed: {model.loadError.value}</p>}
+      {!isLoading && !model.loadError.value && fileChanges.length === 0 && (
         <p class="empty-state">{hiddenFileCount > 0 ? "All changed files are hidden." : "No changes."}</p>
       )}
       <div class="overview-actions">

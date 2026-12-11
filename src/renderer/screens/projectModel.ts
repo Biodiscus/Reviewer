@@ -66,6 +66,7 @@ export class ProjectModel {
     return filterFileTree(this.fileTree.value, (path) => !this.hiddenFileMatcher.value(path));
   });
   readonly isLoadingChanges = signal(true);
+  readonly loadError = signal<string | undefined>(undefined);
   readonly userAvatarUrl: Signal<string | undefined>;
   readonly fullDiffLinesByPath = signal<ReadonlyMap<string, DiffLine[]>>(new Map());
   readonly openFilePaths = signal<string[]>([]);
@@ -108,6 +109,9 @@ export class ProjectModel {
   async loadChanges(): Promise<void> {
     try {
       await this.refresh();
+    } catch (error) {
+      // A webview cannot show an alert, so the overview shows the error
+      this.loadError.value = (error as Error).message;
     } finally {
       this.isLoadingChanges.value = false;
     }
@@ -411,7 +415,11 @@ export class ProjectModel {
   requestRefresh(): void {
     this.pendingRefresh = this.pendingRefresh
       .then(() => this.refresh())
-      .catch((error) => console.error("Refreshing the changed files failed", error));
+      .then(() => (this.loadError.value = undefined))
+      .catch((error) => {
+        console.error("Refreshing the changed files failed", error);
+        this.loadError.value = (error as Error).message;
+      });
   }
 
   async reloadSettings(): Promise<void> {

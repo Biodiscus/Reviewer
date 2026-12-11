@@ -9,6 +9,8 @@ const execFileAsync = promisify(execFile);
 
 const UNTRACKED_STATUS = "??";
 const DIFFERENCES_FOUND_EXIT_CODE = 1;
+// The 1 MB default makes the diff of a big generated file fail
+const MAX_GIT_OUTPUT_BYTES = 256 * 1024 * 1024;
 const FULL_FILE_CONTEXT_ARGUMENT = "--unified=1000000";
 
 export class GitRepository {
@@ -76,7 +78,7 @@ export class GitRepository {
 
   private async runGit(workingDirectory: string, args: string[]): Promise<string> {
     // Without this git rewrites .git/index while reading, which the project watcher would see as a change
-    const { stdout } = await execFileAsync("git", ["--no-optional-locks", ...args], { cwd: workingDirectory });
+    const { stdout } = await execFileAsync("git", ["--no-optional-locks", ...args], { cwd: workingDirectory, maxBuffer: MAX_GIT_OUTPUT_BYTES });
     return stdout;
   }
 }
