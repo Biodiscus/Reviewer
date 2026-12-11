@@ -158,6 +158,7 @@ export type IpcChannel =
   | "settings:save"
   | "menu:popup"
   | "window:set-title-bar-colors"
+  | "window:show-error"
   | "project:watch"
   | "claude:get-account"
   | "claude:login"

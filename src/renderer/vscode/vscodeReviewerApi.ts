@@ -19,6 +19,7 @@ export function createVscodeReviewerApi(vscodeApi: VsCodeApi, messageSource: Eve
       invoke("git:get-commit-file-diff", projectPath, filePath, commitId),
     getSettings: () => invoke("settings:get"),
     saveSettings: (settings) => invoke("settings:save", settings),
+    showError: (message) => invoke("window:show-error", message),
     showMenu: (label, x, y) => invoke("menu:popup", label, x, y),
     setTitleBarColors: (colors) => invoke("window:set-title-bar-colors", colors),
     watchProject: (projectPath) => invoke("project:watch", projectPath),

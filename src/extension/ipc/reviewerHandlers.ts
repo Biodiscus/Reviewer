@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import * as vscode from "vscode";
 import path from "node:path";
 import type { ReviewPaneSnapshot } from "../../common/ipc/reviewPaneMessages";
 import type { WebviewEvent } from "../../common/ipc/webviewMessages";
@@ -73,6 +74,7 @@ export class ReviewerHandlers {
       "claude:get-usage-limits": () => this.claudeCli.getUsageLimits(),
       "claude:submit-review": (projectPath, prompt) =>
         reviewService.submitReview(projectPath, prompt, (step) => this.sendEvent({ event: "claude:step", payload: step })),
+      "window:show-error": async (message) => void vscode.window.showErrorMessage(String(message)),
       "settings:get": async () => this.readSettings(),
       "project:watch": (projectPath) => this.watchProject(projectPath),
       "editor:open-file": async (filePath) =>

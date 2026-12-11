@@ -4,6 +4,8 @@ import { FileScreen } from "./screens/fileScreen.js";
 import { createVscodeReviewerApi } from "./vscode/vscodeReviewerApi.js";
 
 const reviewerApi = createVscodeReviewerApi(acquireVsCodeApi(), window);
+// The webview sandbox ignores alert(), so errors would vanish
+window.alert = (message) => void reviewerApi.showError(String(message));
 applyAccent((await reviewerApi.getSettings()).accent);
 
 const screenNavigator = new ScreenNavigator(document.querySelector<HTMLElement>("#screen")!);
