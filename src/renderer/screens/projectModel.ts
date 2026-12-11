@@ -21,6 +21,9 @@ import { computed, signal, type Signal } from "../vendor/preact.js";
 
 export const OVERVIEW_TAB_ID = "";
 
+// Every line is DOM nodes with buttons, so a diff this long starts collapsed (generated files reach tens of thousands of lines)
+const LARGE_DIFF_LINE_COUNT = 1500;
+
 const REJECTED_SUGGESTION_START = "Rejected your suggestion: ";
 
 export interface FileChange {
@@ -443,6 +446,13 @@ export class ProjectModel {
     this.fullDiffLinesByPath.value = new Map(
       [...this.fullDiffLinesByPath.value].filter(([path]) => !changedPaths.includes(path)),
     );
+    const previousPaths = new Set(this.fileChanges.value.map((fileChange) => fileChange.changedFile.path));
+    const newLargePaths = latestFileChanges
+      .filter((fileChange) => !previousPaths.has(fileChange.changedFile.path) && fileChange.diffLines.length > LARGE_DIFF_LINE_COUNT)
+      .map((fileChange) => fileChange.changedFile.path);
+    if (newLargePaths.length > 0) {
+      this.collapsedPaths.value = new Set([...this.collapsedPaths.value, ...newLargePaths]);
+    }
     this.fileChanges.value = latestFileChanges;
     this.fileTree.value = latestFileTree;
     this.openFilePaths.value = this.openFilePaths.value.filter((path) => latestPaths.has(path));

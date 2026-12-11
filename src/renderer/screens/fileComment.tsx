@@ -8,7 +8,7 @@ import {
   type ReviewMessage,
 } from "../../common/review/reviewComments.js";
 import { findCommentedCode, findOpenChanges } from "../../common/review/suggestion.js";
-import { h, useEffect, useMemo, useRef, useState } from "../vendor/preact.js";
+import { effect, h, useEffect, useMemo, useRef, useState } from "../vendor/preact.js";
 import { MarkdownEditor } from "../markdown/markdownEditor.js";
 import { MarkdownView } from "../markdown/markdownView.js";
 import { AttachmentList } from "../review/attachmentList.js";
@@ -42,7 +42,6 @@ export function FileComment({ model, target }: FileCommentProps) {
   const messages = review.getMessages(target);
   const draft = model.drafts.value.get(key);
   const isCollapsed = model.collapsedThreadKeys.value.has(key);
-  const revealRequest = model.revealRequest.value;
   const panelRef = useRef<HTMLDivElement>(null);
 
   const allLines = model.findAllLines(target.path);
@@ -52,12 +51,17 @@ export function FileComment({ model, target }: FileCommentProps) {
   );
   const commentedLanguage = useHighlightLanguage(target.path);
 
-  useEffect(() => {
-    if (revealRequest?.kind === "thread" && commentKey(revealRequest.target) === key) {
-      panelRef.current?.scrollIntoView();
-      model.revealRequest.value = undefined;
-    }
-  }, [revealRequest]);
+  useEffect(
+    () =>
+      effect(() => {
+        const revealRequest = model.revealRequest.value;
+        if (revealRequest?.kind === "thread" && commentKey(revealRequest.target) === key) {
+          panelRef.current?.scrollIntoView();
+          model.revealRequest.value = undefined;
+        }
+      }),
+    [model, key],
+  );
 
   if (messages.length === 0 && !draft) {
     return null;

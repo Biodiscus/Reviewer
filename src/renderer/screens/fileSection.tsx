@@ -1,6 +1,6 @@
 import type { DiffLine } from "../../common/reviewerApi";
 import { placeTargetsByRow } from "../../common/review/commentPlacement.js";
-import { h, useEffect, useRef, useState } from "../vendor/preact.js";
+import { effect, h, useEffect, useRef, useState } from "../vendor/preact.js";
 import { joinClasses } from "../ui/classNames.js";
 import { IconButton } from "../ui/iconButton.js";
 import { DiffView } from "./diffView.js";
@@ -17,20 +17,26 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
   const { path } = fileChange.changedFile;
   const [isViewed, setIsViewed] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
-  const revealRequest = model.revealRequest.value;
 
-  useEffect(() => {
-    if (revealRequest?.kind === "file" && revealRequest.path === path) {
-      sectionRef.current!.scrollIntoView();
-      model.revealRequest.value = undefined;
-    }
-  }, [revealRequest]);
+  // An effect instead of reading the signal while rendering: a reveal must not re-render every diff of the overview
+  useEffect(
+    () =>
+      effect(() => {
+        const revealRequest = model.revealRequest.value;
+        if (revealRequest?.kind === "file" && revealRequest.path === path) {
+          sectionRef.current!.scrollIntoView();
+          model.revealRequest.value = undefined;
+        }
+      }),
+    [model, path],
+  );
 
   const shownLines = model.findShownLines(fileChange);
   const { targetsByRow, unplacedTargets } = placeTargetsByRow(shownLines, model.findLineTargets(path));
   const fileTarget = { path };
+  const isCollapsed = model.collapsedPaths.value.has(path);
   return (
-    <article class={joinClasses(model.collapsedPaths.value.has(path) && "collapsed")} data-path={path} ref={sectionRef}>
+    <article class={joinClasses(isCollapsed && "collapsed")} data-path={path} ref={sectionRef}>
       <h2>
         <IconButton
           name="chevronDown"
@@ -61,7 +67,7 @@ export function FileSection({ model, fileChange }: FileSectionProps) {
       {unplacedTargets.map((target) => (
         <FileComment model={model} target={target} />
       ))}
-      <DiffView model={model} diffLines={shownLines} path={path} targetsByRow={targetsByRow} />
+      {!isCollapsed && <DiffView model={model} diffLines={shownLines} path={path} targetsByRow={targetsByRow} />}
     </article>
   );
 }
