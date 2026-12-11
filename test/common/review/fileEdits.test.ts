@@ -64,6 +64,13 @@ test("refuses an old text that is missing or appears more than once", () => {
   assert.throws(() => applyFileEditToText("x and x", edit), /exactly once/);
 });
 
+test("leaves the text alone when the edit was already applied", () => {
+  const edit = { path: "a.ts", oldText: "x", newText: "y" };
+
+  assert.equal(applyFileEditToText("a y b", edit), "a y b");
+  assert.throws(() => applyFileEditToText("y and y", edit), /exactly once/);
+});
+
 test("accepts valid edits and rejects anything else", () => {
   const edit = { path: "a.ts", oldText: "", newText: "x" };
 

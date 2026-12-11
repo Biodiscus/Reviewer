@@ -35,6 +35,10 @@ export function applyFileEditToText(fileText: string, { path, oldText, newText }
   }
   const start = fileText.indexOf(oldText);
   const isFoundOnce = start >= 0 && fileText.indexOf(oldText, start + 1) < 0;
+  // A suggestion applied first can already have made this same change
+  if (start < 0 && newText !== "" && fileText.split(newText).length === 2) {
+    return fileText;
+  }
   if (!isFoundOnce) {
     throw new Error(`The text to replace is not in ${path} exactly once, so nothing was applied`);
   }

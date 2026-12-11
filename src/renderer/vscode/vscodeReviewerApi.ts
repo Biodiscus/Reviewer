@@ -3,7 +3,8 @@ import type { ReviewPaneCommand } from "../../common/ipc/reviewPaneMessages.js";
 import type { ClaudeStep, ReviewerApi } from "../../common/reviewerApi";
 import { createWebviewChannel, type VsCodeApi } from "./webviewChannel.js";
 
-export function createVscodeReviewerApi(vscodeApi: VsCodeApi, messageSource: EventTarget): ReviewerApi & EditorHost {
+export function createVscodeReviewerApi(vscodeApi: VsCodeApi, messageSource: EventTarget,
+): ReviewerApi & EditorHost & { showError(message: string): Promise<void> } {
   const { invoke, listen } = createWebviewChannel(vscodeApi, messageSource);
 
   return {
